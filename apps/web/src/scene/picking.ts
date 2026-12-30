@@ -50,7 +50,7 @@ export function hitSegment(ray: Ray, a: Vec3, b: Vec3, radius: number): number {
   const dw = d.x * wx + d.y * wy + d.z * wz;
   const denominator = uu - ud * ud;
   // Closest point on the segment, clamped to its ends; then the closest point on the ray to that.
-  let s = denominator > 1e-6 ? (uw * -1 + ud * dw) / denominator : 0;
+  let s = denominator > 1e-6 ? (uw - ud * dw) / denominator : 0;
   s = Math.min(1, Math.max(0, s));
   const t = Math.max(0, s * ud - dw);
   const dx = wx + t * d.x - s * ux;

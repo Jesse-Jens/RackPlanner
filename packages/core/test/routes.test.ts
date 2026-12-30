@@ -112,6 +112,11 @@ describe('routeCables', () => {
     b.device(rack, 'BR', model({ category: 'brush_panel', depthMm: 20 }), 15);
     expect(Math.abs(crossing()?.x ?? 999)).toBeLessThan(241.3);
     expect(crossing()?.y).toBeCloseTo(14.5 * U_MM, 0);
+    // The way up or down to the brush panel is beside the devices, not across their ports.
+    const points = route();
+    const long = points.filter((p, i) => Math.abs(p.y - (points[i - 1]?.y ?? p.y)) > 1.5 * U_MM);
+    expect(long).toHaveLength(2);
+    for (const p of long) expect(Math.abs(p.x)).toBeGreaterThan(241.3);
   });
 
   it('runs over the top to a neighbouring rack and leaves with a label otherwise', () => {

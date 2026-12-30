@@ -106,6 +106,7 @@ a {
 }
 
 button.link {
+  justify-self: start;
   min-height: 0;
   padding: 4px 0;
   border: 0;
@@ -280,38 +281,35 @@ select {
   pointer-events: none;
 }
 
-.scene-label {
+.scene-label,
+.scene-label > * {
   position: absolute;
   top: 0;
   left: 0;
 }
 
-.scene-label::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
+.scene-label i {
   width: 1px;
-  height: 18px;
   background: var(--ink);
 }
 
-.scene-label {
-  margin-top: -44px;
-  padding: 3px 8px 21px;
+.scene-label span {
+  height: 26px;
+  padding: 0 8px;
+  background: var(--ink);
+  color: #fff;
   font-size: 0.87rem;
   font-weight: 500;
+  line-height: 25px;
   white-space: nowrap;
-  background: linear-gradient(var(--ink), var(--ink)) top / 100% 26px no-repeat;
-  color: #fff;
 }
 
-.scene-label--exit {
-  background-image: linear-gradient(var(--petrol), var(--petrol));
+.scene-label--exit span {
+  background: var(--petrol);
 }
 
-.scene-label--hover {
-  background-image: linear-gradient(#fff, #fff);
+.scene-label--hover span {
+  background: #fff;
   color: var(--ink);
 }
 
@@ -775,6 +773,7 @@ h3 {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: start;
   gap: 8px;
 }
 
@@ -921,10 +920,6 @@ h3 {
 .end-view figcaption {
   display: grid;
   font-size: 0.87rem;
-}
-
-.end-view .link {
-  justify-self: start;
 }
 
 .steps {

@@ -119,7 +119,10 @@ const FacePort = memo(function FacePort(props: {
         event.stopPropagation();
         useStore.getState().select({ kind: 'port', id: portId });
       }}
-      onPointerEnter={() => portId && useStore.getState().setHover({ kind: 'port', id: portId })}
+      onPointerEnter={(event) => {
+        if (portId && event.pointerType === 'mouse')
+          useStore.getState().setHover({ kind: 'port', id: portId });
+      }}
       onPointerLeave={() => useStore.getState().setHover(null)}
     >
       <rect x={-w / 2 - 0.6} y={-h / 2 - 3} width={w + 1.2} height={h + 6} className="port-target" />

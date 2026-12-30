@@ -1,0 +1,47 @@
+# Decisions
+
+Small technical decisions, newest part last. Format: choice, then the reason.
+
+## 2026-12-30: checkpoint 1
+
+### Repository and tools
+
+- **The repository is public for now.** The owner uses it for testing and will make it private later. Chapter 17 of the specification asks for a private repository, so nothing confidential may be pushed. The specification itself does name the company it was written for.
+- **`SUPERPROMPT-rackplanner.md` moved to `docs/SPEC.md`**, as chapter 1 asks.
+- **Node 26 LTS runs TypeScript directly.** No build step or extra runner for the server and the packages.
+- **Biome instead of ESLint and Prettier.** The TypeScript plugin for ESLint does not support TypeScript 7 yet, and one tool does both jobs.
+- **No `drei`.** Only a few helpers were needed, it brings a large dependency tree, and some parts load fonts from outside, which the security policy forbids.
+- **Zustand for state, a small dictionary of our own for translations.** Two languages do not need a translation framework; the compiler checks that every text exists in both.
+- **Development mode is set in `apps/server/development.env`** instead of in the command, so `pnpm dev` also works on Windows. The file contains no secrets.
+- **CI follows later** (15.4). Lint, types, unit tests and browser tests already run with single commands.
+
+### Data model
+
+- **A wall outlet is an endpoint with two paired ports.** Tracing goes through it exactly like through a patch panel.
+- **A cable end without a port means "not recorded yet".** That is different from a cable that is not there, and tracing says so.
+- **Punch-down contacts have their own port type, `idc`.** The rear of a patch panel port is not an RJ45 socket.
+- **Rack names are unique per site, ignoring case.** The site is repeated on the rack so the database can enforce it.
+- **The audit log is append-only by database triggers and has no foreign keys.** It has to survive the removal of what it describes. Open question for part 2: complete removal of a customer (15.3) also has to remove personal data from the log. Proposal: clear the before and after values and keep who did what and when.
+- **Coordinates on a face are millimetres from the top-left of the chassis.** The same numbers work for 2D and 3D.
+- **Port sizes are nominal** and shared by all models. They are not measurements of a product.
+- **All templates have estimated depths and an approximate layout**, and the interface shows that.
+
+### Placement and cables
+
+- **Devices on a shelf share the U of the shelf.**
+- **Vertical 0U PDUs are in the schema, but are not drawn yet.** That belongs to the model builder in part 4.
+- **Cable length is the drawn route plus 200 mm, rounded up to a standard length.** Above 10 m in steps of 5 m.
+- **A cable between two devices next to the same cable manager does not go through the side of the rack.** A cable that passes other devices does, also on its way to a brush panel.
+
+### 3D
+
+- **One mesh per kind of part (instancing) and one mesh of cables per rack.** Colour and state are data, so selecting does not rebuild anything.
+- **Two levels of detail, for parts and for cables separately.** Cables are most of the triangles and stay simple for longer.
+- **Own hit testing instead of testing triangles.** Fewer comparisons, and thin cables get a margin so they are easy to hit.
+- **The selected path has a dark edge and frames around its ports.** Grey and white cables would disappear in the dimmed scene, and colour may not be the only sign.
+- **The benchmark measures in development mode.** The specification asks for that. React is slower there than in the built version, so the selection time is on the safe side.
+
+### Access
+
+- **Until part 2 there is only the development user**, on the loopback address and only in development mode. In every other case the server refuses to start.
+- **Open question for part 2:** local mode has no second host name for the customer view (15.2). Proposal: a second port.

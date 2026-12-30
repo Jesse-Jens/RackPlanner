@@ -227,7 +227,8 @@ function DevicePanel(props: { net: NetworkIndex; rack: Rack; devices: readonly D
   const [confirming, setConfirming] = useState<number | null>(null);
   const { model } = device;
   const ports = net.portsByOwner.get(device.id) ?? [];
-  const used = ports.filter((p) => net.endByPort.has(p.id)).length;
+  const ends = ports.flatMap((p) => net.endByPort.get(p.id) ?? []);
+  const cableCount = new Set(ends.map((e) => e.cableId)).size;
   const range = uRange(device);
   const shownRange =
     range && [displayU(rack, range.low), displayU(rack, range.high)].toSorted((a, b) => a - b);
@@ -245,7 +246,7 @@ function DevicePanel(props: { net: NetworkIndex; rack: Rack; devices: readonly D
         : `${model.depthMm} mm${model.depthSource === 'estimate' ? `, ${t('estimated')}` : ''}`,
     ],
   ];
-  if (ports.length > 0) facts.push([t('portsInUse'), `${used} / ${ports.length}`]);
+  if (ports.length > 0) facts.push([t('portsInUse'), `${ends.length} / ${ports.length}`]);
   if (device.managementIp)
     facts.push([
       t('ip'),
@@ -290,6 +291,8 @@ function DevicePanel(props: { net: NetworkIndex; rack: Rack; devices: readonly D
             className="danger"
             disabled={busy}
             onClick={async () => {
+              if (cableCount > 0) return setConfirming(cableCount);
+              // Someone else may have connected a cable in the meantime.
               const failure = await remove(device.id, false);
               if (failure?.error === 'has_cables') setConfirming(failure.cableIds.length);
             }}

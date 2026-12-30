@@ -1,0 +1,57 @@
+# RackPlanner
+
+Records network racks of customers and designs new ones, with a 3D view in which every cable can be
+followed from port to endpoint. `docs/SPEC.md` (Dutch) is the full specification and wins over every
+other source. Build in the order of chapter 20. Small technical decisions go in `docs/DECISIONS.md`.
+
+## Commands
+
+```bash
+pnpm install
+pnpm dev          # demo data, API on 127.0.0.1:3000, web on http://127.0.0.1:5173
+pnpm check        # lint, typecheck and unit tests
+pnpm build        # typecheck and build the web app; the server serves apps/web/dist
+pnpm test:e2e     # browser tests; stop `pnpm dev` first
+pnpm db:generate  # new migration after a change in apps/server/src/db/schema.ts
+```
+
+- Needs Node 26. Node runs the TypeScript files directly, so imports end in `.ts` and only erasable syntax is allowed.
+- `CHROMIUM_PATH=/path/to/chromium` makes the browser tests use an installed browser.
+- Start over with the demo data: stop the server, delete `data/`, run `pnpm dev`.
+
+## Structure
+
+| Folder             | Content                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| `packages/schema`  | Zod schemas and types, shared by server and web                                                |
+| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes. No React, no database   |
+| `packages/library` | Device templates and 3D parts as plain data                                                    |
+| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data             |
+| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D |
+
+Units are millimetres. Face coordinates start top-left of the chassis with y down. Rack space has x to
+the right, y up and z towards the viewer; the origin is the middle of the bottom of the front rails.
+
+## Fixed decisions (chapter 2)
+
+- 19 inch racks of 1U to 52U, front and rear, with a depth check. Unknown sizes stay unknown: never invent a measurement.
+- 3D models come from parameters. No CAD files, product photos or brand logos. Do not take over NetBox `elevation-images`.
+- Port configuration is only recorded. No command generation and no reading of devices.
+- One Docker container with SQLite. Licence AGPL-3.0.
+- Not to be built: monitoring, live status, SNMP, SSH, command generation, live collaboration, full offline use, payments, 10 inch racks, imports from UniFi or other systems.
+
+## Security (chapter 15)
+
+- Every access to customer data goes through the one layer that requires `customer_id`. Ids of another customer give 404. A new route must be added to the isolation test, which fails otherwise.
+- Never store passwords, wifi keys, SNMP communities or API keys, and add no fields for them.
+- The audit log cannot be changed and contains no secrets.
+- Strict Content Security Policy without external sources. No telemetry and no outgoing connections, except fetching the Access keys.
+- The development user only exists with `NODE_ENV=development` on the loopback address. The server refuses to start without a way to log in.
+- Do not write cryptography; use a maintained library.
+
+## Working method
+
+- Code, commits and technical documentation in English. The interface is Dutch (default) and English; both languages in `apps/web/src/i18n.ts`.
+- Only made-up data in examples, tests and screenshots. IP addresses from `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`.
+- Colour is never the only sign. Everything in 3D can also be reached in 2D or a table.
+- A part is done when the tests pass, the build works and it was looked at in a browser. Say honestly what does not work or was not tested. Acceptance points 1, 4 and 8 of chapter 19.2 need a person.
