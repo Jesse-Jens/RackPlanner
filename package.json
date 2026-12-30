@@ -1,0 +1,27 @@
+{
+  "name": "rackplanner",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": { "node": ">=24.12" },
+  "scripts": {
+    "dev": "pnpm run seed && pnpm --parallel --filter @rackplanner/server --filter @rackplanner/web run dev",
+    "seed": "pnpm --filter @rackplanner/server run seed",
+    "build": "pnpm run typecheck && pnpm --filter @rackplanner/web run build",
+    "typecheck": "pnpm -r --parallel run typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:e2e": "pnpm --filter @rackplanner/web run test:e2e",
+    "db:generate": "pnpm --filter @rackplanner/server run db:generate",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

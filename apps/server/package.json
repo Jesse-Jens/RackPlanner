@@ -1,0 +1,28 @@
+{
+  "name": "@rackplanner/server",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development node --watch src/main.ts",
+    "start": "NODE_ENV=production node src/main.ts",
+    "seed": "NODE_ENV=development node src/seed.ts",
+    "db:generate": "drizzle-kit generate",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@rackplanner/core": "workspace:*",
+    "@rackplanner/library": "workspace:*",
+    "@rackplanner/schema": "workspace:*",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "drizzle-kit": "^0.31.11"
+  }
+}
