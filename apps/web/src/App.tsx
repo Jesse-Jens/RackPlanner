@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { MessageKey } from './i18n.ts';
+import { Account } from './pages/Account.tsx';
+import { Audit } from './pages/Audit.tsx';
+import { SetUp, SignIn } from './pages/SignIn.tsx';
+import { Users } from './pages/Users.tsx';
+import { matchPath, usePath } from './router.ts';
 import { RackView } from './scene/RackView.tsx';
+import { useRole, useSession } from './session.ts';
 import { useStore, useTranslate } from './store.ts';
+import { Link } from './ui.tsx';
 import { Elevation } from './views/Elevation.tsx';
 import { Inspector } from './views/Inspector.tsx';
 import { SideView } from './views/SideView.tsx';
@@ -18,9 +25,11 @@ const TABS: [Tab, MessageKey][] = [
 
 function Header() {
   const t = useTranslate();
-  const { info, dossier, net, rackId, language, setLanguage } = useStore(
-    useShallow(({ info, dossier, net, rackId, language, setLanguage }) => ({
-      info,
+  const path = usePath();
+  const { info, signOut } = useSession();
+  const { isAdmin } = useRole();
+  const { dossier, net, rackId, language, setLanguage } = useStore(
+    useShallow(({ dossier, net, rackId, language, setLanguage }) => ({
       dossier,
       net,
       rackId,
@@ -29,18 +38,40 @@ function Header() {
     })),
   );
   const rack = rackId ? net?.racks.get(rackId) : undefined;
+  const here = path === '/';
   return (
     <header className="topbar">
-      <span className="brand">{info?.appName}</span>
-      {dossier && (
+      <Link to="/" className="brand">
+        {info?.appName}
+      </Link>
+      {dossier && here && (
         <h1>
           {dossier.customer.name} <span>{dossier.drawing.name}</span> {rack && <strong>{rack.name}</strong>}
         </h1>
       )}
+      <nav aria-label={t('mainMenu')}>
+        <Link to="/" current={here}>
+          {t('customers')}
+        </Link>
+        {isAdmin && (
+          <>
+            <Link to="/users" current={path === '/users'}>
+              {t('users')}
+            </Link>
+            <Link to="/audit" current={path === '/audit'}>
+              {t('auditLog')}
+            </Link>
+          </>
+        )}
+      </nav>
       <div className="topbar-end">
-        {info && (
-          <span className="user" title={t('developmentUser')}>
-            {info.user.name}
+        {info?.authMode === 'local' ? (
+          <Link to="/account" current={path === '/account'}>
+            {info.user?.name}
+          </Link>
+        ) : (
+          <span className="user" title={info?.authMode === 'development' ? t('developmentUser') : undefined}>
+            {info?.user?.name}
           </span>
         )}
         <label>
@@ -50,11 +81,15 @@ function Header() {
             <option value="en">English</option>
           </select>
         </label>
-        {info && (
-          <a href={info.sourceUrl} rel="noreferrer" target="_blank">
-            {t('source')}
-          </a>
+        <a href={info?.sourceUrl} rel="noreferrer" target="_blank">
+          {t('source')}
+        </a>
+        {info?.authMode === 'local' && (
+          <button type="button" className="link" onClick={() => void signOut()}>
+            {t('signOut')}
+          </button>
         )}
+        {info?.authMode === 'cloudflare-access' && <a href="/cdn-cgi/access/logout">{t('signOut')}</a>}
       </div>
     </header>
   );
@@ -78,23 +113,19 @@ function Notice() {
 
 export function Workspace() {
   const t = useTranslate();
-  const { net, dossier, rackId, side, setSide, requestCamera, language } = useStore(
-    useShallow(({ net, dossier, rackId, side, setSide, requestCamera, language }) => ({
+  const { net, dossier, rackId, side, setSide, requestCamera } = useStore(
+    useShallow(({ net, dossier, rackId, side, setSide, requestCamera }) => ({
       net,
       dossier,
       rackId,
       side,
       setSide,
       requestCamera,
-      language,
     })),
   );
   const [tab, setTab] = useState<Tab>('elevation');
   const rack = rackId ? net?.racks.get(rackId) : undefined;
 
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') useStore.getState().select(null);
@@ -154,31 +185,64 @@ export function Workspace() {
   );
 }
 
-export function App() {
+function Home() {
   const t = useTranslate();
   const status = useStore((s) => s.status);
   const load = useStore((s) => s.load);
-  const appName = useStore((s) => s.info?.appName);
   useEffect(() => {
     void load();
   }, [load]);
+  if (status === 'ready') return <Workspace />;
+  if (status === 'failed') return <Failed retry={() => void load()} />;
+  return <p className="empty-state">{t(status === 'empty' ? 'noCustomers' : 'loading')}</p>;
+}
+
+function Failed({ retry }: { retry: () => void }) {
+  const t = useTranslate();
+  return (
+    <div className="empty-state">
+      <p>{t('loadFailed')}</p>
+      <button type="button" onClick={retry}>
+        {t('retry')}
+      </button>
+    </div>
+  );
+}
+
+function CurrentPage() {
+  const t = useTranslate();
+  const path = usePath();
+  const { isAdmin } = useRole();
+  const local = useSession((s) => s.info?.authMode === 'local');
+  const is = (pattern: string) => matchPath(pattern, path) !== null;
+  if (is('/')) return <Home />;
+  if (isAdmin && is('/users')) return <Users />;
+  if (isAdmin && is('/audit')) return <Audit />;
+  if (local && is('/account')) return <Account />;
+  return <p className="empty-state">{t('pageNotFound')}</p>;
+}
+
+export function App() {
+  const t = useTranslate();
+  const path = usePath();
+  const { info, status, refresh } = useSession();
+  const language = useStore((s) => s.language);
   useEffect(() => {
-    if (appName) document.title = appName;
-  }, [appName]);
+    void refresh();
+  }, [refresh]);
+  useEffect(() => {
+    if (info) document.title = info.appName;
+    document.documentElement.lang = language;
+  }, [info, language]);
+
+  if (status === 'failed') return <Failed retry={() => void refresh()} />;
+  if (!info) return <p className="empty-state">{t('loading')}</p>;
+  if (info.authMode === 'local' && path === '/setup') return <SetUp />;
+  if (!info.user) return <SignIn />;
   return (
     <div className="app">
       <Header />
-      {status === 'loading' && <p className="empty-state">{t('loading')}</p>}
-      {status === 'empty' && <p className="empty-state">{t('noCustomers')}</p>}
-      {status === 'failed' && (
-        <div className="empty-state">
-          <p>{t('loadFailed')}</p>
-          <button type="button" onClick={() => void load()}>
-            {t('retry')}
-          </button>
-        </div>
-      )}
-      {status === 'ready' && <Workspace />}
+      <CurrentPage />
       <Notice />
     </div>
   );

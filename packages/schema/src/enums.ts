@@ -96,6 +96,12 @@ export const DEVICE_CATEGORIES = [
 export const DEPTH_SOURCES = ['datasheet', 'measured', 'estimate', 'unknown'] as const;
 export const LAYOUT_STATUSES = ['verified', 'approximate'] as const;
 
+export const ROLES = ['admin', 'technician', 'reader', 'customer'] as const;
+/** Staff and customers come in through separate addresses, with separate routes behind them. */
+export const ENTRANCES = ['staff', 'customer'] as const;
+
+export type Role = (typeof ROLES)[number];
+export type Entrance = (typeof ENTRANCES)[number];
 export type DrawingKind = (typeof DRAWING_KINDS)[number];
 export type RackType = (typeof RACK_TYPES)[number];
 export type UNumbering = (typeof U_NUMBERINGS)[number];

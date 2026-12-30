@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { type BenchmarkResult, checks, framesPerSecond, isSoftware, percentile } from '../src/dev/measure.ts';
-import { formatLength, MESSAGES, type MessageKey, translator } from '../src/i18n.ts';
+import { formatLength, translator } from '../src/i18n.ts';
+import { MESSAGES } from '../src/messages.ts';
 
 describe('translations', () => {
-  const keys = Object.keys(MESSAGES.nl) as MessageKey[];
   const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).toSorted();
 
   it('exist in both languages with the same values to fill in', () => {
-    for (const key of keys) {
-      expect(MESSAGES.en[key].trim(), key).not.toBe('');
-      expect(holes(MESSAGES.en[key]), key).toEqual(holes(MESSAGES.nl[key]));
+    for (const [key, [nl, en]] of Object.entries(MESSAGES)) {
+      expect(nl.trim() && en.trim(), key).not.toBe('');
+      expect(holes(en), key).toEqual(holes(nl));
     }
   });
 

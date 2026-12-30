@@ -1,8 +1,6 @@
-import type { FastifyInstance } from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { createAuthenticator } from '../src/auth.ts';
 import * as t from '../src/db/schema.ts';
-import { ADMIN, testApp } from './helpers.ts';
+import { ADMIN, allRoutes, testApp } from './helpers.ts';
 
 const place = (over: object = {}) => ({
   modelId: 'tpl-ups-2u-short',
@@ -117,9 +115,17 @@ describe('placing devices', () => {
 /** How to call every route with ids of another customer. A route that is missing here fails the test. */
 const FOREIGN: Record<string, { ids: 'own-customer' | 'none'; payload?: object }> = {
   'GET /healthz': { ids: 'none' },
-  'GET /api/info': { ids: 'none' },
+  'GET /api/session': { ids: 'none' },
+  // Accounts belong to no customer; only administrators get this far.
+  'GET /api/users': { ids: 'none' },
+  'POST /api/users': { ids: 'none' },
+  'PATCH /api/users/:id': { ids: 'none' },
+  'POST /api/users/:id/invite': { ids: 'none' },
+  'GET /api/audit': { ids: 'none' },
   'GET /api/models': { ids: 'none' },
   'GET /api/customers': { ids: 'none' },
+  // Removing needs the name of the customer in the address, so there is no id to mix up.
+  'DELETE /api/customers/:customerId': { ids: 'none' },
   'GET /api/customers/:customerId/drawings/:drawingId': { ids: 'own-customer' },
   'POST /api/customers/:customerId/drawings/:drawingId/racks/:id/devices': {
     ids: 'own-customer',
@@ -135,28 +141,10 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none'; payload?: object }
   },
 };
 
-function routesOf(app: FastifyInstance): string[] {
-  const lines = app.printRoutes({ commonPrefix: false }).split('\n');
-  const routes: string[] = [];
-  const stack: string[] = [];
-  for (const line of lines) {
-    const match = /^([│ ├└─]*)(\S.*?) \((.+)\)$/.exec(line) ?? /^([│ ├└─]*)(\S+)$/.exec(line);
-    if (!match) continue;
-    const depth = (match[1] ?? '').length / 4;
-    stack.length = depth;
-    stack[depth] = match[2] ?? '';
-    for (const method of (match[3] ?? '').split(', ').filter((m) => m && m !== 'HEAD')) {
-      routes.push(`${method} ${stack.join('')}`);
-    }
-  }
-  return routes;
-}
-
 describe('isolation between customers', () => {
   it('covers every route', async () => {
-    const { app } = await testApp();
-    await app.ready();
-    expect(routesOf(app).toSorted()).toEqual(Object.keys(FOREIGN).toSorted());
+    const { apps } = await testApp();
+    expect(await allRoutes(apps.staff)).toEqual(Object.keys(FOREIGN).toSorted());
   });
 
   it('answers 404 for ids of another customer and changes nothing', async () => {
@@ -182,36 +170,84 @@ describe('isolation between customers', () => {
 });
 
 describe('access', () => {
-  it('needs a user everywhere except for the health check', async () => {
-    const { app, base, one } = await testApp(null);
+  it('needs a user everywhere except for the health check and the sign-in page', async () => {
+    const { app, base, one } = await testApp({ user: null });
     expect((await app.inject('/healthz')).json()).toEqual({ status: 'ok' });
-    for (const url of ['/api/info', '/api/models', '/api/customers', base(one)]) {
+    expect((await app.inject('/api/session')).json()).toMatchObject({ user: null, authMode: 'development' });
+    for (const url of ['/api/models', '/api/customers', '/api/users', '/api/audit', base(one)]) {
       expect((await app.inject(url)).statusCode).toBe(401);
     }
   });
 
-  it('lets readers read only, and hides these endpoints from customers', async () => {
-    const reader = await testApp({ ...ADMIN, role: 'reader' });
-    const url = `${reader.base(reader.one)}/racks/${reader.one.rack.id}/devices`;
-    expect((await reader.app.inject(reader.base(reader.one))).statusCode).toBe(200);
-    expect((await reader.app.inject({ method: 'POST', url, payload: place() })).statusCode).toBe(403);
-    const customer = await testApp({ ...ADMIN, role: 'customer' });
-    expect((await customer.app.inject(customer.base(customer.one))).statusCode).toBe(404);
+  it('lets readers read only', async () => {
+    const { app, base, one } = await testApp({ user: { ...ADMIN, role: 'reader' } });
+    const url = `${base(one)}/racks/${one.rack.id}/devices`;
+    expect((await app.inject(base(one))).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url, payload: place() })).statusCode).toBe(403);
   });
 
-  it('only has a development user in development mode, on the loopback address', () => {
-    expect(() => createAuthenticator({ mode: 'production', host: '127.0.0.1' })).toThrow(/Refusing/);
-    expect(() => createAuthenticator({ mode: 'development', host: '0.0.0.0' })).toThrow(/Refusing/);
-    const authenticate = createAuthenticator({ mode: 'development', host: '127.0.0.1' });
-    const as = (hostname: string) => authenticate({ hostname } as Parameters<typeof authenticate>[0]);
-    expect(as('localhost')).toMatchObject({ role: 'admin' });
-    expect(as('rebind.example.com')).toBeNull();
+  it('keeps accounts, the audit log and removing customers for administrators', async () => {
+    const { app, one } = await testApp({ user: { ...ADMIN, role: 'technician' } });
+    expect((await app.inject('/api/users')).statusCode).toBe(403);
+    expect((await app.inject('/api/audit')).statusCode).toBe(403);
+    const url = `/api/customers/${one.dossier.customer.id}`;
+    const payload = { name: one.dossier.customer.name };
+    expect((await app.inject({ method: 'DELETE', url, payload })).statusCode).toBe(403);
+  });
+
+  it('refuses changes that do not come from one of our own pages', async () => {
+    const { apps, base, one } = await testApp();
+    const request = { method: 'POST', url: `${base(one)}/racks/${one.rack.id}/devices` } as const;
+    for (const headers of [{}, { origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site' }]) {
+      const response = await apps.staff.inject({ ...request, headers, payload: place() });
+      expect(response.statusCode).toBe(403);
+    }
   });
 
   it('sends a strict content security policy', async () => {
     const { app } = await testApp();
-    const csp = (await app.inject('/api/info')).headers['content-security-policy'];
+    const csp = (await app.inject('/api/session')).headers['content-security-policy'];
     expect(csp).toContain("script-src 'self'");
     expect(csp).not.toContain('unsafe');
+  });
+});
+
+describe('the audit log', () => {
+  it('cannot be changed, not even by the application', async () => {
+    const { db, app, base, one } = await testApp();
+    await app.inject({ method: 'POST', url: `${base(one)}/racks/${one.rack.id}/devices`, payload: place() });
+    expect(() => db.update(t.auditEvents).set({ actorName: 'Someone else' }).run()).toThrow(/append-only/);
+    expect(() =>
+      db
+        .update(t.auditEvents)
+        .set({ after: { name: 'x' } })
+        .run(),
+    ).toThrow(/append-only/);
+    expect(() => db.delete(t.auditEvents).run()).toThrow(/append-only/);
+    expect((await app.inject('/api/audit')).json()).toMatchObject([
+      { action: 'place', objectType: 'device', actorName: ADMIN.name, after: { name: 'UPS1' } },
+    ]);
+  });
+
+  it('keeps who, what and when after removing a customer, but not the contents', async () => {
+    const { app, db, base, one, two } = await testApp();
+    for (const c of [one, two]) {
+      await app.inject({ method: 'POST', url: `${base(c)}/racks/${c.rack.id}/devices`, payload: place() });
+    }
+    const url = `/api/customers/${one.dossier.customer.id}`;
+    const wrong = await app.inject({ method: 'DELETE', url, payload: { name: 'Something else' } });
+    expect(wrong.statusCode).toBe(400);
+    const right = await app.inject({ method: 'DELETE', url, payload: { name: one.dossier.customer.name } });
+    expect(right.json()).toEqual({ ok: true });
+
+    const log = db.select().from(t.auditEvents).all();
+    const mine = log.filter((e) => e.customerId === one.dossier.customer.id);
+    expect(mine.map((e) => [e.action, e.actorName, e.before, e.after])).toEqual([
+      ['place', ADMIN.name, null, null],
+      ['remove', ADMIN.name, null, null],
+    ]);
+    expect(log.find((e) => e.customerId === two.dossier.customer.id)?.after).toMatchObject({ name: 'UPS1' });
+    const left = db.select().from(t.devices).all();
+    expect(new Set(left.map((d) => d.customerId))).toEqual(new Set([two.dossier.customer.id]));
   });
 });

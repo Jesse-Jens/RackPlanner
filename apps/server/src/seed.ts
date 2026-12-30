@@ -2,7 +2,8 @@ import { join } from 'node:path';
 import { LIBRARY } from '@rackplanner/library';
 import { loadConfig } from './config.ts';
 import { openDatabase } from './db/client.ts';
-import { insertDossier, listCustomers } from './db/drawing-store.ts';
+import { listCustomers } from './db/customers.ts';
+import { insertDossier } from './db/drawing-store.ts';
 import { syncTemplates } from './db/library.ts';
 import { demoRack } from './demo.ts';
 

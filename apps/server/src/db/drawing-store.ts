@@ -1,8 +1,9 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { checkPlacement, isPlaceable, type PlacementIssue, portsForDevice } from '@rackplanner/core';
 import type { Customer, Device, Dossier, Drawing, Rack, SessionUser } from '@rackplanner/schema';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { AnySQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
+import { writeAudit } from './audit.ts';
 import type { Db } from './client.ts';
 import { findModel } from './library.ts';
 import * as t from './schema.ts';
@@ -18,16 +19,6 @@ export type Result<T> = ({ ok: true } & T) | ({ ok: false } & Rejection);
 const reject = <R extends Rejection>(r: R) => ({ ok: false, ...r }) as const;
 
 const INSERT_CHUNK = 500;
-
-export function listCustomers(db: Db): (Customer & { drawings: Drawing[] })[] {
-  const drawings = db.select().from(t.drawings).where(isNull(t.drawings.archivedAt)).all();
-  return db
-    .select({ id: t.customers.id, name: t.customers.name, shortCode: t.customers.shortCode })
-    .from(t.customers)
-    .orderBy(asc(t.customers.name))
-    .all()
-    .map((c) => ({ ...c, drawings: drawings.filter((d) => d.customerId === c.id) }));
-}
 
 /**
  * The only way to reach customer data. An instance is bound to one customer and one drawing,
@@ -142,20 +133,8 @@ export class DrawingStore {
   }
 
   #audit(action: string, objectType: string, objectId: string, before: unknown, after: unknown): void {
-    this.#db
-      .insert(t.auditEvents)
-      .values({
-        id: randomUUIDv7(),
-        customerId: this.#scope.customerId,
-        actorId: this.#user.id,
-        actorName: this.#user.name,
-        action,
-        objectType,
-        objectId,
-        before,
-        after,
-      })
-      .run();
+    const { customerId } = this.#scope;
+    writeAudit(this.#db, this.#user, { customerId, action, objectType, objectId, before, after });
   }
 
   placeDevice(

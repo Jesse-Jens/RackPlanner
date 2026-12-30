@@ -10,7 +10,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: webPort,
     strictPort: true,
-    proxy: { '/api': `http://127.0.0.1:${apiPort}` },
+    // The object form keeps the Host header, which the server compares with the Origin of a change.
+    proxy: { '/api': { target: `http://127.0.0.1:${apiPort}` } },
   },
   build: {
     // The content security policy forbids data: scripts and fonts, so everything stays a file.

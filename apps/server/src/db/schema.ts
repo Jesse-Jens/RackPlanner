@@ -3,6 +3,7 @@ import * as e from '@rackplanner/schema';
 import { sql } from 'drizzle-orm';
 import {
   type AnySQLiteColumn,
+  blob,
   check,
   foreignKey,
   index,
@@ -452,3 +453,80 @@ export const auditEvents = sqliteTable(
   },
   (t) => [index('audit_events_by_customer').on(t.customerId, t.at)],
 );
+
+export const users = sqliteTable(
+  'users',
+  {
+    id: id(),
+    /** Lower case; this is how Cloudflare Access and the sign-in form find an account. */
+    email: text('email').notNull().unique(),
+    name: text('name').notNull(),
+    role: text('role', { enum: e.ROLES }).notNull(),
+    disabledAt: text('disabled_at'),
+    createdAt: text('created_at').notNull().default(now),
+    lastSignInAt: text('last_sign_in_at'),
+    /** Only used with AUTH_MODE=local. */
+    passwordHash: text('password_hash'),
+    totpSecret: text('totp_secret'),
+    /** Last accepted time step, so a code works once. */
+    totpLastStep: integer('totp_last_step'),
+  },
+  (t) => [
+    check('users_role', oneOf(t.role, e.ROLES)),
+    check('users_email', sql`${t.email} = lower(${t.email})`),
+  ],
+);
+
+const ofUser = () =>
+  text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' });
+
+/** Which dossiers a customer account may open. */
+export const userCustomers = sqliteTable(
+  'user_customers',
+  {
+    userId: ofUser(),
+    customerId: text('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.customerId] })],
+);
+
+export const passkeys = sqliteTable(
+  'passkeys',
+  {
+    /** Credential id as the authenticator reports it. */
+    id: id(),
+    userId: ofUser(),
+    name: text('name').notNull(),
+    publicKey: blob('public_key', { mode: 'buffer' }).notNull(),
+    counter: integer('counter').notNull(),
+    transports: text('transports', { mode: 'json' }).$type<string[]>().notNull(),
+    createdAt: text('created_at').notNull().default(now),
+    lastUsedAt: text('last_used_at'),
+  },
+  (t) => [index('passkeys_by_user').on(t.userId)],
+);
+
+/** Only the hash of the cookie is stored, so a copy of the database does not contain usable sessions. */
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: ofUser(),
+    entrance: text('entrance', { enum: e.ENTRANCES }).notNull(),
+    createdAt: integer('created_at').notNull(),
+    lastSeenAt: integer('last_seen_at').notNull(),
+  },
+  (t) => [index('sessions_by_user').on(t.userId)],
+);
+
+/** One-time links to set up an account. Without a user it is the code for the very first administrator. */
+export const invites = sqliteTable('invites', {
+  tokenHash: text('token_hash').primaryKey(),
+  userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+  totpSecret: text('totp_secret').notNull(),
+  expiresAt: integer('expires_at').notNull(),
+});

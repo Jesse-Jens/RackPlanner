@@ -56,7 +56,8 @@ ol {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -105,6 +106,19 @@ a {
   color: var(--petrol);
 }
 
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+  text-decoration: none;
+}
+
 button.link {
   justify-self: start;
   min-height: 0;
@@ -115,8 +129,9 @@ button.link {
   text-underline-offset: 3px;
 }
 
-input:not([type="checkbox"]),
-select {
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
   min-height: var(--touch);
   padding: 0 10px;
   border: 1px solid var(--line);
@@ -184,6 +199,29 @@ select {
   border-radius: 4px;
   background: #2f3740;
   font-weight: 500;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 4px;
+}
+
+.topbar nav a {
+  padding: 6px 10px;
+  border-radius: 4px;
+  text-decoration: none;
+}
+
+.topbar nav a[aria-current="page"] {
+  background: #2f3740;
+}
+
+.topbar .brand {
+  text-decoration: none;
+}
+
+.topbar button.link {
+  color: inherit;
 }
 
 .topbar-end {
@@ -1029,6 +1067,11 @@ h3 {
 /* Tablet: details below the drawings. Phone: everything below each other. */
 
 @media (max-width: 1180px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+
   .workspace {
     grid-template-columns: minmax(340px, 42%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -1050,11 +1093,6 @@ h3 {
     min-height: 100dvh;
   }
 
-  .topbar {
-    flex-wrap: wrap;
-    gap: 8px 14px;
-  }
-
   .topbar h1 {
     padding-left: 0;
     border: 0;
@@ -1062,6 +1100,15 @@ h3 {
 
   .user {
     display: none;
+  }
+
+  .topbar-end {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+
+  .page {
+    padding: 16px;
   }
 
   .workspace {
@@ -1087,6 +1134,193 @@ h3 {
   .pane-bar {
     flex-wrap: wrap;
   }
+}
+
+/* Pages with a list or a form */
+
+.page {
+  overflow-y: auto;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  padding: 24px max(24px, calc((100vw - 1200px) / 2)) 48px;
+  background: var(--paper);
+}
+
+.page > * {
+  min-width: 0;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.page-head h2 {
+  font-size: 1.6rem;
+}
+
+.page-head p {
+  max-width: 70ch;
+  margin-top: 4px;
+  color: var(--ink-soft);
+}
+
+.list tbody tr {
+  cursor: default;
+}
+
+.list td small,
+.rows small {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.list .tag {
+  margin-left: 8px;
+}
+
+.row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row-actions button + button {
+  margin-left: 6px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.audit-changes span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.rows {
+  display: grid;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.stack {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.field > span,
+legend {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.field > small {
+  color: var(--ink-soft);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+}
+
+fieldset {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 20px;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+}
+
+.dialog--wide {
+  width: min(960px, calc(100vw - 32px));
+}
+
+.dialog::backdrop {
+  background: rgb(20 24 29 / 0.5);
+}
+
+.dialog[open] {
+  display: grid;
+  gap: 16px;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+button.icon {
+  width: var(--touch);
+  padding: 0;
+  border-color: transparent;
+  font-size: 1.3rem;
+}
+
+/* Signing in */
+
+.gate {
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.gate-brand {
+  font-weight: 600;
+}
+
+.gate-panel {
+  display: grid;
+  gap: 16px;
+  width: min(400px, calc(100vw - 32px));
+  padding: 28px;
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.gate-panel h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.gate-or {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.gate summary {
+  min-height: var(--touch);
+  color: var(--petrol);
+  cursor: pointer;
 }
 
 /* Benchmark, development only */

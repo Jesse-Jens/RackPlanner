@@ -15,6 +15,20 @@
       "when": 1798670896239,
       "tag": "0001_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798673267768,
+      "tag": "0002_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798673268735,
+      "tag": "0003_audit_erase",
+      "breakpoints": true
     }
   ]
 }

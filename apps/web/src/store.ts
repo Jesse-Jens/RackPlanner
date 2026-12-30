@@ -5,7 +5,7 @@ import {
   traceMembers,
   traceToGateway,
 } from '@rackplanner/core';
-import type { AppInfo, Dossier, Face, LibraryModel, Mount } from '@rackplanner/schema';
+import type { Dossier, Face, LibraryModel, Mount } from '@rackplanner/schema';
 import { create } from 'zustand';
 import { type ApiFailure, api } from './api.ts';
 import { type Language, type MessageKey, type Translate, translator } from './i18n.ts';
@@ -30,7 +30,6 @@ export interface Notice {
 
 interface State {
   status: 'loading' | 'ready' | 'empty' | 'failed';
-  info: AppInfo | null;
   models: LibraryModel[];
   dossier: Dossier | null;
   net: NetworkIndex | null;
@@ -122,7 +121,6 @@ export const useStore = create<State>()((set, get) => {
 
   return {
     status: 'loading',
-    info: null,
     models: [],
     dossier: null,
     net: null,
@@ -139,9 +137,9 @@ export const useStore = create<State>()((set, get) => {
 
     async load() {
       set({ status: 'loading' });
-      const [info, models, customers] = await Promise.all([api.info(), api.models(), api.customers()]);
-      if (!info.ok || !models.ok || !customers.ok) return set({ status: 'failed' });
-      set({ info: info.data, models: models.data });
+      const [models, customers] = await Promise.all([api.models(), api.customers()]);
+      if (!models.ok || !customers.ok) return set({ status: 'failed' });
+      set({ models: models.data });
       const customer = customers.data.find((c) => c.drawings.length > 0);
       const drawing = customer?.drawings.find((d) => d.kind === 'existing') ?? customer?.drawings[0];
       if (!customer || !drawing) return set({ status: 'empty' });

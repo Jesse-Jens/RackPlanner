@@ -1,5 +1,13 @@
 import { resolve } from 'node:path';
+import type { AuthMode, Entrance } from '@rackplanner/schema';
 import { z } from 'zod';
+
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+const flag = z
+  .enum(['true', 'false', '1', '0', ''])
+  .default('false')
+  .transform((v) => v === 'true' || v === '1');
 
 const zEnv = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
@@ -7,28 +15,95 @@ const zEnv = z.object({
   SOURCE_URL: z.url().default('https://github.com/jesse-jens/rackplanner'),
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(0).max(65_535).default(3000),
+  CUSTOMER_PORT: z.coerce.number().int().min(0).max(65_535).default(3001),
   DATA_DIR: z.string().default(resolve(import.meta.dirname, '../../../data')),
+  AUTH_MODE: optional(z.enum(['cloudflare-access', 'local'])),
+  PUBLIC_URL: optional(z.url()),
+  CUSTOMER_PUBLIC_URL: optional(z.url()),
+  TRUST_PROXY: flag,
+  CF_ACCESS_TEAM_DOMAIN: optional(z.string().regex(/^[a-z0-9-]+\.cloudflareaccess\.com$/)),
+  CF_ACCESS_AUD: optional(z.string().min(10)),
+  CF_ACCESS_CUSTOMER_AUD: optional(z.string().min(10)),
+  INITIAL_ADMIN_EMAILS: z.string().default(''),
 });
+
+export interface AccessConfig {
+  teamDomain: string;
+  audience: Record<Entrance, string>;
+}
 
 export interface Config {
   mode: 'development' | 'test' | 'production';
   appName: string;
   sourceUrl: string;
   host: string;
-  port: number;
+  ports: Record<Entrance, number>;
   dataDir: string;
   webDir: string;
+  authMode: AuthMode;
+  /** Address people type. Null in development, where any loopback name works. */
+  publicUrls: Record<Entrance, string | null>;
+  trustProxy: boolean;
+  access: AccessConfig | null;
+  initialAdminEmails: string[];
 }
 
+const refuse = (reason: string): never => {
+  throw new Error(`Refusing to start: ${reason}`);
+};
+const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
+
+/** Reads and checks all settings. Anything that would leave the app open or half configured is an error. */
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
   const parsed = zEnv.parse(env);
+  const authMode: AuthMode = parsed.AUTH_MODE ?? 'development';
+  if (authMode === 'development') {
+    if (parsed.NODE_ENV !== 'development') refuse('set AUTH_MODE to "cloudflare-access" or "local".');
+    if (!LOOPBACK.has(parsed.HOST)) refuse('the development user is only available on the loopback address.');
+  }
+
+  let publicUrls: Config['publicUrls'] = {
+    staff: parsed.PUBLIC_URL ?? null,
+    customer: parsed.CUSTOMER_PUBLIC_URL ?? null,
+  };
+  if (authMode === 'local') {
+    publicUrls = {
+      staff: publicUrls.staff ?? `http://localhost:${parsed.PORT}`,
+      customer: publicUrls.customer ?? `http://localhost:${parsed.CUSTOMER_PORT}`,
+    };
+  }
+  for (const url of [publicUrls.staff, publicUrls.customer]) {
+    if (!url) continue;
+    const { protocol, hostname } = new URL(url);
+    if (protocol !== 'https:' && !LOOPBACK.has(hostname)) refuse(`${url} has to use https.`);
+  }
+
+  let access: AccessConfig | null = null;
+  if (authMode === 'cloudflare-access') {
+    const { CF_ACCESS_TEAM_DOMAIN: teamDomain, CF_ACCESS_AUD, CF_ACCESS_CUSTOMER_AUD } = parsed;
+    if (!teamDomain || !CF_ACCESS_AUD || !CF_ACCESS_CUSTOMER_AUD) {
+      return refuse('CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD and CF_ACCESS_CUSTOMER_AUD are all required.');
+    }
+    if (CF_ACCESS_AUD === CF_ACCESS_CUSTOMER_AUD)
+      refuse('the two Access applications need their own audience.');
+    if (!publicUrls.staff || !publicUrls.customer) refuse('PUBLIC_URL and CUSTOMER_PUBLIC_URL are required.');
+    access = { teamDomain, audience: { staff: CF_ACCESS_AUD, customer: CF_ACCESS_CUSTOMER_AUD } };
+  }
+
   return {
     mode: parsed.NODE_ENV,
     appName: parsed.APP_NAME,
     sourceUrl: parsed.SOURCE_URL,
     host: parsed.HOST,
-    port: parsed.PORT,
+    ports: { staff: parsed.PORT, customer: parsed.CUSTOMER_PORT },
     dataDir: resolve(parsed.DATA_DIR),
     webDir: resolve(import.meta.dirname, '../../web/dist'),
+    authMode,
+    publicUrls,
+    trustProxy: parsed.TRUST_PROXY,
+    access,
+    initialAdminEmails: parsed.INITIAL_ADMIN_EMAILS.split(',')
+      .map((address) => address.trim().toLowerCase())
+      .filter(Boolean),
   };
 }

@@ -29,15 +29,3 @@ export const zRemoveDeviceRequest = z.strictObject({
 export type PlaceDeviceRequest = z.input<typeof zPlaceDeviceRequest>;
 export type MoveDeviceRequest = z.input<typeof zMoveDeviceRequest>;
 export type RemoveDeviceRequest = z.input<typeof zRemoveDeviceRequest>;
-
-export type Role = 'admin' | 'technician' | 'reader' | 'customer';
-export interface SessionUser {
-  id: string;
-  name: string;
-  role: Role;
-}
-export interface AppInfo {
-  appName: string;
-  sourceUrl: string;
-  user: SessionUser;
-}

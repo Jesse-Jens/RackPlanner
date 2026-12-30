@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const API_PORT = '3100';
 const WEB_PORT = '5174';
 const DATA_DIR = `${import.meta.dirname}/.e2e-data`;
-const env = { PORT: API_PORT, WEB_PORT, DATA_DIR, NODE_ENV: 'development' };
+const env = { PORT: API_PORT, CUSTOMER_PORT: '3101', WEB_PORT, DATA_DIR, NODE_ENV: 'development' };
 
 // Set CHROMIUM_PATH to use a browser that is already installed instead of Playwright's own download.
 const executablePath = process.env.CHROMIUM_PATH;

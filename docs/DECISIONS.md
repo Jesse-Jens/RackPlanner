@@ -21,7 +21,7 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **A cable end without a port means "not recorded yet".** That is different from a cable that is not there, and tracing says so.
 - **Punch-down contacts have their own port type, `idc`.** The rear of a patch panel port is not an RJ45 socket.
 - **Rack names are unique per site, ignoring case.** The site is repeated on the rack so the database can enforce it.
-- **The audit log is append-only by database triggers and has no foreign keys.** It has to survive the removal of what it describes. Open question for part 2: complete removal of a customer (15.3) also has to remove personal data from the log. Proposal: clear the before and after values and keep who did what and when.
+- **The audit log is append-only by database triggers and has no foreign keys.** It has to survive the removal of what it describes. Removing a customer (15.3) clears the before and after values and keeps who did what and when; the trigger allows exactly that change and no other. Approved by the owner.
 - **Coordinates on a face are millimetres from the top-left of the chassis.** The same numbers work for 2D and 3D.
 - **Port sizes are nominal** and shared by all models. They are not measurements of a product.
 - **All templates have estimated depths and an approximate layout**, and the interface shows that.
@@ -41,7 +41,16 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **The selected path has a dark edge and frames around its ports.** Grey and white cables would disappear in the dimmed scene, and colour may not be the only sign.
 - **The benchmark measures in development mode.** The specification asks for that. React is slower there than in the built version, so the selection time is on the safe side.
 
-### Access
+## 2026-12-30: part 2, signing in
 
-- **Until part 2 there is only the development user**, on the loopback address and only in development mode. In every other case the server refuses to start.
-- **Open question for part 2:** local mode has no second host name for the customer view (15.2). Proposal: a second port.
+- **Two listeners in one process, one for staff and one for customers, in both sign-in modes.** Staff routes do not exist on the customer port, so a mistake in the tunnel or in a role cannot open them. In local mode this is also the answer to the missing second host name (15.2). Approved by the owner.
+- **With an address set, a request for another host name gets 404.** A tunnel that points to the wrong port then shows nothing instead of the wrong entrance.
+- **Every API route has to declare who may use it.** The server does not start when one does not.
+- **Accounts are looked up on every request**, also with Cloudflare Access. Blocking someone works at once.
+- **Sessions are random tokens in a cookie, stored as a hash.** Twelve hours without use or seven days in total ends them.
+- **One form for email, password and code, and one answer for every failure.** Nobody can find out which accounts exist. A code from the app works once.
+- **An invitation is a one-time link with the token behind the `#`,** which browsers do not send to a server or proxy. Using it replaces all earlier ways to sign in, so it is also the way back after losing a phone.
+- **Changes are only accepted when the browser says they come from our own page** (`Origin` or `Sec-Fetch-Site`). Together with `SameSite=Strict` no separate CSRF token is needed.
+- **Passkeys need a name, not an address.** Use `localhost` instead of `127.0.0.1` to try local mode.
+- **Secrets for the 6-digit codes are stored readable in the database.** The server needs them to check a code; encrypting them with a key next to the database adds nothing. Backups therefore have to be protected.
+- **Translations are one table with both languages on a line.** A missing translation is an error of the compiler.
