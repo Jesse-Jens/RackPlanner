@@ -1,0 +1,131 @@
+import type { Vec3 } from '@rackplanner/core';
+import { useFrame, useThree } from '@react-three/fiber';
+import CameraControls from 'camera-controls';
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { type Highlight, useStore } from '../store.ts';
+import type { SceneData } from './build.ts';
+
+CameraControls.install({ THREE });
+
+/** A little to the side, so the depth of the rack is visible in the standard views. */
+const SIDE_ANGLE = 0.34;
+const TILT = 0.07;
+
+interface Bounds {
+  min: Vec3;
+  max: Vec3;
+}
+
+function highlightBounds(data: SceneData, highlight: Highlight | null): Bounds | null {
+  if (!highlight) return null;
+  const points: Vec3[] = [...highlight.portIds].flatMap((id) => data.portCentres.get(id) ?? []);
+  for (const cable of data.cables) if (highlight.cableIds.has(cable.cableId)) points.push(...cable.points);
+  for (const body of data.pickBodies) {
+    if (body.deviceId && highlight.deviceIds.has(body.deviceId)) points.push(body.min, body.max);
+  }
+  if (points.length === 0) return null;
+  const box = new THREE.Box3().setFromPoints(points.map((p) => new THREE.Vector3(p.x, p.y, p.z)));
+  return box.expandByScalar(40);
+}
+
+export function CameraRig({ data }: { data: SceneData }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const element = useThree((s) => s.gl.domElement);
+  const invalidate = useThree((s) => s.invalidate);
+  const controls = useRef<CameraControls | null>(null);
+  const side = useStore((s) => s.side);
+  const request = useStore((s) => s.camera);
+  const latest = useRef(data);
+  latest.current = data;
+
+  useEffect(() => {
+    const c = new CameraControls(camera, element);
+    c.smoothTime = 0.22;
+    c.draggingSmoothTime = 0.05;
+    c.minDistance = 120;
+    c.maxDistance = 16_000;
+    c.minPolarAngle = 0.12;
+    c.maxPolarAngle = Math.PI * 0.6;
+    c.dollyToCursor = true;
+    const wake = () => invalidate();
+    c.addEventListener('control', wake);
+    c.addEventListener('update', wake);
+    controls.current = c;
+    look(c, camera, latest.current.bounds, angleFor(useStore.getState().side), false);
+    invalidate();
+    return () => {
+      controls.current = null;
+      c.dispose();
+    };
+  }, [camera, element, invalidate]);
+
+  const firstSide = useRef(side);
+  useEffect(() => {
+    if (firstSide.current === side || !controls.current) return;
+    firstSide.current = side;
+    look(controls.current, camera, latest.current.bounds, angleFor(side), true);
+    invalidate();
+  }, [side, camera, invalidate]);
+
+  useEffect(() => {
+    const c = controls.current;
+    if (!request || !c) return;
+    const { highlight, side: current } = useStore.getState();
+    const { bounds, portCentres } = latest.current;
+    if (request.view === 'fit') look(c, camera, bounds, angleFor(current), true);
+    if (request.view === 'side') look(c, camera, bounds, Math.PI / 2, true);
+    if (request.view === 'selection') {
+      look(c, camera, highlightBounds(latest.current, highlight) ?? bounds, angleFor(current), true);
+    }
+    if (request.view === 'port') {
+      const port = portCentres.get(request.portId);
+      if (port) {
+        const box = {
+          min: { x: port.x - 70, y: port.y - 45, z: port.z },
+          max: { x: port.x + 70, y: port.y + 45, z: port.z },
+        };
+        look(c, camera, box, port.out === 1 ? -0.25 : Math.PI - 0.25, true, 0.18);
+      }
+    }
+    invalidate();
+  }, [request, camera, invalidate]);
+
+  useFrame((_, delta) => {
+    // After standing still the clock has run on; a long step would skip the whole movement.
+    if (controls.current?.update(Math.min(delta, 1 / 30))) invalidate();
+  });
+  return null;
+}
+
+const angleFor = (side: 'front' | 'rear') => (side === 'front' ? -SIDE_ANGLE : Math.PI - SIDE_ANGLE);
+
+function look(
+  controls: CameraControls,
+  camera: THREE.PerspectiveCamera,
+  { min, max }: Bounds,
+  azimuth: number,
+  animate: boolean,
+  tilt = TILT,
+): void {
+  const [cx, cy, cz] = [(min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2];
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const across =
+    Math.abs(Math.cos(azimuth)) * (max.x - min.x) + Math.abs(Math.sin(azimuth)) * (max.z - min.z);
+  const towards =
+    Math.abs(Math.cos(azimuth)) * (max.z - min.z) + Math.abs(Math.sin(azimuth)) * (max.x - min.x);
+  const distance =
+    Math.max((max.y - min.y) / 2 / half, across / 2 / (half * camera.aspect)) * 1.06 + towards / 2;
+  const flat = Math.cos(tilt) * distance;
+  const smooth = animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  controls.normalizeRotations();
+  void controls.setLookAt(
+    cx + Math.sin(azimuth) * flat,
+    cy + Math.sin(tilt) * distance,
+    cz + Math.cos(azimuth) * flat,
+    cx,
+    cy,
+    cz,
+    smooth,
+  );
+}

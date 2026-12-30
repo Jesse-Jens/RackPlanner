@@ -15,6 +15,8 @@ export interface Primitive {
   tint?: number;
   metal?: boolean;
   sides?: number;
+  /** Only the front is drawn. For details so thin that their sides are never seen. */
+  flat?: boolean;
 }
 
 export type Part = readonly Primitive[];
@@ -42,7 +44,7 @@ const cyl = (
 function socket(w: number, h: number, rim: number, depth: number, color: string, metal = false): Primitive[] {
   const extra = { metal };
   return [
-    box([w - rim, h - rim, 0.2], [0, 0, 0.1], HOLE),
+    box([w - rim, h - rim, 0.2], [0, 0, 0.1], HOLE, { flat: true }),
     box([w, rim, depth], [0, (h - rim) / 2, depth / 2], color, extra),
     box([w, rim, depth], [0, -(h - rim) / 2, depth / 2], color, extra),
     box([rim, h - 2 * rim, depth], [-(w - rim) / 2, 0, depth / 2], color, extra),
@@ -52,7 +54,7 @@ function socket(w: number, h: number, rim: number, depth: number, color: string,
 
 function rj45(shell: string): Part {
   const contacts = Array.from({ length: 8 }, (_, i) =>
-    box([0.5, 3.2, 0.3], [-3.57 + i * 1.02, 2.4, 0.35], GOLD, { metal: true }),
+    box([0.5, 3.2, 0.3], [-3.57 + i * 1.02, 2.4, 0.35], GOLD, { metal: true, flat: true }),
   );
   return [
     ...socket(13, 12.2, 1.1, 1.4, shell),
@@ -60,8 +62,8 @@ function rj45(shell: string): Part {
     box([3, 2.4, 0.9], [-3.9, -3.8, 0.45], shell),
     box([3, 2.4, 0.9], [3.9, -3.8, 0.45], shell),
     ...contacts,
-    box([2.2, 1.2, 0.2], [-4.4, -5.3, 1.5], '#4fae62'),
-    box([2.2, 1.2, 0.2], [4.4, -5.3, 1.5], '#c79a3a'),
+    box([2.2, 1.2, 0.2], [-4.4, -5.3, 1.5], '#4fae62', { flat: true }),
+    box([2.2, 1.2, 0.2], [4.4, -5.3, 1.5], '#c79a3a', { flat: true }),
   ];
 }
 

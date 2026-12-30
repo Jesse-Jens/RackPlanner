@@ -178,21 +178,22 @@ function routeInRack(ctx: RowContext, slots: Slots, a: End, b: End): Vec3[] {
   const middle = (lastX(legA) + lastX(legB)) / 2 - a.offsetX;
   const crossesRack = a.anchor.out !== b.anchor.out && Math.abs(legA.z - legB.z) > 300;
   const brush = crossesRack ? nearestBrush(ctx, a) : undefined;
+  const sx = middle >= 0 ? 1 : -1;
   if (brush) {
     const slot = slots.next(`${a.rack.id}|brush|${brush.u}`);
     const x = a.offsetX + ((slot % 24) - 11.5) * (PITCH_MM + 1);
     const y = brush.pose.bottomY + U_MM / 2 + ([0, 1, -1][Math.floor(slot / 24) % 3] ?? 0) * PITCH_MM;
+    const beside = (end: End, leg: Leg) => runBeside(slots, end, leg, sx, y);
     return [
       ...legA.points,
-      { x, y: legA.y, z: legA.z },
+      ...beside(a, legA),
       { x, y, z: legA.z },
       { x, y, z: legB.z },
-      { x, y: legB.y, z: legB.z },
+      ...beside(b, legB).toReversed(),
       ...back,
     ];
   }
 
-  const sx = middle >= 0 ? 1 : -1;
   const g = gutterPoint(slots, a, sx, legA.z);
   const zg = legA.z + g.dz;
   const points = [
@@ -203,6 +204,16 @@ function routeInRack(ctx: RowContext, slots: Slots, a: End, b: End): Vec3[] {
   ];
   points.push({ x: g.x, y: legB.y, z: legB.z }, ...back);
   return points;
+}
+
+/** Past other devices a cable goes through the side of the rack, not straight across their ports. */
+function runBeside(slots: Slots, end: End, leg: Leg, sx: 1 | -1, y: number): Vec3[] {
+  if (Math.abs(leg.y - y) < 1.5 * U_MM) return [];
+  const g = gutterPoint(slots, end, sx, leg.z);
+  return [
+    { x: g.x, y: leg.y, z: leg.z },
+    { x: g.x, y, z: leg.z },
+  ];
 }
 
 function nearestBrush(ctx: RowContext, end: End) {
