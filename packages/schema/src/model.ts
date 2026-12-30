@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { DEPTH_SOURCES, DEVICE_CATEGORIES, LAYOUT_STATUSES, zFace, zPortFunction, zPortType } from './enums.ts';
+import {
+  DEPTH_SOURCES,
+  DEVICE_CATEGORIES,
+  LAYOUT_STATUSES,
+  zFace,
+  zPortFunction,
+  zPortType,
+} from './enums.ts';
 
 const mm = z.number().finite();
 const positiveMm = mm.positive().max(3000);

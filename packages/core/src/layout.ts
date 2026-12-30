@@ -1,4 +1,11 @@
-import type { DeviceModelDefinition, Face, Port, PortBlock, PortFunction, PortType } from '@rackplanner/schema';
+import type {
+  DeviceModelDefinition,
+  Face,
+  Port,
+  PortBlock,
+  PortFunction,
+  PortType,
+} from '@rackplanner/schema';
 import { PORT_SPECS } from './port-specs.ts';
 import { U_MM } from './units.ts';
 
@@ -184,9 +191,7 @@ function findIssues(def: DeviceModelDefinition, ports: PlacedPort[]): LayoutIssu
     ...def.elements.map((e, i) =>
       centred(`element:${i}`, e.face, e.xMm + e.wMm / 2, e.yMm + e.hMm / 2, e.wMm, e.hMm),
     ),
-    ...def.moduleBays.map((b) =>
-      centred(b.id, b.face, b.xMm + b.wMm / 2, b.yMm + b.hMm / 2, b.wMm, b.hMm),
-    ),
+    ...def.moduleBays.map((b) => centred(b.id, b.face, b.xMm + b.wMm / 2, b.yMm + b.hMm / 2, b.wMm, b.hMm)),
   ];
   const slack = 0.01;
   for (const b of boxes) {

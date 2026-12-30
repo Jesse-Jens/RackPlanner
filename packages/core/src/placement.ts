@@ -101,7 +101,8 @@ function checkPair(
   const b = uRange(other);
   if (!a || !b || a.low > b.high || b.low > a.high) return [];
   if (item.shelfDeviceId === other.id || other.shelfDeviceId === item.id) return [];
-  if (item.mount === 'shelf' && other.mount === 'shelf' && item.shelfDeviceId === other.shelfDeviceId) return [];
+  if (item.mount === 'shelf' && other.mount === 'shelf' && item.shelfDeviceId === other.shelfDeviceId)
+    return [];
 
   const u = Math.max(a.low, b.low);
   const ids = { deviceId: item.id, otherId: other.id };
@@ -111,7 +112,9 @@ function checkPair(
   const neededMm = neededDepthMm(rack, item.model, other.model);
   if (neededMm === null) return [{ code: 'depth_unknown', severity: 'unverifiable', ...ids }];
   if (neededMm > rack.railDistanceMm) {
-    return [{ code: 'depth_conflict', severity: 'error', ...ids, u, neededMm, availableMm: rack.railDistanceMm }];
+    return [
+      { code: 'depth_conflict', severity: 'error', ...ids, u, neededMm, availableMm: rack.railDistanceMm },
+    ];
   }
   return [];
 }
@@ -129,7 +132,8 @@ export function checkPlacement(
   if (candidate.mount === 'vertical_rear') return [];
   const range = uRange(candidate);
   if (!range) return [{ code: 'position_required', severity: 'error', deviceId }];
-  if (range.low < 1 || range.high > rack.heightU) return [{ code: 'outside_rack', severity: 'error', deviceId }];
+  if (range.low < 1 || range.high > rack.heightU)
+    return [{ code: 'outside_rack', severity: 'error', deviceId }];
 
   const others = items.filter((d) => d.id !== deviceId);
   const all = [...others, candidate];
@@ -152,7 +156,8 @@ export function checkRack(rack: RackSpace, items: readonly PlacedItem[]): Placem
   const seen = new Set<string>();
   return items.flatMap((item) =>
     checkPlacement(rack, items, item).filter((issue) => {
-      const pair = 'otherId' in issue && issue.otherId ? [issue.deviceId, issue.otherId].toSorted() : [issue.deviceId];
+      const pair =
+        'otherId' in issue && issue.otherId ? [issue.deviceId, issue.otherId].toSorted() : [issue.deviceId];
       const key = `${issue.code}|${pair.join('|')}`;
       if (seen.has(key)) return false;
       seen.add(key);
@@ -186,7 +191,9 @@ export function freeDepthAt(
       continue;
     }
     const left =
-      rack.railDistanceMm - item.model.depthMm - Math.max(rack.cableClearanceMm, item.model.backClearanceMm ?? 0);
+      rack.railDistanceMm -
+      item.model.depthMm -
+      Math.max(rack.cableClearanceMm, item.model.backClearanceMm ?? 0);
     if (left < maxDepthMm) {
       maxDepthMm = Math.max(0, left);
       oppositeId = item.id;

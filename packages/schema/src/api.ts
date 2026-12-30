@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { CABLE_KINDS, CABLE_STATUSES, zMount } from './enums.ts';
 import { zId } from './entities.ts';
+import { zMount } from './enums.ts';
 
 const zRevision = z.number().int().min(0);
 
@@ -26,19 +26,9 @@ export const zRemoveDeviceRequest = z.strictObject({
   removeCables: z.boolean().default(false),
 });
 
-export const zConnectRequest = z.strictObject({
-  kind: z.enum(CABLE_KINDS),
-  label: z.string().trim().max(80).default(''),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-  status: z.enum(CABLE_STATUSES).default('connected'),
-  portA: zId,
-  portsB: z.array(zId).min(1).max(8),
-});
-
 export type PlaceDeviceRequest = z.input<typeof zPlaceDeviceRequest>;
 export type MoveDeviceRequest = z.input<typeof zMoveDeviceRequest>;
 export type RemoveDeviceRequest = z.input<typeof zRemoveDeviceRequest>;
-export type ConnectRequest = z.input<typeof zConnectRequest>;
 
 export type Role = 'admin' | 'technician' | 'reader' | 'customer';
 export interface SessionUser {

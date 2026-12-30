@@ -20,18 +20,18 @@ Werknaam: `rackplanner`. De definitieve naam volgt en staat daarom op één plek
 
 ## 2. Vaste besluiten
 
-| Onderwerp | Besluit |
-|---|---|
-| Gebruik | Eerst privé voor TechFusion IT, later open source voor hobbyisten |
-| Hoofdtaak | Bestaande klantnetwerken vastleggen. Daarnaast nieuwe netwerken ontwerpen |
-| Indeling | Eén klantdossier per klant, één gedeelde modellenbibliotheek |
-| Rack | 19 inch, 1U tot en met 52U, meerdere racks per klant |
-| Zijden | Voor- en achterkant, met controle op diepte |
-| 3D-modellen | Zelf gegenereerd uit parameters. Geen CAD-bestanden, productfoto's of merklogo's |
-| Poortconfiguratie | Alleen vastleggen. Geen commando's genereren, geen apparaten uitlezen |
-| Klantweergave | Alleen-lezen, zelfde 3D, werkt automatisch bij |
-| Hosting | Eén Docker-container met SQLite, bij TechFusion achter een Cloudflare Tunnel |
-| Licentie | AGPL-3.0 |
+| Onderwerp         | Besluit                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| Gebruik           | Eerst privé voor TechFusion IT, later open source voor hobbyisten                |
+| Hoofdtaak         | Bestaande klantnetwerken vastleggen. Daarnaast nieuwe netwerken ontwerpen        |
+| Indeling          | Eén klantdossier per klant, één gedeelde modellenbibliotheek                     |
+| Rack              | 19 inch, 1U tot en met 52U, meerdere racks per klant                             |
+| Zijden            | Voor- en achterkant, met controle op diepte                                      |
+| 3D-modellen       | Zelf gegenereerd uit parameters. Geen CAD-bestanden, productfoto's of merklogo's |
+| Poortconfiguratie | Alleen vastleggen. Geen commando's genereren, geen apparaten uitlezen            |
+| Klantweergave     | Alleen-lezen, zelfde 3D, werkt automatisch bij                                   |
+| Hosting           | Eén Docker-container met SQLite, bij TechFusion achter een Cloudflare Tunnel     |
+| Licentie          | AGPL-3.0                                                                         |
 
 **Niet bouwen:** monitoring, live status, SNMP, SSH naar apparaten, commandogeneratie, gelijktijdig samenwerken zoals in Google Docs, volledig offline werken, betalingen, 10-inch racks, import uit UniFi of andere systemen. Import komt later. Het datamodel houdt er rekening mee met de velden `mac`, `serial` en `external_id`.
 
@@ -70,25 +70,25 @@ Klantdossier → tekening → locatie → ruimte → rackrij → rack → appara
 
 ### 4.2 Objecten
 
-| Object | Belangrijkste velden |
-|---|---|
-| `customer` | naam, korte code, notities (intern), instellingen klantweergave |
-| `drawing` | naam, soort (`existing` / `design`), `based_on_id`, gearchiveerd, revisie |
-| `site` | naam, adres |
-| `room` | naam, verdieping, notitie |
-| `rack_row` | naam, volgorde |
-| `rack` | naam (uniek per locatie), positie in rij, hoogte in U, type (`wall` / `cabinet` / `open_frame`), breedte, buitendiepte, afstand tussen de stijlen, afstand stijl tot deur voor en achter, vrije kabelruimte (standaard 100 mm), nummering (`bottom_up` / `top_down`), laatst gecontroleerd op en door |
-| `device_model` | zie hoofdstuk 5 |
-| `device` | model, naam, montage (`front` / `rear` / `both` / `shelf` / `vertical_rear`), laagste U, legbord en x-positie, `mac`, `serial`, `external_id`, beheer-IP, notities, snapshot van het model |
-| `port` | vast ID, apparaat, sleutel in het model, naam, soort, functie (`network` / `passthrough` / `power_in` / `power_out` / `console` / `other`), `paired_port_id` |
-| `port_config` | aan/uit/onbekend, modus (`access` / `trunk` / `routed` / `onbekend`), native VLAN, toegestane VLANs of "alle", snelheid, PoE aan/uit, LAG-groep, 802.1X, omschrijving |
-| `transceiver` | poort, soort (SR, LR, BX, RJ45-module), connector, snelheid |
-| `cable` | label, soort, kleur, lengte in mm, lengtebron (`measured` / `calculated` / `unknown`), status (`planned` / `connected` / `tested` / `unknown`), notitie |
-| `cable_end` | kabel, zijde A of B, `lane`, poort |
-| `endpoint` | naam, soort, ruimte, MAC, IP, PoE-behoefte in watt, één of meer poorten |
-| `vlan` | nummer 1 t/m 4094, naam, subnet, kleur, doel (`management` / `users` / `guest` / `voice` / `iot` / `camera` / `other`) |
-| `photo` | rack, zijde, datum, zichtbaar voor klant ja/nee |
-| `audit_event` | wie, wanneer, welk object, voor en na |
+| Object         | Belangrijkste velden                                                                                                                                                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `customer`     | naam, korte code, notities (intern), instellingen klantweergave                                                                                                                                                                                                                                       |
+| `drawing`      | naam, soort (`existing` / `design`), `based_on_id`, gearchiveerd, revisie                                                                                                                                                                                                                             |
+| `site`         | naam, adres                                                                                                                                                                                                                                                                                           |
+| `room`         | naam, verdieping, notitie                                                                                                                                                                                                                                                                             |
+| `rack_row`     | naam, volgorde                                                                                                                                                                                                                                                                                        |
+| `rack`         | naam (uniek per locatie), positie in rij, hoogte in U, type (`wall` / `cabinet` / `open_frame`), breedte, buitendiepte, afstand tussen de stijlen, afstand stijl tot deur voor en achter, vrije kabelruimte (standaard 100 mm), nummering (`bottom_up` / `top_down`), laatst gecontroleerd op en door |
+| `device_model` | zie hoofdstuk 5                                                                                                                                                                                                                                                                                       |
+| `device`       | model, naam, montage (`front` / `rear` / `both` / `shelf` / `vertical_rear`), laagste U, legbord en x-positie, `mac`, `serial`, `external_id`, beheer-IP, notities, snapshot van het model                                                                                                            |
+| `port`         | vast ID, apparaat, sleutel in het model, naam, soort, functie (`network` / `passthrough` / `power_in` / `power_out` / `console` / `other`), `paired_port_id`                                                                                                                                          |
+| `port_config`  | aan/uit/onbekend, modus (`access` / `trunk` / `routed` / `onbekend`), native VLAN, toegestane VLANs of "alle", snelheid, PoE aan/uit, LAG-groep, 802.1X, omschrijving                                                                                                                                 |
+| `transceiver`  | poort, soort (SR, LR, BX, RJ45-module), connector, snelheid                                                                                                                                                                                                                                           |
+| `cable`        | label, soort, kleur, lengte in mm, lengtebron (`measured` / `calculated` / `unknown`), status (`planned` / `connected` / `tested` / `unknown`), notitie                                                                                                                                               |
+| `cable_end`    | kabel, zijde A of B, `lane`, poort                                                                                                                                                                                                                                                                    |
+| `endpoint`     | naam, soort, ruimte, MAC, IP, PoE-behoefte in watt, één of meer poorten                                                                                                                                                                                                                               |
+| `vlan`         | nummer 1 t/m 4094, naam, subnet, kleur, doel (`management` / `users` / `guest` / `voice` / `iot` / `camera` / `other`)                                                                                                                                                                                |
+| `photo`        | rack, zijde, datum, zichtbaar voor klant ja/nee                                                                                                                                                                                                                                                       |
+| `audit_event`  | wie, wanneer, welk object, voor en na                                                                                                                                                                                                                                                                 |
 
 ### 4.3 Harde regels, afgedwongen in de database en de server
 
@@ -135,15 +135,37 @@ De bouwer werkt met **poortblokken**, niet met totalen per apparaat. Voorbeeld:
   "elements": [{ "kind": "display", "face": "front", "xMm": 12, "yMm": 10, "wMm": 26, "hMm": 26 }],
   "blocks": [
     {
-      "id": "copper", "face": "front", "portType": "rj45", "count": 24, "rows": 2,
-      "clusterSize": 12, "clusterGapMm": 4, "numbering": "odd-top", "startNumber": 1,
-      "namePattern": "Port {n}", "speedMbps": 1000, "poeWatts": 30,
-      "alignX": "center", "alignY": "middle", "offsetXMm": 0, "offsetYMm": 0
+      "id": "copper",
+      "face": "front",
+      "portType": "rj45",
+      "count": 24,
+      "rows": 2,
+      "clusterSize": 12,
+      "clusterGapMm": 4,
+      "numbering": "odd-top",
+      "startNumber": 1,
+      "namePattern": "Port {n}",
+      "speedMbps": 1000,
+      "poeWatts": 30,
+      "alignX": "center",
+      "alignY": "middle",
+      "offsetXMm": 0,
+      "offsetYMm": 0
     },
     {
-      "id": "uplink", "face": "front", "portType": "sfp+", "count": 4, "rows": 1,
-      "numbering": "sequential", "startNumber": 25, "namePattern": "SFP+ {n}",
-      "speedMbps": 10000, "alignX": "right", "alignY": "middle", "offsetXMm": 0, "offsetYMm": 0
+      "id": "uplink",
+      "face": "front",
+      "portType": "sfp+",
+      "count": 4,
+      "rows": 1,
+      "numbering": "sequential",
+      "startNumber": 25,
+      "namePattern": "SFP+ {n}",
+      "speedMbps": 10000,
+      "alignX": "right",
+      "alignY": "middle",
+      "offsetXMm": 0,
+      "offsetYMm": 0
     }
   ],
   "moduleBays": [],
@@ -169,15 +191,15 @@ Maak eigen, eenvoudige 3D-vormen op ware grootte voor: RJ45, SFP/SFP+/SFP28, QSF
 
 ### 5.5 Basissjablonen
 
-| Hoogte | Sjablonen |
-|---|---|
-| 1U actief | Switch met 8, 16, 24 en 48x RJ45, elk zonder SFP en met 2 of 4x SFP; aggregatieswitch met 8, 16, 24 en 48x SFP+; gateway of firewall met 4, 8, 10 en 16 poorten; router; server |
-| 1U passief | Patchpaneel koper met 12, 16, 24 en 48; glaspaneel LC met 12, 24 en 48; glaspaneel SC met 12 en 24; kabelgeleider; doorvoerpaneel met borstel; blindplaat; legbord; PDU met 8x Schuko en 8x C13 |
-| 2U | UPS, server, NVR/NAS, grote firewall, patchpaneel met 48 poorten, blindplaat, lade |
-| 3U en 4U | Server, NAS, UPS, lade |
-| 5U en hoger | Modulair chassis met insteekkaarten |
-| 0U | Verticale PDU voor de achterkant |
-| Los | Desktopapparaat voor op een legbord of in een rackmountkit, met 5, 8 en 10 poorten |
+| Hoogte      | Sjablonen                                                                                                                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1U actief   | Switch met 8, 16, 24 en 48x RJ45, elk zonder SFP en met 2 of 4x SFP; aggregatieswitch met 8, 16, 24 en 48x SFP+; gateway of firewall met 4, 8, 10 en 16 poorten; router; server                 |
+| 1U passief  | Patchpaneel koper met 12, 16, 24 en 48; glaspaneel LC met 12, 24 en 48; glaspaneel SC met 12 en 24; kabelgeleider; doorvoerpaneel met borstel; blindplaat; legbord; PDU met 8x Schuko en 8x C13 |
+| 2U          | UPS, server, NVR/NAS, grote firewall, patchpaneel met 48 poorten, blindplaat, lade                                                                                                              |
+| 3U en 4U    | Server, NAS, UPS, lade                                                                                                                                                                          |
+| 5U en hoger | Modulair chassis met insteekkaarten                                                                                                                                                             |
+| 0U          | Verticale PDU voor de achterkant                                                                                                                                                                |
+| Los         | Desktopapparaat voor op een legbord of in een rackmountkit, met 5, 8 en 10 poorten                                                                                                              |
 
 ### 5.6 NetBox-data
 
@@ -382,12 +404,12 @@ De klant ziet dezelfde 3D-weergave, maar kan niets wijzigen.
 
 ## 14. Rollen
 
-| Rol | Rechten |
-|---|---|
-| Beheerder | Alles, inclusief gebruikers, klanten verwijderen en instellingen |
-| Technicus | Klanten, tekeningen en bibliotheek bewerken |
-| Lezer (intern) | Alles bekijken, niets wijzigen |
-| Klant | Alleen de klantweergave van gekoppelde dossiers |
+| Rol            | Rechten                                                          |
+| -------------- | ---------------------------------------------------------------- |
+| Beheerder      | Alles, inclusief gebruikers, klanten verwijderen en instellingen |
+| Technicus      | Klanten, tekeningen en bibliotheek bewerken                      |
+| Lezer (intern) | Alles bekijken, niets wijzigen                                   |
+| Klant          | Alleen de klantweergave van gekoppelde dossiers                  |
 
 ---
 

@@ -1,0 +1,454 @@
+import type { DeviceModelDefinition } from '@rackplanner/schema';
+import * as e from '@rackplanner/schema';
+import { sql } from 'drizzle-orm';
+import {
+  type AnySQLiteColumn,
+  check,
+  foreignKey,
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  unique,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
+
+/*
+ * Isolation between customers is enforced by the foreign keys: every reference inside a drawing
+ * includes customer_id and drawing_id, so pointing at another customer's row is a constraint error.
+ * Rules that SQLite cannot express as a constraint live in the triggers of migration 0001.
+ */
+
+const id = () => text('id').primaryKey();
+const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
+const oneOf = (column: AnySQLiteColumn, values: readonly string[]) =>
+  sql`${column} in (${sql.raw(values.map((v) => `'${v}'`).join(', '))})`;
+const scope = () => ({
+  customerId: text('customer_id').notNull(),
+  drawingId: text('drawing_id').notNull(),
+});
+const drawingBound = () => ({ id: id(), ...scope(), originId: text('origin_id') });
+
+export const customers = sqliteTable('customers', {
+  id: id(),
+  name: text('name').notNull(),
+  shortCode: text('short_code').notNull().unique(),
+  internalNotes: text('internal_notes').notNull().default(''),
+  /** What the customer may see. Sensitive fields start switched off. */
+  showIp: integer('show_ip', { mode: 'boolean' }).notNull().default(false),
+  showMac: integer('show_mac', { mode: 'boolean' }).notNull().default(false),
+  showSerial: integer('show_serial', { mode: 'boolean' }).notNull().default(false),
+  showPhotos: integer('show_photos', { mode: 'boolean' }).notNull().default(false),
+  showVlans: integer('show_vlans', { mode: 'boolean' }).notNull().default(true),
+  showPortConfig: integer('show_port_config', { mode: 'boolean' }).notNull().default(true),
+  showEndpoints: integer('show_endpoints', { mode: 'boolean' }).notNull().default(true),
+  allowPdf: integer('allow_pdf', { mode: 'boolean' }).notNull().default(false),
+  createdAt: text('created_at').notNull().default(now),
+});
+
+export const drawings = sqliteTable(
+  'drawings',
+  {
+    id: id(),
+    customerId: text('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    kind: text('kind', { enum: e.DRAWING_KINDS }).notNull(),
+    basedOnId: text('based_on_id'),
+    archivedAt: text('archived_at'),
+    revision: integer('revision').notNull().default(0),
+  },
+  (t) => [
+    unique('drawings_scope').on(t.customerId, t.id),
+    foreignKey({ columns: [t.customerId, t.basedOnId], foreignColumns: [t.customerId, t.id] }),
+    check('drawings_kind', oneOf(t.kind, e.DRAWING_KINDS)),
+  ],
+);
+
+/** Ties a row to its drawing, and through that to exactly one customer. */
+const inDrawing = (t: { customerId: AnySQLiteColumn; drawingId: AnySQLiteColumn }) =>
+  foreignKey({
+    columns: [t.customerId, t.drawingId],
+    foreignColumns: [drawings.customerId, drawings.id],
+  }).onDelete('cascade');
+
+export const sites = sqliteTable(
+  'sites',
+  { ...drawingBound(), name: text('name').notNull(), address: text('address').notNull().default('') },
+  (t) => [unique('sites_scope').on(t.customerId, t.drawingId, t.id), inDrawing(t)],
+);
+
+export const rooms = sqliteTable(
+  'rooms',
+  {
+    ...drawingBound(),
+    siteId: text('site_id').notNull(),
+    name: text('name').notNull(),
+    floor: text('floor').notNull().default(''),
+    note: text('note').notNull().default(''),
+  },
+  (t) => [
+    unique('rooms_scope').on(t.customerId, t.drawingId, t.id),
+    unique('rooms_site').on(t.customerId, t.drawingId, t.siteId, t.id),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.siteId],
+      foreignColumns: [sites.customerId, sites.drawingId, sites.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+export const rackRows = sqliteTable(
+  'rack_rows',
+  {
+    ...drawingBound(),
+    siteId: text('site_id').notNull(),
+    roomId: text('room_id').notNull(),
+    name: text('name').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+  },
+  (t) => [
+    unique('rack_rows_site').on(t.customerId, t.drawingId, t.siteId, t.id),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.siteId, t.roomId],
+      foreignColumns: [rooms.customerId, rooms.drawingId, rooms.siteId, rooms.id],
+    }).onDelete('cascade'),
+  ],
+);
+
+export const racks = sqliteTable(
+  'racks',
+  {
+    ...drawingBound(),
+    /** Repeated from the row so the name can be unique per site. */
+    siteId: text('site_id').notNull(),
+    rowId: text('row_id').notNull(),
+    name: text('name').notNull(),
+    positionInRow: integer('position_in_row').notNull(),
+    heightU: integer('height_u').notNull(),
+    type: text('type', { enum: e.RACK_TYPES }).notNull(),
+    widthMm: real('width_mm').notNull(),
+    outerDepthMm: real('outer_depth_mm').notNull(),
+    railDistanceMm: real('rail_distance_mm').notNull(),
+    frontRailToDoorMm: real('front_rail_to_door_mm'),
+    rearRailToDoorMm: real('rear_rail_to_door_mm'),
+    cableClearanceMm: real('cable_clearance_mm').notNull().default(100),
+    numbering: text('numbering', { enum: e.U_NUMBERINGS }).notNull().default('bottom_up'),
+    lastCheckedAt: text('last_checked_at'),
+    lastCheckedBy: text('last_checked_by'),
+    revision: integer('revision').notNull().default(0),
+  },
+  (t) => [
+    unique('racks_scope').on(t.customerId, t.drawingId, t.id),
+    uniqueIndex('racks_name_per_site').on(t.drawingId, t.siteId, sql`lower(${t.name})`),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.siteId, t.rowId],
+      foreignColumns: [rackRows.customerId, rackRows.drawingId, rackRows.siteId, rackRows.id],
+    }).onDelete('cascade'),
+    check('racks_height', sql`${t.heightU} between 1 and 52`),
+    check('racks_type', oneOf(t.type, e.RACK_TYPES)),
+    check('racks_numbering', oneOf(t.numbering, e.U_NUMBERINGS)),
+    check('racks_sizes', sql`${t.railDistanceMm} > 0 and ${t.outerDepthMm} > 0 and ${t.widthMm} >= 482.6`),
+  ],
+);
+
+/** Shared by all customers, so this table deliberately has no customer_id. */
+export const deviceModels = sqliteTable(
+  'device_models',
+  {
+    id: id(),
+    isTemplate: integer('is_template', { mode: 'boolean' }).notNull(),
+    vendor: text('vendor').notNull(),
+    model: text('model').notNull(),
+    category: text('category', { enum: e.DEVICE_CATEGORIES }).notNull(),
+    version: integer('version').notNull().default(1),
+    layoutStatus: text('layout_status', { enum: e.LAYOUT_STATUSES }).notNull(),
+    /** Where the layout and sizes come from, for example a datasheet. */
+    source: text('source'),
+    definition: text('definition', { mode: 'json' }).$type<DeviceModelDefinition>().notNull(),
+  },
+  (t) => [
+    check('device_models_category', oneOf(t.category, e.DEVICE_CATEGORIES)),
+    check('device_models_status', oneOf(t.layoutStatus, e.LAYOUT_STATUSES)),
+  ],
+);
+
+export const devices = sqliteTable(
+  'devices',
+  {
+    ...drawingBound(),
+    rackId: text('rack_id').notNull(),
+    modelId: text('model_id').references(() => deviceModels.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    mount: text('mount', { enum: e.MOUNTS }).notNull(),
+    /** Lowest U, counted from the bottom. */
+    positionU: integer('position_u'),
+    shelfDeviceId: text('shelf_device_id'),
+    xMm: real('x_mm'),
+    mac: text('mac'),
+    serial: text('serial'),
+    externalId: text('external_id'),
+    managementIp: text('management_ip'),
+    notes: text('notes').notNull().default(''),
+    /** Snapshot of the model at the moment of placing. */
+    model: text('model_snapshot', { mode: 'json' }).$type<DeviceModelDefinition>().notNull(),
+  },
+  (t) => [
+    unique('devices_scope').on(t.customerId, t.drawingId, t.id),
+    unique('devices_rack').on(t.customerId, t.drawingId, t.rackId, t.id),
+    index('devices_by_rack').on(t.rackId),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.rackId],
+      foreignColumns: [racks.customerId, racks.drawingId, racks.id],
+    }).onDelete('cascade'),
+    // A shelf has to be in the same rack.
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.rackId, t.shelfDeviceId],
+      foreignColumns: [t.customerId, t.drawingId, t.rackId, t.id],
+    }),
+    check('devices_mount', oneOf(t.mount, e.MOUNTS)),
+    check(
+      'devices_position',
+      sql`${t.positionU} between 1 and 52 or (${t.positionU} is null and ${t.mount} = 'vertical_rear')`,
+    ),
+    check('devices_shelf', sql`(${t.mount} = 'shelf') = (${t.shelfDeviceId} is not null)`),
+  ],
+);
+
+export const endpoints = sqliteTable(
+  'endpoints',
+  {
+    ...drawingBound(),
+    roomId: text('room_id'),
+    name: text('name').notNull(),
+    kind: text('kind', { enum: e.ENDPOINT_KINDS }).notNull(),
+    mac: text('mac'),
+    ip: text('ip'),
+    poeWatts: real('poe_watts'),
+  },
+  (t) => [
+    unique('endpoints_scope').on(t.customerId, t.drawingId, t.id),
+    inDrawing(t),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.roomId],
+      foreignColumns: [rooms.customerId, rooms.drawingId, rooms.id],
+    }),
+    check('endpoints_kind', oneOf(t.kind, e.ENDPOINT_KINDS)),
+  ],
+);
+
+export const ports = sqliteTable(
+  'ports',
+  {
+    ...drawingBound(),
+    deviceId: text('device_id'),
+    endpointId: text('endpoint_id'),
+    modelKey: text('model_key').notNull(),
+    name: text('name').notNull(),
+    portType: text('port_type', { enum: e.PORT_TYPES }).notNull(),
+    function: text('function', { enum: e.PORT_FUNCTIONS }).notNull(),
+    pairedPortId: text('paired_port_id'),
+  },
+  (t) => [
+    unique('ports_scope').on(t.customerId, t.drawingId, t.id),
+    unique('ports_device_key').on(t.deviceId, t.modelKey),
+    unique('ports_endpoint_key').on(t.endpointId, t.modelKey),
+    unique('ports_pair').on(t.pairedPortId),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.deviceId],
+      foreignColumns: [devices.customerId, devices.drawingId, devices.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.endpointId],
+      foreignColumns: [endpoints.customerId, endpoints.drawingId, endpoints.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.pairedPortId],
+      foreignColumns: [t.customerId, t.drawingId, t.id],
+    }),
+    check('ports_owner', sql`(${t.deviceId} is null) <> (${t.endpointId} is null)`),
+    check('ports_type', oneOf(t.portType, e.PORT_TYPES)),
+    check('ports_function', oneOf(t.function, e.PORT_FUNCTIONS)),
+    check('ports_pair_function', sql`${t.pairedPortId} is null or ${t.function} = 'passthrough'`),
+    check('ports_not_own_pair', sql`${t.pairedPortId} is null or ${t.pairedPortId} <> ${t.id}`),
+  ],
+);
+
+const onPort = (t: { customerId: AnySQLiteColumn; drawingId: AnySQLiteColumn; portId: AnySQLiteColumn }) =>
+  foreignKey({
+    columns: [t.customerId, t.drawingId, t.portId],
+    foreignColumns: [ports.customerId, ports.drawingId, ports.id],
+  }).onDelete('cascade');
+
+export const vlans = sqliteTable(
+  'vlans',
+  {
+    ...drawingBound(),
+    vid: integer('vid').notNull(),
+    name: text('name').notNull(),
+    subnet: text('subnet'),
+    color: text('color').notNull(),
+    purpose: text('purpose', { enum: e.VLAN_PURPOSES }).notNull(),
+  },
+  (t) => [
+    unique('vlans_scope').on(t.customerId, t.drawingId, t.id),
+    unique('vlans_vid').on(t.drawingId, t.vid),
+    inDrawing(t),
+    check('vlans_vid_range', sql`${t.vid} between 1 and 4094`),
+    check('vlans_purpose', oneOf(t.purpose, e.VLAN_PURPOSES)),
+  ],
+);
+
+const triState = (name: string) => text(name, { enum: e.TRI_STATES }).notNull().default('unknown');
+
+export const portConfigs = sqliteTable(
+  'port_configs',
+  {
+    portId: text('port_id').primaryKey(),
+    ...scope(),
+    adminState: triState('admin_state'),
+    mode: text('mode', { enum: e.PORT_MODES }).notNull().default('unknown'),
+    nativeVlanId: text('native_vlan_id'),
+    allowedVlanMode: text('allowed_vlan_mode', { enum: e.ALLOWED_VLAN_MODES }).notNull().default('unknown'),
+    speedMbps: integer('speed_mbps'),
+    poe: triState('poe'),
+    lagGroup: text('lag_group'),
+    dot1x: triState('dot1x'),
+    description: text('description').notNull().default(''),
+  },
+  (t) => [
+    unique('port_configs_scope').on(t.customerId, t.drawingId, t.portId),
+    onPort(t),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.nativeVlanId],
+      foreignColumns: [vlans.customerId, vlans.drawingId, vlans.id],
+    }),
+    check(
+      'port_configs_states',
+      sql`${oneOf(t.adminState, e.TRI_STATES)} and ${oneOf(t.poe, e.TRI_STATES)} and ${oneOf(t.dot1x, e.TRI_STATES)}`,
+    ),
+    check('port_configs_mode', oneOf(t.mode, e.PORT_MODES)),
+    check('port_configs_allowed', oneOf(t.allowedVlanMode, e.ALLOWED_VLAN_MODES)),
+  ],
+);
+
+export const portAllowedVlans = sqliteTable(
+  'port_allowed_vlans',
+  { ...scope(), portId: text('port_id').notNull(), vlanId: text('vlan_id').notNull() },
+  (t) => [
+    primaryKey({ columns: [t.portId, t.vlanId] }),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.portId],
+      foreignColumns: [portConfigs.customerId, portConfigs.drawingId, portConfigs.portId],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.vlanId],
+      foreignColumns: [vlans.customerId, vlans.drawingId, vlans.id],
+    }),
+  ],
+);
+
+export const transceivers = sqliteTable(
+  'transceivers',
+  {
+    ...drawingBound(),
+    portId: text('port_id').notNull().unique(),
+    kind: text('kind', { enum: e.TRANSCEIVER_KINDS }).notNull(),
+    connector: text('connector', { enum: e.TRANSCEIVER_CONNECTORS }).notNull(),
+    speedMbps: integer('speed_mbps'),
+  },
+  (t) => [
+    onPort(t),
+    check('transceivers_kind', oneOf(t.kind, e.TRANSCEIVER_KINDS)),
+    check('transceivers_connector', oneOf(t.connector, e.TRANSCEIVER_CONNECTORS)),
+  ],
+);
+
+export const cables = sqliteTable(
+  'cables',
+  {
+    ...drawingBound(),
+    label: text('label').notNull().default(''),
+    kind: text('kind', { enum: e.CABLE_KINDS }).notNull(),
+    color: text('color').notNull(),
+    lengthMm: integer('length_mm'),
+    lengthSource: text('length_source', { enum: e.LENGTH_SOURCES }).notNull().default('unknown'),
+    status: text('status', { enum: e.CABLE_STATUSES }).notNull().default('unknown'),
+    note: text('note').notNull().default(''),
+  },
+  (t) => [
+    unique('cables_scope').on(t.customerId, t.drawingId, t.id),
+    inDrawing(t),
+    check('cables_kind', oneOf(t.kind, e.CABLE_KINDS)),
+    check('cables_status', oneOf(t.status, e.CABLE_STATUSES)),
+    check('cables_length_source', oneOf(t.lengthSource, e.LENGTH_SOURCES)),
+    check('cables_length', sql`(${t.lengthMm} is null) = (${t.lengthSource} = 'unknown')`),
+  ],
+);
+
+export const cableEnds = sqliteTable(
+  'cable_ends',
+  {
+    id: id(),
+    ...scope(),
+    cableId: text('cable_id').notNull(),
+    side: text('side', { enum: e.CABLE_SIDES }).notNull(),
+    lane: integer('lane').notNull().default(1),
+    /** Null: the cable is there, but this end has not been traced yet. */
+    portId: text('port_id'),
+  },
+  (t) => [
+    unique('cable_ends_one_cable_per_port').on(t.portId),
+    unique('cable_ends_lane').on(t.cableId, t.side, t.lane),
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.cableId],
+      foreignColumns: [cables.customerId, cables.drawingId, cables.id],
+    }).onDelete('cascade'),
+    // No cascade: a port with a cable cannot disappear without deciding what happens to the cable.
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.portId],
+      foreignColumns: [ports.customerId, ports.drawingId, ports.id],
+    }),
+    check('cable_ends_side', oneOf(t.side, e.CABLE_SIDES)),
+    check('cable_ends_lanes', sql`${t.lane} between 1 and 8 and (${t.side} = 'B' or ${t.lane} = 1)`),
+  ],
+);
+
+export const photos = sqliteTable(
+  'photos',
+  {
+    ...drawingBound(),
+    rackId: text('rack_id').notNull(),
+    side: text('side', { enum: e.FACES }).notNull(),
+    takenAt: text('taken_at').notNull(),
+    visibleToCustomer: integer('visible_to_customer', { mode: 'boolean' }).notNull().default(false),
+    fileKey: text('file_key').notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.customerId, t.drawingId, t.rackId],
+      foreignColumns: [racks.customerId, racks.drawingId, racks.id],
+    }).onDelete('cascade'),
+    check('photos_side', oneOf(t.side, e.FACES)),
+  ],
+);
+
+/** Append-only; see the triggers. No foreign key, so the trail survives what it describes. */
+export const auditEvents = sqliteTable(
+  'audit_events',
+  {
+    id: id(),
+    at: text('at').notNull().default(now),
+    customerId: text('customer_id'),
+    actorId: text('actor_id').notNull(),
+    actorName: text('actor_name').notNull(),
+    action: text('action').notNull(),
+    objectType: text('object_type').notNull(),
+    objectId: text('object_id').notNull(),
+    before: text('before', { mode: 'json' }),
+    after: text('after', { mode: 'json' }),
+  },
+  (t) => [index('audit_events_by_customer').on(t.customerId, t.at)],
+);
