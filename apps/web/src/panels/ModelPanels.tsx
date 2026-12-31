@@ -25,9 +25,8 @@ import type {
   Port,
   Rack,
 } from '@rackplanner/schema';
+import { NAMES, nameOf, portCounts } from '@rackplanner/text';
 import { useEffect, useState } from 'react';
-import { portCounts } from '../describe.ts';
-import { NAMES, nameOf } from '../i18n.ts';
 import { useLibrary, useModel } from '../library.ts';
 import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { Dialog, SelectField } from '../ui.tsx';

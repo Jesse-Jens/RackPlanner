@@ -39,7 +39,15 @@ export const zDrawing = z.object({
 });
 
 export const zSite = z.object({ ...drawingBound, name, address: z.string().max(400) });
-export const zRoom = z.object({ ...drawingBound, siteId: zId, name, floor: z.string().max(40), note });
+export const zRoom = z.object({
+  ...drawingBound,
+  siteId: zId,
+  name,
+  floor: z.string().max(40),
+  /** Short code of the room on cable labels, such as "1A": floor 1, room A. Empty when there is none. */
+  labelCode: z.string().trim().max(20).default(''),
+  note,
+});
 export const zRackRow = z.object({
   ...drawingBound,
   siteId: zId,
@@ -179,14 +187,6 @@ export const zAcceptance = z.object({
   /** Filled in by the server with the name of the person who sent it. */
   acceptedBy: z.string().max(120),
   acceptedAt: z.iso.datetime(),
-});
-
-export const zPhoto = z.object({
-  ...drawingBound,
-  rackId: zId,
-  side: z.enum(e.FACES),
-  takenAt: z.string(),
-  visibleToCustomer: z.boolean(),
 });
 
 /** Everything needed to show one drawing. */

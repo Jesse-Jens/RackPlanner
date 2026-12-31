@@ -18,7 +18,7 @@ const admin = { config: { access: 'admin' } } as const;
 const STATUS = { not_found: 404, code_taken: 409 } as const;
 type OfCustomer = { Params: { customerId: string } };
 
-export function customerRoutes(app: FastifyInstance, { db, events }: Services): void {
+export function customerRoutes(app: FastifyInstance, { db, events, photos }: Services): void {
   app.get('/customers', read, () => listCustomers(db));
 
   app.post('/customers', write, (request, reply) => {
@@ -55,7 +55,7 @@ export function customerRoutes(app: FastifyInstance, { db, events }: Services): 
     return reply.send({ ok: true });
   });
 
-  app.delete<OfCustomer>('/customers/:customerId', admin, (request, reply) => {
+  app.delete<OfCustomer>('/customers/:customerId', admin, async (request, reply) => {
     const { customerId } = request.params;
     const customer = findCustomer(db, customerId);
     if (!customer) return sendError(reply, 404, 'not_found');
@@ -64,6 +64,7 @@ export function customerRoutes(app: FastifyInstance, { db, events }: Services): 
     if (!body) return reply;
     deleteCustomer(db, customerId, request.user);
     events.emit('changed', customerId);
-    return reply.send({ ok: true });
+    await photos.removeAll(customerId);
+    return { ok: true };
   });
 }

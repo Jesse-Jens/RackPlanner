@@ -98,3 +98,29 @@ export function copyDossier(dossier: Dossier, drawing: Drawing, newId: () => str
   );
   return { ...copy, drawing };
 }
+
+/**
+ * The same drawing for another place: every id is replaced, also the ones it remembers as its origin.
+ * With one and the same `idOf` for all drawings of a customer they can still be compared.
+ */
+export function rewriteIds(dossier: Dossier, idOf: (id: string) => string): Dossier {
+  const { customer, drawing } = dossier;
+  const customerId = idOf(customer.id);
+  const drawingId = idOf(drawing.id);
+  const rows = withIds(dossier, idOf, (row) => ({
+    ...row,
+    customerId,
+    drawingId,
+    ...('originId' in row && { originId: row.originId ? idOf(row.originId) : null }),
+  }));
+  return {
+    ...rows,
+    customer: { ...customer, id: customerId },
+    drawing: {
+      ...drawing,
+      id: drawingId,
+      customerId,
+      basedOnId: drawing.basedOnId ? idOf(drawing.basedOnId) : null,
+    },
+  };
+}

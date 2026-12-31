@@ -6,9 +6,8 @@ import {
   MODEL_ORIGINS,
   type ModelSummary,
 } from '@rackplanner/schema';
+import { depthText, heightText, NAMES, nameOf, portCounts } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { depthText, heightText, portCounts } from '../describe.ts';
-import { NAMES, nameOf } from '../i18n.ts';
 import { useModels } from '../library.ts';
 import { Favourite } from '../panels/ModelPicker.tsx';
 import { navigate, useQuery } from '../router.ts';

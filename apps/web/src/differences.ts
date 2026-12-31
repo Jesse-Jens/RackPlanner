@@ -1,6 +1,18 @@
 import type { ComparedType, ComparedVersion, Comparison, ObjectDifference } from '@rackplanner/core';
-import { cableText, collator, devicePlace, portLabel, roomName, valueText, vlanText } from './describe.ts';
-import { fieldName, type Language, NAMES, nameOf, type Translate } from './i18n.ts';
+import {
+  cableText,
+  collator,
+  devicePlace,
+  fieldName,
+  type Language,
+  NAMES,
+  nameOf,
+  portLabel,
+  roomName,
+  type Translate,
+  valueText,
+  vlanText,
+} from '@rackplanner/text';
 
 /** Differences between two drawings in words. */
 

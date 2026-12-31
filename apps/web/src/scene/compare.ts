@@ -49,7 +49,8 @@ function deviceSide(net: NetworkIndex, device: Device): Face {
   return side === 'rear' || device.mount === 'vertical_rear' ? 'rear' : 'front';
 }
 
-function portSpot(net: NetworkIndex, portId: string | null): Omit<Spot, 'items'> | null {
+/** From which side of which rack a port can be seen. */
+export function portSpot(net: NetworkIndex, portId: string | null): Omit<Spot, 'items'> | null {
   const port = net.ports.get(portId ?? '');
   const device = net.devices.get(port?.deviceId ?? '');
   if (!port || !device) return null;

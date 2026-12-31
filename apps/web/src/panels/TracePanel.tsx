@@ -6,8 +6,7 @@ import {
   type TracePath,
 } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
-import { configText, ownerName, roomName, visibleEnds } from '../describe.ts';
-import { formatLength, NAMES, nameOf } from '../i18n.ts';
+import { configText, formatLength, NAMES, nameOf, ownerName, roomName, visibleEnds } from '@rackplanner/text';
 import { useShows, useStore, useTranslate } from '../store.ts';
 import { DeviceFace } from '../views/DeviceFace.tsx';
 

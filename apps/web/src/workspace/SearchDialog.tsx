@@ -1,8 +1,7 @@
 import { displayU, type NetworkIndex, type SearchHit, searchDossier } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import { type MessageKey, NAMES, nameOf, placeOf, portLabel, roomName } from '@rackplanner/text';
 import { useDeferredValue, useId, useMemo, useState } from 'react';
-import { placeOf, portLabel, roomName } from '../describe.ts';
-import { type MessageKey, NAMES, nameOf } from '../i18n.ts';
 import { navigate } from '../router.ts';
 import { useShows, useStore, useTranslate } from '../store.ts';
 import { Dialog } from '../ui.tsx';

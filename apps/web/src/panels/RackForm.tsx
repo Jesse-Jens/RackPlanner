@@ -1,8 +1,7 @@
 import type { NewRack } from '@rackplanner/core';
 import type { Dossier, Rack } from '@rackplanner/schema';
+import { byName, NAMES, optionsOf } from '@rackplanner/text';
 import { useState } from 'react';
-import { byName } from '../describe.ts';
-import { NAMES, optionsOf } from '../i18n.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Dialog, EditForm, NumberField, SelectField, TextField } from '../ui.tsx';
 

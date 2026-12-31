@@ -46,6 +46,17 @@ export function SettingsPage() {
           value={value.cableSlackMm}
           onChange={(cableSlackMm) => setValue({ ...value, cableSlackMm })}
         />
+        <NumberField
+          label={t('checkInterval')}
+          unit={t('months')}
+          hint={t('checkIntervalHint')}
+          min={1}
+          max={120}
+          step={1}
+          required
+          value={value.checkIntervalMonths}
+          onChange={(checkIntervalMonths) => setValue({ ...value, checkIntervalMonths })}
+        />
         <Problem>{failed && t('requestFailed')}</Problem>
         <div className="actions field--wide">
           <button type="submit" className="primary">

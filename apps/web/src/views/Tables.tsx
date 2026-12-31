@@ -1,6 +1,5 @@
+import { collator, formatLength, NAMES, nameOf, portLabel, roomName } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { collator, portLabel, roomName } from '../describe.ts';
-import { formatLength, NAMES, nameOf } from '../i18n.ts';
 import { EndpointFields } from '../panels/PathPanels.tsx';
 import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, EditForm, NumberField } from '../ui.tsx';

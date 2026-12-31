@@ -1,8 +1,7 @@
 import type { AuditEntry, Customer } from '@rackplanner/schema';
+import { auditActionName, auditObjectName, fieldName, type Language, plainValue } from '@rackplanner/text';
 import { useCallback, useEffect, useState } from 'react';
 import { api, request } from '../api.ts';
-import { plainValue } from '../describe.ts';
-import { auditActionName, auditObjectName, fieldName, type Language } from '../i18n.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Field, Page } from '../ui.tsx';
 

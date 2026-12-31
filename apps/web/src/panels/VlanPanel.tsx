@@ -1,8 +1,7 @@
 import { CABLE_COLORS, carriesVlan, type NetworkIndex } from '@rackplanner/core';
 import type { Dossier, Port, Vlan } from '@rackplanner/schema';
+import { NAMES, nameOf, optionsOf, portLabel, vlanText } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { portLabel, vlanText } from '../describe.ts';
-import { NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import {
   Dialog,

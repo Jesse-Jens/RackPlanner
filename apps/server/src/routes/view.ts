@@ -1,11 +1,17 @@
 import { PassThrough } from 'node:stream';
-import type { ViewNews } from '@rackplanner/core';
+import { dossierFromView, indexNetwork, type ViewNews, type ViewReply } from '@rackplanner/core';
 import type { Entrance } from '@rackplanner/schema';
+import { translator } from '@rackplanner/text';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Services } from '../app.ts';
 import { mayEnter } from '../auth/accounts.ts';
 import type { Authenticate } from '../auth/authenticate.ts';
+import { writeAudit } from '../db/audit.ts';
+import { current, findRack } from '../db/designs.ts';
+import { documentationPdf } from '../export/documents.ts';
 import { type AccessLevel, sendError } from '../http.ts';
+import { EXPORT_LIMIT, exportQuery, sendFile } from './exports.ts';
+import { type PhotoFile, sendPhoto } from './photos.ts';
 
 const HEARTBEAT_MS = 25_000;
 /** Changes come in groups; one message for all of them is enough. */
@@ -21,9 +27,10 @@ type OfView = { Params: { customerId: string; drawingId?: string } };
  */
 export function viewRoutes(
   app: FastifyInstance,
-  { accounts, events, views }: Services,
+  services: Services,
   options: { entrance: Entrance; authenticate: Authenticate; heartbeatMs?: number },
 ): void {
+  const { accounts, config: settings, db, events, views } = services;
   const { entrance, authenticate, heartbeatMs = HEARTBEAT_MS } = options;
   const access: AccessLevel = entrance === 'customer' ? 'customer' : 'read';
   const config = { config: { access } };
@@ -42,6 +49,22 @@ export function viewRoutes(
     app.get('/view', config, (request) => views.list(accounts.customersOf(request.user.id)));
   }
 
+  /** Where a QR code on a rack leads to, for whoever may see that rack. */
+  app.get<{ Params: { rackId: string } }>('/racks/:rackId', config, (request, reply) => {
+    const { rackId } = request.params;
+    const found = findRack(db, rackId);
+    if (!found || !mayOpen(request.user.id, found.customerId)) return sendError(reply, 404, 'not_found');
+    // Customers never see ids other than those of the first records.
+    return reply.send(entrance === 'staff' ? found : { customerId: found.customerId, rackId });
+  });
+
+  app.get<PhotoFile>('/view/:customerId/photos/:photoId/:size', config, (request, reply) => {
+    const { customerId, photoId } = request.params;
+    const view = mayOpen(request.user.id, customerId) ? views.read(customerId, null) : null;
+    if (!view?.photoIds.has(photoId)) return sendError(reply, 404, 'not_found');
+    return sendPhoto(services, request.params, reply);
+  });
+
   const open = new Set<() => void>();
   const perPerson = new Map<string, number>();
   // Without this the server would wait for ever for the connections to end by themselves.
@@ -54,6 +77,40 @@ export function viewRoutes(
       const found = find(request, reply);
       return found ? reply.type('application/json; charset=utf-8').send(found.view.json) : reply;
     });
+
+    /** Made from the same contents as the page, so what is hidden there cannot be in here either. */
+    app.get<OfView>(
+      `${path}/documentation.pdf`,
+      { config: { access, ...EXPORT_LIMIT } },
+      async (request, reply) => {
+        const found = find(request, reply);
+        const query = found && exportQuery(request, reply);
+        if (!found || !query) return reply;
+        const { customerId, designId } = found;
+        const view = JSON.parse(found.view.json) as ViewReply;
+        if (!view.shows.allowPdf) return sendError(reply, 404, 'not_found');
+        const now = designId ? views.read(customerId, null) : null;
+        const { language } = query;
+        const dossier = dossierFromView(view);
+        writeAudit(db, request.user, {
+          customerId,
+          action: 'export',
+          objectType: 'drawings',
+          objectId: designId ?? current(db, customerId)?.id ?? customerId,
+          after: { name: view.drawing.name, file: 'documentation.pdf' },
+        });
+        const pdf = await documentationPdf({
+          net: indexNetwork(dossier),
+          dossier,
+          t: translator(language),
+          language,
+          shows: view.shows,
+          appName: settings.appName,
+          current: now && dossierFromView(JSON.parse(now.json) as ViewReply),
+        });
+        return sendFile(reply, 'documentation.pdf', pdf);
+      },
+    );
 
     /** Says which version there is, at once and after every change. The page fetches it when it is behind. */
     app.get<OfView>(`${path}/live`, config, (request, reply) => {

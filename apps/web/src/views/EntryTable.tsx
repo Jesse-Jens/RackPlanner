@@ -14,9 +14,8 @@ import {
   parseTable,
 } from '@rackplanner/core';
 import { type CableKind, type CableStatus, type Dossier, ENDPOINT_KINDS } from '@rackplanner/schema';
+import { byName, countList, type MessageKey, NAMES, nameOf, optionsOf } from '@rackplanner/text';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { byName } from '../describe.ts';
-import { countList, type MessageKey, NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { guardLeaving } from '../router.ts';
 import { newId, useStore, useTranslate } from '../store.ts';
 import { SelectField } from '../ui.tsx';

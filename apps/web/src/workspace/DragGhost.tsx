@@ -1,6 +1,5 @@
 import { displayU, isPlaceable, type NetworkIndex } from '@rackplanner/core';
-import { issueText } from '../describe.ts';
-import { NAMES, nameOf } from '../i18n.ts';
+import { issueText, NAMES, nameOf } from '@rackplanner/text';
 import { useStore, useTranslate } from '../store.ts';
 import { useDrag } from './drag.ts';
 

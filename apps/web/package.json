@@ -17,6 +17,7 @@
     "@rackplanner/core": "workspace:*",
     "@rackplanner/library": "workspace:*",
     "@rackplanner/schema": "workspace:*",
+    "@rackplanner/text": "workspace:*",
     "@react-three/fiber": "^9.8.2",
     "@simplewebauthn/browser": "^14.2.0",
     "camera-controls": "^3.1.2",

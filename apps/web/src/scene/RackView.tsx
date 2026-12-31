@@ -1,5 +1,6 @@
+import type { NetworkIndex } from '@rackplanner/core';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type Highlight, useStore, useTranslate } from '../store.ts';
@@ -103,13 +104,13 @@ export function useSceneGraph(data: SceneData): SceneGraph | null {
 export function Racks(props: {
   data: SceneData;
   onVisible?: () => void;
-  highlight?: Highlight;
+  highlight?: Highlight | null;
   mark?: string;
 }) {
   const { data, onVisible, mark } = props;
   const graph = useSceneGraph(data);
   const selected = useStore((s) => s.highlight);
-  const highlight = props.highlight ?? selected;
+  const highlight = props.highlight === undefined ? selected : props.highlight;
   const invalidate = useThree((s) => s.invalidate);
   const seen = useRef<SceneGraph | null>(null);
 
@@ -210,52 +211,67 @@ export function TestHook({ data }: { data: SceneData }) {
   return null;
 }
 
-export function RackView() {
+/** The canvas with light, a floor and a layer for labels, or a message when there is nothing to show. */
+export function SceneBox(props: {
+  data: SceneData | null;
+  /** Shown instead of the canvas when there is no data. Without it the canvas is just not there yet. */
+  missing?: string;
+  children: (parts: { layer: RefObject<HTMLDivElement | null>; onVisible: () => void }) => ReactNode;
+}) {
+  const { data, missing, children } = props;
   const t = useTranslate();
-  const net = useStore((s) => s.net);
-  const rackId = useStore((s) => s.rackId);
   const [supported] = useState(hasWebgl);
   const [fontsReady, setFontsReady] = useState(false);
   const [visible, setVisible] = useState(false);
   const layer = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     void loadLabelFonts().then(() => setFontsReady(true));
   }, []);
+  if (!supported) return <p className="empty-state">{t('noWebgl')}</p>;
+  if (!data && missing) return <p className="empty-state">{missing}</p>;
+  return (
+    <div className="scene" data-visible={visible}>
+      {data && fontsReady && (
+        <Canvas frameloop="demand" dpr={[1, 1.5]} {...CANVAS_OPTIONS}>
+          <Lighting />
+          <Floor data={data} />
+          {children({ layer, onVisible: () => setVisible(true) })}
+        </Canvas>
+      )}
+      <div className="scene-labels" ref={layer} aria-hidden="true" />
+    </div>
+  );
+}
 
-  const data = useMemo(() => {
-    const rack = rackId ? net?.racks.get(rackId) : undefined;
+/** The scene of the row in which this rack stands. */
+export function useRowScene(net: NetworkIndex | null, rackId: string | null): SceneData | null {
+  return useMemo(() => {
+    const rack = net?.racks.get(rackId ?? '');
     if (!net || !rack) return null;
     return buildScene(
       net,
       [...net.racks.values()].filter((r) => r.rowId === rack.rowId),
     );
   }, [net, rackId]);
-
-  if (!supported) return <p className="empty-state">{t('noWebgl')}</p>;
-  return (
-    <div className="scene" data-visible={visible}>
-      {data && fontsReady && <SceneCanvas data={data} layer={layer} onVisible={() => setVisible(true)} />}
-      <div className="scene-labels" ref={layer} aria-hidden="true" />
-    </div>
-  );
 }
 
-function SceneCanvas(props: {
-  data: SceneData;
-  layer: RefObject<HTMLDivElement | null>;
-  onVisible: () => void;
-}) {
-  const { data, layer, onVisible } = props;
+export function RackView() {
+  const net = useStore((s) => s.net);
+  const rackId = useStore((s) => s.rackId);
+  const data = useRowScene(net, rackId);
   return (
-    <Canvas frameloop="demand" dpr={[1, 1.5]} {...CANVAS_OPTIONS}>
-      <Lighting />
-      <Floor data={data} />
-      <Racks data={data} onVisible={onVisible} />
-      <CameraRig data={data} />
-      <Pointer data={data} onPick={selectHit} onHover={hoverHit} />
-      <SceneLabels data={data} layer={layer} />
-      {import.meta.env.DEV && <TestHook data={data} />}
-    </Canvas>
+    <SceneBox data={data}>
+      {({ layer, onVisible }) =>
+        data && (
+          <>
+            <Racks data={data} onVisible={onVisible} />
+            <CameraRig data={data} />
+            <Pointer data={data} onPick={selectHit} onHover={hoverHit} />
+            <SceneLabels data={data} layer={layer} />
+            {import.meta.env.DEV && <TestHook data={data} />}
+          </>
+        )
+      }
+    </SceneBox>
   );
 }

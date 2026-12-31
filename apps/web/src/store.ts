@@ -19,12 +19,18 @@ import {
   traceToGateway,
   vlanMembers,
 } from '@rackplanner/core';
-import type { Change, Command, Dossier, Face } from '@rackplanner/schema';
+import type { Change, Command, Dossier, Face, Photo } from '@rackplanner/schema';
+import {
+  type Language,
+  type MessageKey,
+  portLabel,
+  problemText,
+  type Translate,
+  translator,
+} from '@rackplanner/text';
 import { create } from 'zustand';
 import { type ApiFailure, api } from './api.ts';
-import { portLabel, problemText } from './describe.ts';
 import { openFindings } from './findings.ts';
-import { type Language, type MessageKey, type Translate, translator } from './i18n.ts';
 import { loadQueue, saveQueue } from './queue-db.ts';
 import { useRole, useSession } from './session.ts';
 
@@ -74,10 +80,15 @@ const EVERYTHING: Shows = {
   showIp: true,
   showMac: true,
   showSerial: true,
+  showPhotos: true,
   showVlans: true,
   showPortConfig: true,
   showEndpoints: true,
+  allowPdf: true,
 };
+
+/** A photo of a rack. Who added it and whether the customer may see it is only known to staff. */
+export type RackPhoto = CustomerView['photos'][number] & Partial<Pick<Photo, 'addedBy' | 'shownAt'>>;
 
 /** "offline" also covers a server that does not answer; the changes wait in the browser. */
 export type Sync = 'saved' | 'saving' | 'offline' | 'conflict';
@@ -91,6 +102,7 @@ interface State {
   confirmed: Dossier | null;
   /** Set while the customer view is shown, also when staff look at it. Nothing can be changed then. */
   shows: Shows | null;
+  photos: readonly RackPhoto[];
   pending: Command[];
   sync: Sync;
   /** What the server has now, when that differs from what the pending changes were based on. */
@@ -120,6 +132,8 @@ interface State {
   reload(): Promise<void>;
   /** Shows a newer version of the customer view, or another drawing of the same customer. */
   showView(view: CustomerView): void;
+  /** Photos of the open customer. For staff; customers get them with their view. */
+  loadPhotos(): Promise<void>;
   /** Carries out one step. Returns false when it is not possible; the reason is shown. */
   edit(change: (edit: Edit) => void, done?: string): boolean;
   undo(): void;
@@ -348,6 +362,7 @@ export const useStore = create<State>()((set, get) => {
     net: null,
     confirmed: null,
     shows: null,
+    photos: [],
     pending: [],
     sync: 'saved',
     theirs: null,
@@ -421,9 +436,16 @@ export const useStore = create<State>()((set, get) => {
     showView(view) {
       const { shows, dossier } = get();
       if (!shows || dossier?.customer.id !== view.customer.id) get().close();
-      set({ status: 'ready', shows: { ...view.shows, internal: false } });
+      set({ status: 'ready', shows: { ...view.shows, internal: false }, photos: view.photos });
       // The rack, the side, the camera and the selection stay: the ids are the same in every version.
       show(dossierFromView(view));
+    },
+
+    async loadPhotos() {
+      const mine = session;
+      const customerId = get().dossier?.customer.id;
+      const result = customerId && !get().shows ? await api.photos(customerId) : null;
+      if (result?.ok && mine === session) set({ photos: result.data });
     },
 
     edit(change, done) {
@@ -495,6 +517,7 @@ export const useStore = create<State>()((set, get) => {
         net: null,
         confirmed: null,
         shows: null,
+        photos: [],
         pending: [],
         sync: 'saved',
         theirs: null,

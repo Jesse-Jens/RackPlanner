@@ -1,11 +1,11 @@
 import type { CustomerSummary } from '@rackplanner/schema';
+import { countOf, type MessageKey } from '@rackplanner/text';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { type ApiFailure, api, request } from '../api.ts';
-import type { MessageKey } from '../i18n.ts';
 import { drawingUrl, navigate } from '../router.ts';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
-import { Dialog, Link, NoteField, Page, Problem, TextField } from '../ui.tsx';
+import { Dialog, Field, Link, NoteField, Page, Problem, TextField } from '../ui.tsx';
 
 export function customerProblem(failure: ApiFailure | null): MessageKey | null {
   if (!failure) return null;
@@ -20,6 +20,7 @@ export function Customers() {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const load = useCallback(async () => {
     const result = await api.customers();
     setFailed(!result.ok);
@@ -45,9 +46,14 @@ export function Customers() {
             onChange={(e) => setQuery(e.target.value)}
           />
           {canEdit && (
-            <button type="button" className="primary" onClick={() => setAdding(true)}>
-              {t('addCustomer')}
-            </button>
+            <>
+              <button type="button" onClick={() => setImporting(true)}>
+                {t('importCustomer')}
+              </button>
+              <button type="button" className="primary" onClick={() => setAdding(true)}>
+                {t('addCustomer')}
+              </button>
+            </>
           )}
         </>
       }
@@ -67,6 +73,7 @@ export function Customers() {
               <th scope="col">{t('customer')}</th>
               <th scope="col">{t('racks')}</th>
               <th scope="col">{t('devices')}</th>
+              <th scope="col">{t('racksToCheck')}</th>
               <th scope="col" className="wide-only">
                 {t('lastChanged')}
               </th>
@@ -88,6 +95,13 @@ export function Customers() {
                   </td>
                   <td>{c.racks}</td>
                   <td>{c.devices}</td>
+                  <td>
+                    {c.racksToCheck > 0 ? (
+                      <Link to={`/c/${c.id}`}>{countOf('rack', c.racksToCheck, language)}</Link>
+                    ) : (
+                      '–'
+                    )}
+                  </td>
                   <td className="wide-only">
                     {c.lastChangedAt ? new Date(c.lastChangedAt).toLocaleString(language) : '–'}
                   </td>
@@ -104,6 +118,7 @@ export function Customers() {
         <p className="empty-state">{t(customers.length === 0 ? 'noCustomersYet' : 'nothingFound')}</p>
       )}
       {adding && <AddCustomer onClose={() => setAdding(false)} />}
+      {importing && <ImportCustomer onClose={() => setImporting(false)} />}
     </Page>
   );
 }
@@ -152,6 +167,67 @@ function AddCustomer({ onClose }: { onClose: () => void }) {
             {t('addCustomer')}
           </button>
           <button type="button" onClick={onClose}>
+            {t('cancel')}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+const IMPORT_PROBLEMS: Record<string, MessageKey> = {
+  not_an_archive: 'import_not_an_archive',
+  too_new: 'import_too_new',
+  archive_invalid: 'import_archive_invalid',
+  busy: 'import_busy',
+};
+
+function ImportCustomer({ onClose }: { onClose: () => void }) {
+  const t = useTranslate();
+  const notify = useStore((s) => s.notify);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<MessageKey | null>(null);
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!file) return;
+    setBusy(true);
+    setProblem(null);
+    // Systems do not agree on what the type of a ZIP file is called.
+    const body = file.slice(0, file.size, 'application/zip');
+    const result = await request<{ id: string; name: string }>('POST', '/customers/import', body);
+    setBusy(false);
+    if (result.ok) {
+      notify('ok', t('imported', { name: result.data.name }));
+      return navigate(`/c/${result.data.id}`);
+    }
+    const { failure } = result;
+    if (failure.error !== 'other') return setProblem('requestFailed');
+    setProblem(
+      failure.status === 413 ? 'import_too_large' : (IMPORT_PROBLEMS[failure.reason] ?? 'requestFailed'),
+    );
+  };
+  return (
+    <Dialog title={t('importCustomer')} onClose={busy ? undefined : onClose}>
+      <form className="stack" onSubmit={(e) => void send(e)}>
+        <p>{t('importText')}</p>
+        <Field label={t('zipFile')}>
+          <input
+            type="file"
+            accept=".zip,application/zip"
+            required
+            onChange={(e) => {
+              setFile(e.target.files?.[0] ?? null);
+              setProblem(null);
+            }}
+          />
+        </Field>
+        <Problem>{problem && t(problem)}</Problem>
+        <div className="actions">
+          <button type="submit" className="primary" disabled={busy || !file}>
+            {t(busy ? 'importing' : 'import')}
+          </button>
+          <button type="button" disabled={busy} onClick={onClose}>
             {t('cancel')}
           </button>
         </div>

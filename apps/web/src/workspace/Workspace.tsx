@@ -4,6 +4,7 @@ import { Inspector } from '../panels/Inspector.tsx';
 import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { ChecksView } from '../views/ChecksView.tsx';
 import { DesignView } from '../views/DesignView.tsx';
+import { ExportView } from '../views/ExportView.tsx';
 import { OverviewMap } from '../views/OverviewMap.tsx';
 import { QuickEntry } from '../views/QuickEntry.tsx';
 import { CableTable, EndpointTable } from '../views/Tables.tsx';
@@ -23,7 +24,7 @@ import { useShortcuts } from './shortcuts.tsx';
 import { useView, VIEWS, type View } from './view.ts';
 
 /** These need the whole width, and nothing in them is selected in the drawing. */
-const FULL_WIDTH: ReadonlySet<View> = new Set(['entry', 'design']);
+const FULL_WIDTH: ReadonlySet<View> = new Set(['entry', 'design', 'export']);
 
 function SaveStatus() {
   const t = useTranslate();
@@ -37,6 +38,13 @@ function SaveStatus() {
     </span>
   );
 }
+
+/** An arrow that turns back; mirrored it goes forward again. */
+const TurnIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className="turn">
+    <path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3" />
+  </svg>
+);
 
 function WorkspaceBar({ net, dossier, view }: { net: NetworkIndex; dossier: Dossier; view: View }) {
   const t = useTranslate();
@@ -56,19 +64,25 @@ function WorkspaceBar({ net, dossier, view }: { net: NetworkIndex; dossier: Doss
           <>
             <button
               type="button"
+              className="icon"
+              aria-label={t('undo')}
+              title={t('undo')}
               aria-keyshortcuts="Control+Z"
               disabled={undoable.length === 0}
               onClick={undo}
             >
-              {t('undo')}
+              <TurnIcon />
             </button>
             <button
               type="button"
+              className="icon icon--mirrored"
+              aria-label={t('redo')}
+              title={t('redo')}
               aria-keyshortcuts="Control+Y Control+Shift+Z"
               disabled={redoable.length === 0}
               onClick={redo}
             >
-              {t('redo')}
+              <TurnIcon />
             </button>
           </>
         )}
@@ -106,6 +120,7 @@ export function Workspace({ net, dossier }: { net: NetworkIndex; dossier: Dossie
             {view === 'checks' && <ChecksView net={net} dossier={dossier} />}
             {view === 'entry' && <QuickEntry net={net} dossier={dossier} />}
             {view === 'design' && <DesignView net={net} dossier={dossier} />}
+            {view === 'export' && <ExportView net={net} dossier={dossier} />}
           </section>
         )}
         {!FULL_WIDTH.has(view) && (

@@ -1,8 +1,8 @@
 import type { DesignReview } from '@rackplanner/core';
 import type { Dossier, Drawing } from '@rackplanner/schema';
+import type { MessageKey } from '@rackplanner/text';
 import { useState } from 'react';
 import { api } from '../api.ts';
-import type { MessageKey } from '../i18n.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, Problem } from '../ui.tsx';
 import { MissedList } from './Changes.tsx';

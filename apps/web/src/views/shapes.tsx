@@ -1,6 +1,12 @@
-import { allElements, faceHeightMm, labelSpot, type PlacedPort, RACK_FRONT_MM } from '@rackplanner/core';
+import {
+  allElements,
+  faceHeightMm,
+  isDark,
+  labelSpot,
+  type PlacedPort,
+  RACK_FRONT_MM,
+} from '@rackplanner/core';
 import type { DeviceModelDefinition, Face, ModelElement, ModuleBay } from '@rackplanner/schema';
-import { isDark } from '../scene/text.ts';
 
 /** Shapes on the face of a device, in millimetres. Shared by the rack views and the model builder. */
 

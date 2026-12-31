@@ -123,6 +123,10 @@ describe('the customer entrance', () => {
         'GET /api/view/:customerId/live',
         'GET /api/view/:customerId/designs/:drawingId',
         'GET /api/view/:customerId/designs/:drawingId/live',
+        'GET /api/view/:customerId/documentation.pdf',
+        'GET /api/view/:customerId/designs/:drawingId/documentation.pdf',
+        'GET /api/view/:customerId/photos/:photoId/:size',
+        'GET /api/racks/:rackId',
       ].toSorted(),
     );
   });
@@ -157,12 +161,25 @@ describe('the customer entrance', () => {
       `${c.ids.one}/designs/${c.two.dossier.drawing.id}`,
       `${c.ids.two}/designs/${c.two.dossier.drawing.id}`,
     ]) {
-      for (const url of [`/api/view/${path}`, `/api/view/${path}/live`]) {
+      for (const end of ['', '/live', '/documentation.pdf']) {
+        const url = `/api/view/${path}${end}`;
         const response = await c.ask(url);
         expect([response.statusCode, response.json()], url).toEqual([404, { error: 'not_found' }]);
       }
     }
     const nobody = await c.as(c.apps.customer, '')(`/api/view/${c.ids.one}`);
+    expect(nobody.statusCode).toBe(401);
+  });
+
+  it('leads from the code on a rack to that rack, and only to an own rack', async () => {
+    const c = await views();
+    const own = await c.ask(`/api/racks/${c.one.rack.id}`);
+    expect(own.json()).toEqual({ customerId: c.ids.one, rackId: c.one.rack.id });
+    for (const id of [c.two.rack.id, 'nonsense']) {
+      const response = await c.ask(`/api/racks/${id}`);
+      expect([response.statusCode, response.json()], id).toEqual([404, { error: 'not_found' }]);
+    }
+    const nobody = await c.as(c.apps.customer, '')(`/api/racks/${c.one.rack.id}`);
     expect(nobody.statusCode).toBe(401);
   });
 

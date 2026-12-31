@@ -2,6 +2,7 @@ import type { ViewSummary } from '@rackplanner/core';
 import { type ReactNode, useEffect, useState } from 'react';
 import { request } from '../api.ts';
 import { Account } from '../pages/Account.tsx';
+import { RackLink } from '../pages/RackLink.tsx';
 import { SetUp, SignIn } from '../pages/SignIn.tsx';
 import { matchPath, navigate, usePath } from '../router.ts';
 import { useSession } from '../session.ts';
@@ -27,6 +28,14 @@ export function CustomerApp() {
     const designId = 'designId' in view ? String(view.designId) : null;
     return (
       <ViewPage customerId={view.id} designId={designId} base={viewOf(view.id)} menu={<AccountMenu />} />
+    );
+  }
+  const rack = matchPath<'id'>('/r/:id', path);
+  if (rack) {
+    return (
+      <Shell>
+        <RackLink rackId={rack.id} />
+      </Shell>
     );
   }
   if (path === '/') {

@@ -22,14 +22,15 @@ pnpm run netbox   # convert the NetBox device library again (needs internet)
 
 ## Structure
 
-| Folder             | Content                                                                                                                                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/schema`  | Zod schemas and types, shared by server and web                                                                                                                                   |
-| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes, checks. No React, no database                                                                              |
-| `packages/library` | Device templates, modules and 3D parts as plain data. `data/` is made by `tools/netbox`, do not edit it by hand; import it only on the server, from `@rackplanner/library/netbox` |
-| `tools/netbox`     | Converts the NetBox device library; corrections with a source go in `src/known.ts`                                                                                                |
-| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/http.ts` protects every request  |
-| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D, `src/library.ts` loads models                                                     |
+| Folder             | Content                                                                                                                                                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/schema`  | Zod schemas and types, shared by server and web                                                                                                                                                                               |
+| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes, checks. No React, no database                                                                                                                          |
+| `packages/library` | Device templates, modules and 3D parts as plain data. `data/` is made by `tools/netbox`, do not edit it by hand; import it only on the server, from `@rackplanner/library/netbox`                                             |
+| `packages/text`    | All words in Dutch and English, and how things in a network are described. Used by the web app and by exports                                                                                                                 |
+| `tools/netbox`     | Converts the NetBox device library; corrections with a source go in `src/known.ts`                                                                                                                                            |
+| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/export` makes PDF, CSV, labels and ZIP, `src/http.ts` protects every request |
+| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D, `src/library.ts` loads models                                                                                                 |
 
 What a customer gets is made by `customerView` in `packages/core/src/customer-view.ts`, from a list of fields.
 A new field is hidden until it is on that list. `apps/web/src/customer` is the application for customers and is
@@ -66,7 +67,7 @@ component or a route.
 
 ## Working method
 
-- Code, commits and technical documentation in English. The interface is Dutch (default) and English; both languages in `apps/web/src/messages.ts` and `i18n.ts`.
+- Code, commits and technical documentation in English. The interface is Dutch (default) and English; both languages in `packages/text`.
 - Only made-up data in examples, tests and screenshots. IP addresses from `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`.
 - Colour is never the only sign. Everything in 3D can also be reached in 2D or a table.
 - A part is done when the tests pass, the build works and it was looked at in a browser. Say honestly what does not work or was not tested. Acceptance points 1, 4 and 8 of chapter 19.2 need a person.

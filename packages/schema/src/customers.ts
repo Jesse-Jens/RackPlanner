@@ -32,8 +32,18 @@ export interface CustomerSummary extends Customer {
   drawings: Drawing[];
   racks: number;
   devices: number;
+  /** Racks that nobody has looked at within the period of the settings. */
+  racksToCheck: number;
   lastChangedAt: string | null;
   viewPausedAt: string | null;
+}
+/** When a rack of the current drawing was last checked on site. */
+export interface RackCheck {
+  id: string;
+  name: string;
+  room: string;
+  lastCheckedAt: string | null;
+  lastCheckedBy: string | null;
 }
 export interface CustomerDetails extends Customer, ViewSettings {
   internalNotes: string;
@@ -41,6 +51,7 @@ export interface CustomerDetails extends Customer, ViewSettings {
   viewPausedAt: string | null;
   /** All of them, also what is in the archive. The current drawing first. */
   drawings: Drawing[];
+  racks: RackCheck[];
 }
 
 const drawingName = z.string().trim().min(1).max(120);

@@ -71,6 +71,13 @@
       "when": 1798722268664,
       "tag": "0009_customer_view",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798723838746,
+      "tag": "0010_photos_and_labels",
+      "breakpoints": true
     }
   ]
 }

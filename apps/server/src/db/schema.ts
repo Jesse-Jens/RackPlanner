@@ -99,6 +99,7 @@ export const rooms = sqliteTable(
     siteId: text('site_id').notNull(),
     name: text('name').notNull(),
     floor: text('floor').notNull().default(''),
+    labelCode: text('label_code').notNull().default(''),
     note: text('note').notNull().default(''),
   },
   (t) => [
@@ -449,23 +450,25 @@ export const cableEnds = sqliteTable(
   ],
 );
 
+/**
+ * Photos of racks. The files are in the data folder, under the id. A photo belongs to the real rack and
+ * not to one drawing, so it knows the first record of that rack and stays when a design is carried out.
+ */
 export const photos = sqliteTable(
   'photos',
   {
-    ...drawingBound(),
+    id: id(),
+    customerId: text('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
     rackId: text('rack_id').notNull(),
     side: text('side', { enum: e.FACES }).notNull(),
     takenAt: text('taken_at').notNull(),
-    visibleToCustomer: integer('visible_to_customer', { mode: 'boolean' }).notNull().default(false),
-    fileKey: text('file_key').notNull(),
+    addedAt: text('added_at').notNull().default(now),
+    addedBy: text('added_by').notNull(),
+    shownAt: text('shown_at'),
   },
-  (t) => [
-    foreignKey({
-      columns: [t.customerId, t.drawingId, t.rackId],
-      foreignColumns: [racks.customerId, racks.drawingId, racks.id],
-    }).onDelete('cascade'),
-    check('photos_side', oneOf(t.side, e.FACES)),
-  ],
+  (t) => [index('photos_rack').on(t.customerId, t.rackId), check('photos_side', oneOf(t.side, e.FACES))],
 );
 
 /** Why a finding of the checks may stay as it is. */

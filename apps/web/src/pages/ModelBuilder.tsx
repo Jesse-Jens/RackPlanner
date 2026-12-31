@@ -26,9 +26,9 @@ import {
   zDeviceModelDefinition,
   zModelInput,
 } from '@rackplanner/schema';
+import { NAMES, nameOf } from '@rackplanner/text';
 import { useEffect, useRef, useState } from 'react';
 import type { ApiFailure } from '../api.ts';
-import { NAMES, nameOf } from '../i18n.ts';
 import { useLibrary, useModel } from '../library.ts';
 import { guardLeaving, navigate, useQuery } from '../router.ts';
 import { ModelPreview } from '../scene/ModelPreview.tsx';

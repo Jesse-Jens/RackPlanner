@@ -1,6 +1,6 @@
 import { looksLikeSecret, normalizeMac } from '@rackplanner/core';
 import { zDevice, zVlan } from '@rackplanner/schema';
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { cloneElement, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { followLink } from './router.ts';
 import { useTranslate } from './store.ts';
 
@@ -43,15 +43,23 @@ export function Page(props: { title: string; intro?: string; actions?: ReactNode
   );
 }
 
-export function Field(props: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
+/** A control with its name above it. The hint describes the control and is not part of its name. */
+export function Field(props: {
+  label: string;
+  hint?: string;
+  wide?: boolean;
+  /** The input, select or textarea itself. */
+  children: ReactElement<{ id?: string; 'aria-describedby'?: string }>;
+}) {
   const { label, hint, wide, children } = props;
+  const id = useId();
+  const hintId = `${id}-hint`;
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the control is passed as a child
-    <label className={wide ? 'field field--wide' : 'field'}>
-      <span>{label}</span>
-      {children}
-      {hint && <small>{hint}</small>}
-    </label>
+    <div className={wide ? 'field field--wide' : 'field'}>
+      <label htmlFor={id}>{label}</label>
+      {cloneElement(children, { id, 'aria-describedby': hint ? hintId : undefined })}
+      {hint && <small id={hintId}>{hint}</small>}
+    </div>
   );
 }
 
@@ -127,14 +135,16 @@ export function TextField(
   const { label, value, onChange, hint, wide, required, maxLength = 120, list } = props;
   const id = useId();
   return (
-    <Field label={label} hint={hint} wide={wide}>
-      <input
-        value={value}
-        required={required}
-        maxLength={maxLength}
-        list={list && id}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <>
+      <Field label={label} hint={hint} wide={wide}>
+        <input
+          value={value}
+          required={required}
+          maxLength={maxLength}
+          list={list && id}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </Field>
       {list && (
         <datalist id={id}>
           {list.map((item) => (
@@ -142,7 +152,7 @@ export function TextField(
           ))}
         </datalist>
       )}
-    </Field>
+    </>
   );
 }
 

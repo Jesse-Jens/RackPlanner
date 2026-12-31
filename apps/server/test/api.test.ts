@@ -42,11 +42,26 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none' }> = {
   'GET /api/customers/:customerId/drawings/:drawingId/context': { ids: 'own-customer' },
   'POST /api/customers/:customerId/drawings/:drawingId/carry-out': { ids: 'own-customer' },
   'PUT /api/customers/:customerId/pause': { ids: 'none' },
+  'GET /api/customers/:customerId/drawings/:drawingId/export/:file': { ids: 'own-customer' },
+  'POST /api/customers/:customerId/drawings/:drawingId/labels': { ids: 'own-customer' },
+  'GET /api/customers/:customerId/archive': { ids: 'none' },
+  'POST /api/customers/import': { ids: 'none' },
+  'GET /api/customers/:customerId/photos': { ids: 'none' },
+  'POST /api/customers/:customerId/photos': { ids: 'none' },
+  // Photos have their own test for this in exports.test.ts.
+  'GET /api/customers/:customerId/photos/:photoId/:size': { ids: 'none' },
+  'PATCH /api/customers/:customerId/photos/:photoId': { ids: 'none' },
+  'DELETE /api/customers/:customerId/photos/:photoId': { ids: 'none' },
+  // Where a QR code leads to: staff may open every customer.
+  'GET /api/racks/:rackId': { ids: 'none' },
   // "View as customer". The same routes are on the customer entrance, see view.test.ts.
   'GET /api/view/:customerId': { ids: 'none' },
   'GET /api/view/:customerId/live': { ids: 'none' },
   'GET /api/view/:customerId/designs/:drawingId': { ids: 'own-customer' },
   'GET /api/view/:customerId/designs/:drawingId/live': { ids: 'own-customer' },
+  'GET /api/view/:customerId/documentation.pdf': { ids: 'none' },
+  'GET /api/view/:customerId/designs/:drawingId/documentation.pdf': { ids: 'own-customer' },
+  'GET /api/view/:customerId/photos/:photoId/:size': { ids: 'none' },
 };
 
 describe('isolation between customers', () => {
@@ -66,7 +81,10 @@ describe('isolation between customers', () => {
         [a.customer.id, b.drawing.id],
         [b.customer.id, a.drawing.id],
       ] as const) {
-        const url = path.replace(':customerId', customer).replace(':drawingId', drawing);
+        const url = path
+          .replace(':customerId', customer)
+          .replace(':drawingId', drawing)
+          .replace(':file', 'devices.csv');
         const payload = method === 'GET' ? undefined : rename(b);
         const response = await app.inject({ method: method as 'GET', url, ...(payload && { payload }) });
         expect(response.statusCode, `${method} ${url}`).toBe(404);
@@ -205,13 +223,13 @@ describe('the audit log', () => {
 });
 
 describe('settings', () => {
-  const settings = { powerWarningPercent: 60, cableSlackMm: 300 };
+  const settings = { powerWarningPercent: 60, cableSlackMm: 300, checkIntervalMonths: 6 };
   const put = (payload: object) => ({ method: 'PUT', url: '/api/settings', payload }) as const;
 
   it('come with the session, with defaults until somebody changes them', async () => {
     const { app } = await testApp();
     const now = async () => (await app.inject('/api/session')).json().settings;
-    expect(await now()).toEqual({ powerWarningPercent: 80, cableSlackMm: 200 });
+    expect(await now()).toEqual({ powerWarningPercent: 80, cableSlackMm: 200, checkIntervalMonths: 12 });
     expect((await app.inject(put(settings))).json()).toEqual(settings);
     expect(await now()).toEqual(settings);
     // Only what changed goes into the log.
@@ -223,7 +241,7 @@ describe('settings', () => {
         before: { cableSlackMm: 300 },
         after: { cableSlackMm: 200 },
       },
-      { before: { powerWarningPercent: 80, cableSlackMm: 200 }, after: settings },
+      { before: { powerWarningPercent: 80, cableSlackMm: 200, checkIntervalMonths: 12 }, after: settings },
     ]);
   });
 

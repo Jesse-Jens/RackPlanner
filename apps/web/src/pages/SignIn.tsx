@@ -1,9 +1,9 @@
 import type { InviteInfo } from '@rackplanner/schema';
+import type { MessageKey } from '@rackplanner/text';
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { renderSVG } from 'uqr';
 import { type ApiFailure, request } from '../api.ts';
-import type { MessageKey } from '../i18n.ts';
 import { navigate } from '../router.ts';
 import { useSession } from '../session.ts';
 import { useTranslate } from '../store.ts';

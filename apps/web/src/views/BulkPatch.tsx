@@ -9,9 +9,8 @@ import {
   patchPorts,
 } from '@rackplanner/core';
 import { CABLE_KINDS, type CableKind, type CableStatus, type Dossier } from '@rackplanner/schema';
+import { connectionText, NAMES, nameOf, optionsOf } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { connectionText } from '../describe.ts';
-import { NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { ColorField } from '../panels/ConnectPanel.tsx';
 import { useQuery } from '../router.ts';
 import { newId, useStore, useTranslate } from '../store.ts';

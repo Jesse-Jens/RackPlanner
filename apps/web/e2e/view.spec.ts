@@ -1,34 +1,16 @@
-import type { Browser, Page } from '@playwright/test';
-import type { CustomerSummary } from '@rackplanner/schema';
-import { copyOfDemo, details, expect, notice, openApp, syncStatus, test } from './helpers.ts';
-
-/** The built application at the entrance for customers. */
-const CUSTOMER = 'http://127.0.0.1:3101';
-const headers = { 'sec-fetch-site': 'same-origin' };
-
-const customerOf = async (page: Page, code: string) => {
-  const list = (await (await page.request.get('/api/customers')).json()) as CustomerSummary[];
-  const found = list.find((c) => c.shortCode === code);
-  if (!found) throw new Error(`No customer ${code}`);
-  return found;
-};
-
-/** A browser of its own in which a customer is signed in. Errors in its console count as well. */
-async function signedIn(browser: Browser, problems: string[], email: string, size?: object): Promise<Page> {
-  const context = await browser.newContext(size);
-  const page = await context.newPage();
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
-  });
-  await context.request.post(`${CUSTOMER}/api/dev/sign-in`, {
-    headers: { ...headers, origin: CUSTOMER },
-    data: { email },
-  });
-  await page.goto(CUSTOMER);
-  await expect(page.getByText('Live', { exact: true })).toBeVisible();
-  return page;
-}
+import type { Page } from '@playwright/test';
+import {
+  CUSTOMER,
+  details,
+  dossierWithAccount,
+  expect,
+  headers,
+  notice,
+  openApp,
+  signedIn,
+  syncStatus,
+  test,
+} from './helpers.ts';
 
 async function renamePanel(page: Page, code: string, name: string): Promise<void> {
   await openApp(page, { code });
@@ -37,16 +19,6 @@ async function renamePanel(page: Page, code: string, name: string): Promise<void
   await details(page).getByRole('textbox', { name: 'Naam', exact: true }).fill(name);
   await details(page).getByRole('button', { name: 'Opslaan' }).click();
   await expect(syncStatus(page)).toHaveText('Opgeslagen');
-}
-
-/** A copy of the bakery with an account for its customer. */
-async function dossierWithAccount(page: Page, code: string): Promise<{ id: string; email: string }> {
-  await copyOfDemo(page, 'VBB', code);
-  const { id } = await customerOf(page, code);
-  const email = `${code.toLowerCase()}@klant.example`;
-  const data = { name: `Klant ${code}`, email, role: 'customer', customerIds: [id] };
-  expect((await page.request.post('/api/users', { headers, data })).status()).toBe(200);
-  return { id, email };
 }
 
 const sections = (page: Page) => page.getByRole('navigation', { name: 'Onderdelen' });

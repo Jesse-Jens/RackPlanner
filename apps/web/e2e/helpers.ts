@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { type Browser, test as base, expect, type Page } from '@playwright/test';
 import type { CustomerSummary, Dossier } from '@rackplanner/schema';
 
 /** Every test fails on an error in the browser console. */
@@ -43,7 +43,7 @@ export async function dossierOf(page: Page, code: string): Promise<Dossier> {
 }
 
 /** The server only accepts changes that a browser sends from the app itself. */
-const headers = { 'sec-fetch-site': 'same-origin' };
+export const headers = { 'sec-fetch-site': 'same-origin' };
 
 /**
  * A copy of a demo customer for a test that changes something, so tests that run at the same time do
@@ -96,3 +96,44 @@ export async function portId(page: Page, device: string, modelKey: string, code 
 export const details = (page: Page) => page.getByRole('complementary', { name: /Details/ });
 export const notice = (page: Page) => page.locator('.notices');
 export const syncStatus = (page: Page) => page.getByRole('status', { name: 'Status' });
+
+/** The built application at the entrance for customers. */
+export const CUSTOMER = 'http://127.0.0.1:3101';
+export const customerOf = async (page: Page, code: string) => {
+  const list = (await (await page.request.get('/api/customers')).json()) as CustomerSummary[];
+  const found = list.find((c) => c.shortCode === code);
+  if (!found) throw new Error(`No customer ${code}`);
+  return found;
+};
+
+/** A browser of its own in which a customer is signed in. Errors in its console count as well. */
+export async function signedIn(
+  browser: Browser,
+  problems: string[],
+  email: string,
+  size?: object,
+): Promise<Page> {
+  const context = await browser.newContext(size);
+  const page = await context.newPage();
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  await context.request.post(`${CUSTOMER}/api/dev/sign-in`, {
+    headers: { ...headers, origin: CUSTOMER },
+    data: { email },
+  });
+  await page.goto(CUSTOMER);
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+  return page;
+}
+
+/** A copy of the bakery with an account for its customer. */
+export async function dossierWithAccount(page: Page, code: string): Promise<{ id: string; email: string }> {
+  await copyOfDemo(page, 'VBB', code);
+  const { id } = await customerOf(page, code);
+  const email = `${code.toLowerCase()}@klant.example`;
+  const data = { name: `Klant ${code}`, email, role: 'customer', customerIds: [id] };
+  expect((await page.request.post('/api/users', { headers, data })).status()).toBe(200);
+  return { id, email };
+}

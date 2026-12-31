@@ -15,9 +15,9 @@ export function logistics(): Dossier {
   );
   const kit = new Kit(b);
   const site = b.site('Hoofdvestiging', 'Voorbeeldweg 1, Voorbeeldstad');
-  const server = b.room(site, 'Serverruimte', 'Begane grond');
-  const office = b.room(site, 'Kantoor', '1e verdieping');
-  const warehouse = b.room(site, 'Magazijn', 'Begane grond');
+  const server = b.room(site, 'Serverruimte', 'Begane grond', '0A');
+  const office = b.room(site, 'Kantoor', '1e verdieping', '1A');
+  const warehouse = b.room(site, 'Magazijn', 'Begane grond', '0B');
   const row = b.row(server, 'Rij A');
   const sr1 = b.rack(row, { name: 'SR-01' });
   const sr2 = b.rack(row, { name: 'SR-02' });

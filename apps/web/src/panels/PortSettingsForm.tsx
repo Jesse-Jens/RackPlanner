@@ -6,9 +6,17 @@ import {
   settingsOf,
 } from '@rackplanner/core';
 import type { AllowedVlanMode, Dossier, Port, PortMode, TriState } from '@rackplanner/schema';
+import {
+  type Language,
+  NAMES,
+  nameOf,
+  optionsOf,
+  portLabel,
+  speedText,
+  type Translate,
+  vlanText,
+} from '@rackplanner/text';
 import { useState } from 'react';
-import { portLabel, speedText, vlanText } from '../describe.ts';
-import { type Language, NAMES, nameOf, optionsOf, type Translate } from '../i18n.ts';
 import { type Shows, useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, EditForm, Facts, SelectField, TextField } from '../ui.tsx';
 
@@ -221,22 +229,6 @@ export function PortSettingsDialog(props: {
       <PortSettingsForm {...props} />
     </Dialog>
   );
-}
-
-/** The VLANs on a port: "20 Kantoor", or for a trunk "10, 20, 30 (native 10)". */
-export function vlansText(dossier: Dossier, settings: PortSettings, t: Translate): string {
-  const native = dossier.vlans.find((v) => v.id === settings.nativeVlanId);
-  if (settings.mode !== 'trunk') return native ? vlanText(native) : '';
-  const allowed =
-    settings.allowedVlanMode === 'all'
-      ? t('allVlans')
-      : settings.allowedVlanMode === 'unknown'
-        ? '?'
-        : byVid(dossier)
-            .filter((v) => settings.allowedVlanIds.includes(v.id))
-            .map((v) => v.vid)
-            .join(', ') || '–';
-  return `${allowed} (${t('nativeShort', { vid: native?.vid ?? '?' })})`;
 }
 
 function settingFacts(

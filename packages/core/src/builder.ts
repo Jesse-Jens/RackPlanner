@@ -91,8 +91,8 @@ export class DossierBuilder {
     return site;
   }
 
-  room(site: Site, name: string, floor = ''): Room {
-    const room = { ...this.#base(), siteId: site.id, name, floor, note: '' };
+  room(site: Site, name: string, floor = '', labelCode = ''): Room {
+    const room = { ...this.#base(), siteId: site.id, name, floor, labelCode, note: '' };
     this.dossier.rooms.push(room);
     return room;
   }

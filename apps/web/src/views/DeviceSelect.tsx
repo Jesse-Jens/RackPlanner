@@ -1,6 +1,6 @@
 import type { NetworkIndex } from '@rackplanner/core';
 import type { Device, Dossier } from '@rackplanner/schema';
-import { byName } from '../describe.ts';
+import { byName } from '@rackplanner/text';
 import { Field } from '../ui.tsx';
 
 /** Devices grouped by rack, from the top of the rack down. */

@@ -14,6 +14,8 @@ const CHOICES = [
   'showIp',
   'showMac',
   'showSerial',
+  'showPhotos',
+  'allowPdf',
 ] as const satisfies (keyof ViewSettings)[];
 
 /** What the customer sees of the dossier, and whether changes go through right away. */

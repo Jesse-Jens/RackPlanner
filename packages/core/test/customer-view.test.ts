@@ -1,4 +1,4 @@
-import { type Dossier, type ViewSettings, zDossier } from '@rackplanner/schema';
+import { type Dossier, type Photo, type ViewSettings, zDossier } from '@rackplanner/schema';
 import { describe, expect, it } from 'vitest';
 import {
   type CustomerView,
@@ -78,6 +78,7 @@ const ALLOWED: Record<string, string[]> = {
     'devices',
     'drawing',
     'endpoints',
+    'photos',
     'portConfigs',
     'ports',
     'rackRows',
@@ -91,7 +92,16 @@ const ALLOWED: Record<string, string[]> = {
   ],
   customer: ['id', 'name'],
   drawing: ['id', 'kind', 'name'],
-  shows: ['showEndpoints', 'showIp', 'showMac', 'showPortConfig', 'showSerial', 'showVlans'],
+  shows: [
+    'allowPdf',
+    'showEndpoints',
+    'showIp',
+    'showMac',
+    'showPhotos',
+    'showPortConfig',
+    'showSerial',
+    'showVlans',
+  ],
   sites: ['address', 'id', 'name'],
   rooms: ['floor', 'id', 'name', 'siteId'],
   rackRows: ['id', 'name', 'roomId', 'siteId', 'sortOrder'],
@@ -138,12 +148,14 @@ const ALLOWED: Record<string, string[]> = {
   portConfigs: [],
   endpoints: [],
   vlans: [],
+  photos: [],
 };
 /** What each setting adds. */
 const EXTRA: Partial<Record<keyof ViewSettings, Record<string, string[]>>> = {
   showIp: { devices: ['managementIp'], endpoints: ['ip'], vlans: ['subnet'] },
   showMac: { devices: ['mac'], endpoints: ['mac'] },
   showSerial: { devices: ['serial'] },
+  showPhotos: { photos: ['id', 'rackId', 'side', 'takenAt'] },
   showVlans: {
     vlans: ['color', 'id', 'name', 'purpose', 'vid'],
     portConfigs: ['allowedVlanIds', 'allowedVlanMode', 'mode', 'nativeVlanId', 'portId'],
@@ -276,15 +288,27 @@ function complete(): Dossier {
 const sorted = (found: Record<string, Set<string>>) =>
   Object.fromEntries(Object.entries(found).map(([at, names]) => [at, [...names].toSorted()]));
 
+const photosOf = (dossier: Dossier): Photo[] =>
+  ['shown', 'hidden'].map((id) => ({
+    id,
+    rackId: dossier.racks[0]?.id ?? '',
+    side: 'front',
+    takenAt: '2026-01-01T00:00:00.000Z',
+    addedBy: `${SECRET} employee`,
+    shownAt: id === 'shown' ? '2002-02-02T00:00:00.000Z' : null,
+  }));
+
 describe('what a customer gets', () => {
   const source = withFuture(complete());
+  const photos = withFuture(photosOf(source));
 
   it('is exactly the list of allowed fields, for every setting', () => {
-    const settings = Object.keys(EXTRA) as (keyof ViewSettings)[];
+    const names = Object.keys(EXTRA) as (keyof ViewSettings)[];
     // Every combination, because one setting must not bring along what another one hides.
-    for (let mask = 0; mask < 2 ** settings.length; mask++) {
-      const on = settings.filter((_, i) => mask & (1 << i));
-      const view = customerView(source, { ...NOTHING, ...Object.fromEntries(on.map((k) => [k, true])) });
+    for (let mask = 0; mask < 2 ** names.length; mask++) {
+      const on = names.filter((_, i) => mask & (1 << i));
+      const settings = { ...NOTHING, ...Object.fromEntries(on.map((k) => [k, true])) };
+      const view = customerView(source, settings, photos);
       const allowed: Record<string, Set<string>> = {};
       for (const [at, names] of Object.entries(ALLOWED)) allowed[at] = new Set(names);
       for (const key of on) {
@@ -302,14 +326,15 @@ describe('what a customer gets', () => {
         expect(names, `${on.join()} ${at}`).toEqual(expect.arrayContaining(found[at] ?? []));
       }
       expect(Object.keys(expected), on.join()).toEqual(expect.arrayContaining(Object.keys(found)));
-      if (on.length === settings.length) expect(found).toEqual(sorted(expected));
+      if (on.length === names.length) expect(found).toEqual(sorted(expected));
     }
   });
 
   it('never contains anything internal, whatever the settings are', () => {
     for (const settings of [NOTHING, STANDARD, EVERYTHING]) {
-      const text = JSON.stringify(customerView(source, settings));
+      const text = JSON.stringify(customerView(source, settings, photos));
       expect(text).not.toContain(SECRET);
+      expect(text).not.toContain('2002-02-02');
       expect(text).not.toContain('777');
       expect(text).not.toContain('77.7');
       expect(text).not.toContain('2001-01-01');
@@ -330,6 +355,14 @@ describe('what a customer gets', () => {
         expect(only, `${key} ${text}`).toContain(text);
       }
     }
+  });
+
+  it('shows a photo only when it was chosen, and only of a rack that is in the drawing', () => {
+    const shown = (list: Photo[], settings = EVERYTHING) =>
+      customerView(source, settings, list).photos.map((p) => p.id);
+    expect(shown(photos)).toEqual(['shown']);
+    expect(shown(photos, { ...EVERYTHING, showPhotos: false })).toEqual([]);
+    expect(shown(photos.map((p) => ({ ...p, rackId: 'elsewhere' })))).toEqual([]);
   });
 
   it('hides endpoints with everything that would give them away', () => {

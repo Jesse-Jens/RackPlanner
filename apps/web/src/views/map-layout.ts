@@ -1,6 +1,6 @@
 import { type NetworkIndex, type RackLink, rackLinks } from '@rackplanner/core';
 import type { Device, Dossier, Rack, RackRow, Room, Site } from '@rackplanner/schema';
-import { collator } from '../describe.ts';
+import { collator } from '@rackplanner/text';
 
 /** Positions of everything on the overview map, in drawing units. No React, so it can be tested. */
 

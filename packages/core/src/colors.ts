@@ -40,3 +40,9 @@ export function colorName(hex: string, language: 'nl' | 'en'): string {
   const best = CABLE_COLORS.reduce((a, c) => (distance(c.hex) < distance(a.hex) ? c : a));
   return best[language];
 }
+
+/** Whether text on this colour has to be light. */
+export function isDark(hex: string): boolean {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255) < 110;
+}

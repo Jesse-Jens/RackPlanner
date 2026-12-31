@@ -7,8 +7,8 @@ import {
   powerNodes,
 } from '@rackplanner/core';
 import type { Device, Dossier } from '@rackplanner/schema';
+import { collator, feedText, wattsText } from '@rackplanner/text';
 import { useMemo } from 'react';
-import { collator, feedText, wattsText } from '../describe.ts';
 import { useRole, useSettings } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Link } from '../ui.tsx';

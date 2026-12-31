@@ -16,9 +16,8 @@ import {
   type TransceiverConnector,
   type TransceiverKind,
 } from '@rackplanner/schema';
+import { byName, formatLength, NAMES, nameOf, optionsOf, portLabel, roomName } from '@rackplanner/text';
 import { useState } from 'react';
-import { byName, portLabel, roomName } from '../describe.ts';
-import { formatLength, NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { navigate } from '../router.ts';
 import { newId, useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import {

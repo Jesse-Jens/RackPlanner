@@ -6,6 +6,7 @@ import type {
   Dossier,
   Endpoint,
   ModuleDefinition,
+  Photo,
   Port,
   PortConfig,
   Rack,
@@ -171,10 +172,13 @@ const shown = [
   'showIp',
   'showMac',
   'showSerial',
+  'showPhotos',
   'showVlans',
   'showPortConfig',
   'showEndpoints',
+  'allowPdf',
 ] as const satisfies (keyof ViewSettings)[];
+const photo = ['id', 'rackId', 'side', 'takenAt'] as const satisfies (keyof Photo)[];
 
 /** The named fields of a record and nothing else. */
 function pick<T extends object, K extends keyof T>(row: T, ...lists: (readonly K[] | false)[]): Pick<T, K> {
@@ -224,6 +228,7 @@ export interface CustomerView {
   cableEnds: Always<CableEnd, typeof cableEnd>[];
   endpoints: (Always<Endpoint, typeof endpoint> & Sometimes<Endpoint, ['ip', 'mac']>)[];
   vlans: (Always<Vlan, typeof vlan> & Sometimes<Vlan, ['subnet']>)[];
+  photos: Always<Photo, typeof photo>[];
 }
 
 /** What the server sends: the view, and which shared designs there are besides the current drawing. */
@@ -246,7 +251,11 @@ export interface ViewNews {
  * Composes the view. Ids are those of the first records, so they stay the same when a design takes the
  * place of the current drawing, and what somebody is looking at stays on the screen.
  */
-export function customerView(source: Dossier, settings: ViewSettings): CustomerView {
+export function customerView(
+  source: Dossier,
+  settings: ViewSettings,
+  photos: readonly Photo[] = [],
+): CustomerView {
   const { dossier } = withOriginalIds(source);
   const { showIp, showMac, showSerial, showVlans, showPortConfig, showEndpoints } = settings;
   const ports = dossier.ports.filter((p) => showEndpoints || p.deviceId !== null);
@@ -284,8 +293,13 @@ export function customerView(source: Dossier, settings: ViewSettings): CustomerV
       ? dossier.endpoints.map((r) => pick(r, endpoint, showIp && addresses.endpoint, showMac && macs))
       : [],
     vlans: showVlans ? dossier.vlans.map((r) => pick(r, vlan, showIp && addresses.vlan)) : [],
+    photos: visiblePhotos(photos, settings, dossier).map((r) => pick(r, photo)),
   };
 }
+
+/** Two things have to be on: photos for this customer at all, and this photo. */
+const visiblePhotos = (photos: readonly Photo[], { showPhotos }: ViewSettings, { racks }: Dossier) =>
+  showPhotos ? photos.filter((p) => p.shownAt !== null && racks.some((r) => r.id === p.rackId)) : [];
 
 /**
  * The view as a drawing that the rest of the application can work with. Whatever was not sent gets a
@@ -308,7 +322,7 @@ export function dossierFromView(view: CustomerView): Dossier {
       changedAt: view.updatedAt,
     },
     sites: view.sites.map((r) => ({ ...bound, ...r })),
-    rooms: view.rooms.map((r) => ({ ...bound, note: '', ...r })),
+    rooms: view.rooms.map((r) => ({ ...bound, labelCode: '', note: '', ...r })),
     rackRows: view.rackRows.map((r) => ({ ...bound, ...r })),
     racks: view.racks.map((r) => ({
       ...bound,

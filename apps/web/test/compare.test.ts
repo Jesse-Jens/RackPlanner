@@ -7,10 +7,10 @@ import {
   sequentialIds,
 } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import { translator } from '@rackplanner/text';
 import { describe, expect, it } from 'vitest';
 import { extension, logistics } from '../../server/src/demo/index.ts';
 import { differenceText } from '../src/differences.ts';
-import { translator } from '../src/i18n.ts';
 import { comparedLabels, comparedScene, DIFFERENCE_COLORS, litBy, spotOf } from '../src/scene/compare.ts';
 
 const now = logistics();

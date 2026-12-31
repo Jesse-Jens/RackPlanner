@@ -1,4 +1,4 @@
-import { cachedLayout, facePoint, labelSpot, U_MM } from '@rackplanner/core';
+import { cachedLayout, facePoint, isDark, labelSpot, U_MM } from '@rackplanner/core';
 import type { DeviceModelDefinition, Face, Rack } from '@rackplanner/schema';
 import * as THREE from 'three';
 import type { FaceLabel, RackScene } from './build.ts';
@@ -26,11 +26,6 @@ function canvasTexture(width: number, height: number, draw: (ctx: CanvasRenderin
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;
-}
-
-export function isDark(hex: string): boolean {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255) < 110;
 }
 
 interface Quad {

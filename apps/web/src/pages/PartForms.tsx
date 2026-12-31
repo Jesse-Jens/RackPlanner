@@ -11,7 +11,7 @@ import {
   type PortBlock,
   type PortType,
 } from '@rackplanner/schema';
-import { NAMES, nameOf } from '../i18n.ts';
+import { NAMES, nameOf } from '@rackplanner/text';
 import { useStore, useTranslate } from '../store.ts';
 import { Check, Field, NumberField, SelectField, TextField } from '../ui.tsx';
 

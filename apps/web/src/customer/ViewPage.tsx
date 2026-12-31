@@ -1,13 +1,14 @@
 import type { NetworkIndex } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import type { MessageKey } from '@rackplanner/text';
 import { type ReactNode, useEffect } from 'react';
-import type { MessageKey } from '../i18n.ts';
 import { Inspector } from '../panels/Inspector.tsx';
 import { navigate } from '../router.ts';
 import { useSession } from '../session.ts';
 import { Failed, Notice } from '../shell.tsx';
 import { type Shows, useShows, useStore, useTranslate } from '../store.ts';
-import { Link } from '../ui.tsx';
+import { Link, Problem } from '../ui.tsx';
+import { useDownload } from '../views/FilesTab.tsx';
 import { OverviewMap } from '../views/OverviewMap.tsx';
 import { CableTable, EndpointTable } from '../views/Tables.tsx';
 import { VlanView } from '../views/VlanView.tsx';
@@ -131,6 +132,11 @@ function Freshness({ meta, live }: { meta: ViewMeta; live: boolean }) {
   );
 }
 
+const pdfUrl = ({ customer, drawing }: ViewMeta, language: string) => {
+  const design = drawing.kind === 'design' ? `/designs/${encodeURIComponent(drawing.id)}` : '';
+  return `/view/${encodeURIComponent(customer.id)}${design}/documentation.pdf?language=${language}`;
+};
+
 const sectionsFor = ({ showEndpoints, showVlans, showPortConfig }: Shows, dossier: Dossier): View[] => [
   'map',
   ...(dossier.racks.length > 0 ? (['rack'] as const) : []),
@@ -151,6 +157,8 @@ function ViewWorkspace(props: {
   const wanted = useView();
   const sections = sectionsFor(shows, dossier);
   const view = sections.includes(wanted) ? wanted : 'map';
+  const { busy, problem, start } = useDownload();
+  const language = useStore((s) => s.language);
   const names: Partial<Record<View, MessageKey>> = shows.showVlans ? {} : { vlans: 'ports' };
   useRackInAddress();
   useShortcuts(false);
@@ -171,12 +179,18 @@ function ViewWorkspace(props: {
         <RackSwitcher dossier={dossier} />
         <SearchButton net={net} dossier={dossier} />
         <div className="workspace-bar-end">
+          {shows.allowPdf && !presentation.on && (
+            <button type="button" disabled={busy !== null} onClick={() => void start(pdfUrl(meta, language))}>
+              {t(busy ? 'making' : 'downloadPdf')}
+            </button>
+          )}
           <button type="button" onClick={presentation.on ? presentation.stop : presentation.start}>
             {t(presentation.on ? 'stopPresenting' : 'present')}
           </button>
           <ShortcutsButton />
         </div>
       </div>
+      <Problem>{problem && t(problem)}</Problem>
       <main className={`workspace ${view === 'rack' ? '' : 'workspace--wide'}`}>
         {view === 'rack' ? (
           <RackSection net={net} dossier={dossier} />

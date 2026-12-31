@@ -118,14 +118,14 @@ export class DrawingStore {
   }
 
   /** Findings of the checks that were solved, newest first. */
-  solved(): SolvedFinding[] {
+  solved(limit = SOLVED_SHOWN): SolvedFinding[] {
     const { id, at, solvedBy, finding } = t.solvedFindings;
     return this.#db
       .select({ id, at, solvedBy, finding })
       .from(t.solvedFindings)
       .where(this.#mine(t.solvedFindings))
       .orderBy(desc(at), desc(id))
-      .limit(SOLVED_SHOWN)
+      .limit(limit)
       .all();
   }
 
@@ -238,10 +238,23 @@ export class DrawingStore {
   }
 }
 
-/** Whoever sends a decision is the one who made it, whatever name the browser filled in. */
+const UNCHECKED = { lastCheckedAt: null, lastCheckedBy: null };
+
+/** Whoever sends a decision or a check is the one who made it, whatever name the browser filled in. */
 function signed(changes: readonly Change[], user: SessionUser): Change[] {
   return changes.map((change) => {
-    if (change.type !== 'acceptances' || change.op === 'delete') return change;
+    if (change.op === 'delete') return change;
+    if (change.type === 'racks') {
+      // A rack that comes back after undo brings its last check with it.
+      if (change.op === 'insert') return change;
+      const { set, was } = change;
+      if (!('lastCheckedAt' in set || 'lastCheckedBy' in set)) return change;
+      if (!set.lastCheckedAt) return { ...change, set: { ...set, ...UNCHECKED } };
+      // Undo goes back to the check before, which somebody else may have done.
+      const isNew = set.lastCheckedAt > (was.lastCheckedAt ?? '');
+      return isNew ? { ...change, set: { ...set, lastCheckedBy: user.name } } : change;
+    }
+    if (change.type !== 'acceptances') return change;
     if (change.op === 'insert') return { ...change, value: { ...change.value, acceptedBy: user.name } };
     return { ...change, set: { ...change.set, acceptedBy: user.name } };
   });

@@ -5,10 +5,9 @@ import {
   type ObjectDifference,
 } from '@rackplanner/core';
 import type { Face } from '@rackplanner/schema';
+import { collator, NAMES, nameOf } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { collator } from '../describe.ts';
 import { differenceText, sortedDifferences } from '../differences.ts';
-import { NAMES, nameOf } from '../i18n.ts';
 import { navigate } from '../router.ts';
 import { CompareScene } from '../scene/CompareScene.tsx';
 import { spotOf } from '../scene/compare.ts';

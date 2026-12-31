@@ -1,7 +1,6 @@
+import { formatLength, MESSAGES, translator } from '@rackplanner/text';
 import { describe, expect, it } from 'vitest';
 import { type BenchmarkResult, checks, framesPerSecond, isSoftware, percentile } from '../src/dev/measure.ts';
-import { formatLength, translator } from '../src/i18n.ts';
-import { MESSAGES } from '../src/messages.ts';
 
 describe('translations', () => {
   const holes = (text: string) => (text.match(/\{\w+\}/g) ?? []).toSorted();

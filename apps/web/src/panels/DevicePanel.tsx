@@ -13,9 +13,8 @@ import {
   uRange,
 } from '@rackplanner/core';
 import type { Device, Dossier, Mount, Rack } from '@rackplanner/schema';
+import { byName, feedText, NAMES, nameOf, type Translate, wattsText } from '@rackplanner/text';
 import { useState } from 'react';
-import { byName, feedText, wattsText } from '../describe.ts';
-import { NAMES, nameOf, type Translate } from '../i18n.ts';
 import { navigate } from '../router.ts';
 import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import {

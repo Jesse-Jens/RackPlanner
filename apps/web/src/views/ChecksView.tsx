@@ -8,11 +8,10 @@ import {
   UNKNOWN_KINDS,
 } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import { byName, findingText, NAMES, nameOf } from '@rackplanner/text';
 import { useEffect, useMemo, useState } from 'react';
 import { request } from '../api.ts';
-import { byName } from '../describe.ts';
-import { findingsOf, findingText } from '../findings.ts';
-import { NAMES, nameOf } from '../i18n.ts';
+import { findingsOf } from '../findings.ts';
 import { navigate, useQuery } from '../router.ts';
 import { useSession } from '../session.ts';
 import { useCanEdit, useStore, useTranslate } from '../store.ts';

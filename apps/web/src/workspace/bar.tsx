@@ -1,9 +1,8 @@
 import type { NetworkIndex } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import { byName, type MessageKey } from '@rackplanner/text';
 import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { byName } from '../describe.ts';
-import type { MessageKey } from '../i18n.ts';
 import { navigate, useQuery } from '../router.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Link } from '../ui.tsx';
@@ -22,6 +21,7 @@ export const VIEW_NAMES: Record<View, MessageKey> = {
   checks: 'checks',
   entry: 'entry',
   design: 'design',
+  export: 'export',
 };
 
 /** Keeps the shown rack and the address the same, whichever of the two changes. */

@@ -1230,16 +1230,22 @@ textarea {
   resize: vertical;
 }
 
+/* The sample lies in the list itself, before the name of the colour. */
 .color-field {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  position: relative;
+}
+
+.color-field select {
+  padding-left: 34px;
 }
 
 .color-field .swatch {
-  flex: none;
+  position: absolute;
+  bottom: calc((var(--touch) - 18px) / 2);
+  left: 10px;
   width: 18px;
   height: 18px;
+  pointer-events: none;
 }
 
 .quick {
@@ -2364,6 +2370,7 @@ button[aria-pressed="true"]:not(.row-button, .star) {
   align-content: start;
 }
 
+.field > label,
 .field > span,
 legend {
   color: var(--ink-soft);
@@ -2420,6 +2427,20 @@ button.icon {
   padding: 0;
   border-color: transparent;
   font-size: 1.3rem;
+}
+
+.icon--mirrored {
+  transform: scaleX(-1);
+}
+
+.turn {
+  display: block;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Library and model builder */
@@ -2880,5 +2901,207 @@ input[type="color"] {
 
   .presenting .pane--scene {
     height: 72dvh;
+  }
+}
+
+/* Export: patch instruction, files and labels */
+
+.patch-step {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0 4px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 92px;
+}
+
+.patch-tick {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  justify-items: center;
+  min-height: var(--touch);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.patch-tick input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--petrol);
+}
+
+.patch-step--done .change {
+  background: var(--control);
+}
+
+.patch-step .change-more {
+  grid-column: 2;
+}
+
+.patch-cable {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+
+.compare-list h3 small {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.files-page > * {
+  max-width: 760px;
+}
+
+.files-page > .field {
+  max-width: 260px;
+}
+
+.files-page .rows button {
+  flex: none;
+}
+
+.labels-page {
+  overflow: auto;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(320px, 520px) minmax(260px, 1fr);
+  align-items: start;
+  gap: 24px;
+  min-height: 0;
+  padding: 16px;
+}
+
+.labels-preview {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 220px);
+  border: 1px solid var(--line);
+}
+
+.sheet-paper {
+  fill: #fff;
+}
+
+.sheet-label,
+.sheet-gone {
+  fill: #fff;
+  stroke: #b8c0c9;
+  stroke-width: 0.25;
+}
+
+.sheet-gone {
+  fill: #dfe4e9;
+  stroke-dasharray: 1.2 1;
+}
+
+.sheet-code {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.5;
+}
+
+/* What was seen at the rack itself */
+
+.rack-check {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 18px;
+}
+
+.rack-check h4 {
+  margin: 0 0 4px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.tag--due {
+  color: #5c3c00;
+  background: #ffe9bd;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.photos button {
+  display: grid;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0.8rem;
+}
+
+.photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.photos span {
+  padding: 3px 4px;
+}
+
+.photo {
+  display: block;
+  justify-self: center;
+  max-width: 100%;
+  max-height: 65dvh;
+}
+
+.file-button:has(input:disabled) {
+  color: #8b95a1;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .labels-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .labels-preview {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  /* The cable stays in view while somebody goes through the steps. */
+  .compare--patch .compare-scene {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 44dvh;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .compare--patch .compare-scene .pane-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 4px;
+  }
+
+  .compare--patch .compare-scene .pane-bar > * {
+    flex: none;
+  }
+
+  /* Otherwise a step with the focus ends up behind the scene. */
+  .patch-step {
+    scroll-margin-top: 46dvh;
   }
 }

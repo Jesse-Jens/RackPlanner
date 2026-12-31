@@ -1,6 +1,6 @@
 import type { NetworkIndex, PlacementIssue } from '@rackplanner/core';
 import type { Device, Rack } from '@rackplanner/schema';
-import { issueText } from '../describe.ts';
+import { issueText } from '@rackplanner/text';
 import { useTranslate } from '../store.ts';
 
 export const modelName = (d: Pick<Device, 'model'>) => `${d.model.vendor} ${d.model.model}`.trim();

@@ -5,7 +5,7 @@ to endpoint.
 
 ![Front of the demo rack](docs/images/front.png)
 
-**Status: early development.** Docker, backups and exports do not exist yet, so do not enter real customer
+**Status: early development.** Docker and automatic backups do not exist yet, so do not enter real customer
 data.
 
 ## What works
@@ -31,6 +31,11 @@ data.
   Changes appear within a few seconds, or after "release" when the view is paused. You choose per customer
   what is visible and which designs are shared, and see exactly the same with "view as customer". A
   presentation mode is there for a projector
+- A patch instruction with one step per cable, to tick off on site while the cable lights up in 3D
+- PDF files with elevations, patch list, VLANs, materials and findings, lists as CSV, and sheets of labels with
+  your own pattern or in the style of TIA-606, with a QR code per rack
+- A date, a name and photos for every check on site, and a list of racks that were not checked for too long
+- A whole customer as one ZIP file, to keep or to import again
 - Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
   audit log

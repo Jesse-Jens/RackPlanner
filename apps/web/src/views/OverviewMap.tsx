@@ -1,7 +1,7 @@
 import { type NetworkIndex, type RackLink, sideOf, uRange } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import { countOf, NAMES, nameOf } from '@rackplanner/text';
 import { type KeyboardEvent, useMemo } from 'react';
-import { countOf, NAMES, nameOf } from '../i18n.ts';
 import { type Selection, useShows, useStore, useTranslate } from '../store.ts';
 import { openRack } from '../workspace/view.ts';
 import { type LinkLine, layoutMap, PX_PER_U, RACK_HEAD, type RackBox } from './map-layout.ts';

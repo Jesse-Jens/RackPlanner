@@ -10,9 +10,8 @@ import {
   possibleCableKinds,
 } from '@rackplanner/core';
 import { CABLE_KINDS, type CableKind, type CableStatus, type Dossier, type Port } from '@rackplanner/schema';
+import { byName, connectionText, NAMES, nameOf, optionsOf, placeOf } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { byName, connectionText, placeOf } from '../describe.ts';
-import { NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { settingsNow } from '../session.ts';
 import { type CableDraft, useStore, useTranslate } from '../store.ts';
 import { Facts, Field, NumberField, SelectField, TextField } from '../ui.tsx';
@@ -36,9 +35,8 @@ export function ColorField(props: { value: string; onChange: (hex: string) => vo
   const language = useStore((s) => s.language);
   const known = CABLE_COLORS.some((c) => c.hex === props.value);
   return (
-    <Field label={t('color')}>
-      <span className="color-field">
-        <span className="swatch" style={{ background: props.value }} />
+    <div className="color-field">
+      <Field label={t('color')}>
         <select value={props.value} onChange={(e) => props.onChange(e.target.value)}>
           {!known && <option value={props.value}>{colorName(props.value, language)}</option>}
           {CABLE_COLORS.map((c) => (
@@ -47,8 +45,9 @@ export function ColorField(props: { value: string; onChange: (hex: string) => vo
             </option>
           ))}
         </select>
-      </span>
-    </Field>
+      </Field>
+      <span className="swatch" style={{ background: props.value }} />
+    </div>
   );
 }
 

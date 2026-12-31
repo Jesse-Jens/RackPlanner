@@ -1,14 +1,14 @@
 import type { Edit, NetworkIndex, NewRack } from '@rackplanner/core';
 import { listUnknowns, rackLinks } from '@rackplanner/core';
 import type { Dossier, Rack } from '@rackplanner/schema';
+import { byName, countList, countOf, NAMES, nameOf, portLabel } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { byName, portLabel } from '../describe.ts';
 import { findingsOf } from '../findings.ts';
-import { countList, countOf, NAMES, nameOf } from '../i18n.ts';
 import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { EditForm, Facts, Link, NoteField, RemoveButton, TextField } from '../ui.tsx';
 import { checksUrl, openRack, useView } from '../workspace/view.ts';
 import { UprightSection } from './ModelPanels.tsx';
+import { RackCheck } from './RackCheck.tsx';
 import { AddRackDialog, type RackDraft, RackFields, rackSizes } from './RackForm.tsx';
 
 /** Name that is not in use yet: "SR-01 kopie", "SR-01 kopie 2" and so on. */
@@ -65,6 +65,7 @@ function PlacePanel({ net, dossier, at }: { net: NetworkIndex; dossier: Dossier;
   const facts: [string, string][] = [];
   if ('address' in place && place.address) facts.push([t('address'), place.address]);
   if ('floor' in place && place.floor) facts.push([t('floor'), place.floor]);
+  if ('labelCode' in place && place.labelCode) facts.push([t('labelCode'), place.labelCode]);
   if ('note' in place && place.note) facts.push([t('note'), place.note]);
   if (at.kind === 'site') facts.push([t('room'), countOf('room', rooms.length, language)]);
   facts.push([t('racks'), countOf('rack', racks.length, language)]);
@@ -78,11 +79,11 @@ function PlacePanel({ net, dossier, at }: { net: NetworkIndex; dossier: Dossier;
       <h2>{place.name}</h2>
       {mode === 'edit' ? (
         <EditForm
-          initial={{ address: '', floor: '', note: '', ...place }}
-          save={({ name, address, floor, note }) =>
+          initial={{ address: '', floor: '', labelCode: '', note: '', ...place }}
+          save={({ name, address, floor, labelCode, note }) =>
             edit((e) => {
               if (at.kind === 'site') e.update('sites', at.id, { name, address });
-              if (at.kind === 'room') e.update('rooms', at.id, { name, floor, note });
+              if (at.kind === 'room') e.update('rooms', at.id, { name, floor, labelCode, note });
               if (at.kind === 'row') e.update('rackRows', at.id, { name });
             })
           }
@@ -113,6 +114,14 @@ function PlacePanel({ net, dossier, at }: { net: NetworkIndex; dossier: Dossier;
                     value={value.floor}
                     maxLength={40}
                     onChange={(floor) => set({ floor })}
+                    wide
+                  />
+                  <TextField
+                    label={t('labelCode')}
+                    hint={t('labelCodeHint')}
+                    value={value.labelCode}
+                    maxLength={20}
+                    onChange={(labelCode) => set({ labelCode })}
                     wide
                   />
                   <NoteField label={t('note')} value={value.note} onChange={(note) => set({ note })} />
@@ -295,6 +304,7 @@ export function RackPanel({ net, dossier, rack }: { net: NetworkIndex; dossier: 
         </div>
       )}
       {!editing && internal && <ChecksSummary net={net} dossier={dossier} rackId={rack.id} />}
+      {!editing && <RackCheck dossier={dossier} rack={rack} />}
       {!editing && <UprightSection net={net} rack={rack} />}
     </section>
   );

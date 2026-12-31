@@ -1,6 +1,6 @@
 import { applyChanges, diffDossiers, rebaseChanges } from '@rackplanner/core';
+import { differenceTexts } from '@rackplanner/text';
 import { useMemo } from 'react';
-import { differenceTexts } from '../describe.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Dialog } from '../ui.tsx';
 

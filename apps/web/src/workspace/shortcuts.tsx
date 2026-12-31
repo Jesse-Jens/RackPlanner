@@ -1,7 +1,6 @@
 import { spotAbove } from '@rackplanner/core';
+import { byName, type MessageKey, translator } from '@rackplanner/text';
 import { useEffect, useState } from 'react';
-import { byName } from '../describe.ts';
-import { type MessageKey, translator } from '../i18n.ts';
 import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { Check, Dialog } from '../ui.tsx';
 import { openRack } from './view.ts';
@@ -15,7 +14,7 @@ export const SHORTCUTS: readonly (readonly [keys: readonly string[], text: Messa
   [['Ctrl Z'], 'undo'],
   [['Ctrl Y'], 'redo'],
   [['Esc'], 'key_escape'],
-  [['1', '8'], 'key_sections'],
+  [['1', '9'], 'key_sections'],
   [['[', ']'], 'key_racks'],
   [['F'], 'flip'],
   [['H'], 'fit'],

@@ -1,4 +1,5 @@
 import { randomUUIDv7 } from 'node:crypto';
+import { checkIsDue } from '@rackplanner/core';
 import {
   type CreateCustomer,
   type CustomerDetails,
@@ -8,10 +9,11 @@ import {
   type UpdateCustomer,
   zCreateCustomer,
 } from '@rackplanner/schema';
-import { asc, count, desc, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, max, sql } from 'drizzle-orm';
 import { writeAudit } from './audit.ts';
 import type { Db } from './client.ts';
 import * as t from './schema.ts';
+import { readSettings } from './settings.ts';
 
 /** The current drawing, then the designs, then the archive. */
 const currentFirst = [
@@ -21,7 +23,7 @@ const currentFirst = [
   asc(sql`rowid`),
 ];
 
-export function listCustomers(db: Db): CustomerSummary[] {
+export function listCustomers(db: Db, now = new Date()): CustomerSummary[] {
   const drawings: Drawing[] = db
     .select()
     .from(t.drawings)
@@ -38,6 +40,13 @@ export function listCustomers(db: Db): CustomerSummary[] {
         .map((r) => [r.id, r.n]),
     );
   const [racks, devices] = [counts(t.racks), counts(t.devices)];
+  const { checkIntervalMonths } = readSettings(db);
+  const toCheck = new Map<string, number>();
+  const { drawingId, lastCheckedAt } = t.racks;
+  for (const rack of db.select({ drawingId, lastCheckedAt }).from(t.racks).all()) {
+    if (!checkIsDue(rack.lastCheckedAt, checkIntervalMonths, now)) continue;
+    toCheck.set(rack.drawingId, (toCheck.get(rack.drawingId) ?? 0) + 1);
+  }
   const changed = new Map(
     db
       .select({ id: t.drawings.customerId, at: max(t.drawings.changedAt) })
@@ -64,6 +73,7 @@ export function listCustomers(db: Db): CustomerSummary[] {
         drawings: own,
         racks: racks.get(current) ?? 0,
         devices: devices.get(current) ?? 0,
+        racksToCheck: toCheck.get(current) ?? 0,
         lastChangedAt: changed.get(c.id) ?? null,
       };
     });
@@ -79,7 +89,22 @@ export function findCustomer(db: Db, id: string): CustomerDetails | undefined {
     .where(eq(t.drawings.customerId, id))
     .orderBy(...currentFirst)
     .all();
-  return { ...details, drawings };
+  const current = drawings.find((d) => d.kind === 'existing' && !d.archivedAt);
+  const racks = db
+    .select({
+      id: t.racks.id,
+      name: t.racks.name,
+      room: t.rooms.name,
+      lastCheckedAt: t.racks.lastCheckedAt,
+      lastCheckedBy: t.racks.lastCheckedBy,
+    })
+    .from(t.racks)
+    .innerJoin(t.rackRows, eq(t.rackRows.id, t.racks.rowId))
+    .innerJoin(t.rooms, eq(t.rooms.id, t.rackRows.roomId))
+    .where(and(eq(t.racks.customerId, id), eq(t.racks.drawingId, current?.id ?? '')))
+    .orderBy(asc(sql`lower(${t.racks.name})`))
+    .all();
+  return { ...details, drawings, racks };
 }
 
 const codeTaken = (db: Db, shortCode: string, exceptId?: string) =>

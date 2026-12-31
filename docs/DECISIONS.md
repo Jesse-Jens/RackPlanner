@@ -168,3 +168,22 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **"View as customer" uses the same page and the same answers of the server** as the customer, and first waits until the last change was saved.
 - **Presenting works without a full screen too**, because browsers on an iPhone do not offer that. The top bar, elevation and filter go away and the text is larger.
 - **The development server for customers has its own port, 5174**, next to 5173 for staff.
+
+## 2026-12-31: part 10, exports, labels, photos and checks
+
+- **Files are made on the server from the saved drawing**, so a customer gets a PDF from the same selected fields as the view on the screen. The file for a customer is built from that view, not from the drawing.
+- **PDFKit makes the PDF files.** A browser on the server would make the container several times larger. IBM Plex Sans is put in the file from a package with ordinary TrueType files, because PDFKit cannot use the compressed web fonts for all characters.
+- **Elevations in the PDF come from the same drawing instructions as the ones on the screen** (`packages/core/src/elevation.ts`).
+- **A cell of a CSV file that could be a formula gets a `'` in front.** Besides `=`, `+`, `-` and `@` that also holds for a tab and a line break. Real numbers stay numbers. Dutch files have a semicolon and a decimal comma, English ones a comma and a point, which is what a spreadsheet in that language expects.
+- **A step of the patch instruction is the status of the cable.** Ticking it off sets "planned" to "connected", so there is no second list that can differ, undo works and colleagues see it. A ticked step stays in its place until the list is asked for again.
+- **A cable is listed once, at the panel or switch where somebody starts.** That is the patch panel, then the switch, from top to bottom.
+- **Labels follow the notation of TIA-606 but do not claim to comply with it.** The code is room, rack, position and port, such as `1A.AD02-40:02`. The room code is a new field; without it the label starts with the rack and the screen says so.
+- **The sizes of three common label sheets are included, and every size can be changed.** Avery publishes the size and number of labels, not the margins. Those were taken from comparable sheets or worked out by centring, so the screen advises to print a test sheet with outlines first.
+- **The QR code holds an address with only the first id of the rack** (`/r/…`). It still works after a design was carried out, contains no name and asks to sign in. One label is for staff or for the customer, because they have different addresses.
+- **Photos are decoded and encoded again as JPEG** at two sizes, at most 2,560 pixels. That removes EXIF, including the location, and anything hidden behind the image. The type comes from the contents, not from the name. Photos are files next to the database and are only served through a route that checks the customer.
+- **A photo is of the rack and not of a drawing**, so it stays after a design was carried out. A customer only sees photos that were released one by one, and only when photos are switched on for that customer. While the view is paused only photos from before the pause are visible.
+- **Whoever records a check is filled in by the server.** The date comes from the browser, like other changes. Removing and undoing gives back the check that was there.
+- **The number of months between checks is one setting for all customers**, 12 by default.
+- **A customer file is a ZIP with a version number**, JSON and photos. Accounts, the audit log and copies of drawings for the paused view are not in it. An import always makes a new customer with new ids; it never overwrites anything.
+- **An import is checked completely before anything is stored.** Only expected names are read and never used as a path, sizes are counted while unpacking, photos are encoded again and the drawings go through the same checks as a change. One import runs at a time.
+- **A hint under a field describes the field and is not part of its name**, so a screen reader does not read it as the name.

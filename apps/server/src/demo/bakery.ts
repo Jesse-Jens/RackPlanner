@@ -12,7 +12,7 @@ export function bakery(): Dossier {
   );
   const kit = new Kit(b);
   const site = b.site('Winkel', 'Voorbeeldplein 3, Voorbeeldstad');
-  const stock = b.room(site, 'Voorraadkast', 'Begane grond');
+  const stock = b.room(site, 'Voorraadkast', 'Begane grond', '0A');
   const shop = b.room(site, 'Winkelruimte', 'Begane grond');
   const back = b.room(site, 'Bakkerij', 'Begane grond');
   const rack = b.rack(b.row(stock, 'Wand'), {

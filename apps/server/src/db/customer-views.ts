@@ -7,12 +7,15 @@ import type { Events } from '../events.ts';
 import { writeAudit } from './audit.ts';
 import type { Db } from './client.ts';
 import { contents, current } from './designs.ts';
+import type { Photos } from './photos.ts';
 import * as t from './schema.ts';
 
 /** What a customer gets, ready to send. The version changes when, and only when, the contents do. */
 export interface ComposedView {
   version: string;
   json: string;
+  /** The photos in it. Only these files may be fetched. */
+  photoIds: ReadonlySet<string>;
 }
 
 type CustomerRow = typeof t.customers.$inferSelect;
@@ -92,10 +95,12 @@ function released(db: Db, customer: CustomerRow): Visible {
  */
 export class CustomerViews {
   readonly #db: Db;
+  readonly #photos: Photos;
   readonly #remembered = new Map<string, Map<string | null, ComposedView | null>>();
 
-  constructor(db: Db, events: Events) {
+  constructor(db: Db, events: Events, photos: Photos) {
     this.#db = db;
+    this.#photos = photos;
     events.on('changed', (customerId) => this.#remembered.delete(customerId));
   }
 
@@ -137,13 +142,20 @@ export class CustomerViews {
       const visible = (customer.viewPausedAt ? released : live)(this.#db, customer);
       const dossier = visible.open(designId);
       if (!dossier) return null;
-      const { id, name, shortCode } = customer;
+      const { id, name, shortCode, viewPausedAt } = customer;
+      // Photos show what is there now, so they belong with the current drawing. While the view is paused
+      // no new ones are added.
+      const photos = designId
+        ? []
+        : this.#photos.list(id).filter((p) => !viewPausedAt || (p.shownAt && p.shownAt <= viewPausedAt));
+      const view = customerView({ ...dossier, customer: { id, name, shortCode } }, customer, photos);
       const contents: Omit<ViewReply, 'version'> = {
-        ...customerView({ ...dossier, customer: { id, name, shortCode } }, customer),
+        ...view,
         designs: visible.designs.map((d) => ({ id: d.id, name: d.name })),
       };
       const version = createHash('sha256').update(JSON.stringify(contents)).digest('base64url').slice(0, 22);
-      return { version, json: JSON.stringify({ version, ...contents } satisfies ViewReply) };
+      const json = JSON.stringify({ version, ...contents } satisfies ViewReply);
+      return { version, json, photoIds: new Set(view.photos.map((p) => p.id)) };
     });
   }
 }

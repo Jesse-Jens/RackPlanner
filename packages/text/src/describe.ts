@@ -1,6 +1,7 @@
 import {
   type ChangeProblem,
   type ConnectionIssue,
+  type CustomerView,
   colorName,
   type Difference,
   displayU,
@@ -23,8 +24,7 @@ import {
   NAMES,
   nameOf,
   type Translate,
-} from './i18n.ts';
-import type { Shows } from './store.ts';
+} from './names.ts';
 
 /** Readable names for things in the network, shared by the 2D, 3D and table views. */
 
@@ -122,7 +122,7 @@ export function configText(
   portId: string,
   t: Translate,
   language: Language,
-  { showPortConfig }: Shows,
+  { showPortConfig }: Pick<CustomerView['shows'], 'showPortConfig'>,
 ) {
   const config = net.configs.get(portId);
   if (!config) return null;

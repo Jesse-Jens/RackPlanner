@@ -1,8 +1,7 @@
 import { isFiltering, type NetworkFilter, type NetworkIndex, NO_FILTER } from '@rackplanner/core';
 import type { CableKind, CableStatus, Dossier, TriState } from '@rackplanner/schema';
+import { causeName, NAMES, nameOf, optionsOf, vlanText } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { causeName, vlanText } from '../describe.ts';
-import { NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { useShows, useStore, useTranslate } from '../store.ts';
 import { Check, SelectField } from '../ui.tsx';
 import { DeviceSelect } from './DeviceSelect.tsx';

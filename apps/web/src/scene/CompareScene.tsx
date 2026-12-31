@@ -1,14 +1,12 @@
 import type { NetworkIndex, ObjectDifference } from '@rackplanner/core';
 import type { Face } from '@rackplanner/schema';
-import { Canvas } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { type Highlight, useTranslate } from '../store.ts';
 import { CameraRig } from './CameraRig.tsx';
 import { comparedLabels, comparedScene, DIFFERENCE_COLORS, litBy, spotOf } from './compare.ts';
 import type { Pick } from './picking.ts';
-import { CANVAS_OPTIONS, Floor, hasWebgl, Lighting, Pointer, Racks } from './RackView.tsx';
+import { Pointer, Racks, SceneBox } from './RackView.tsx';
 import { LabelLayer } from './SceneLabels.tsx';
-import { loadLabelFonts } from './text.ts';
 
 /**
  * The row of one rack in the new or in the old situation. What is the same in both is grey. Does not
@@ -26,14 +24,6 @@ export function CompareScene(props: {
 }) {
   const { net, rackId, differences, chosen, look, onPick } = props;
   const t = useTranslate();
-  const [supported] = useState(hasWebgl);
-  const [fontsReady, setFontsReady] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const layer = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    void loadLabelFonts().then(() => setFontsReady(true));
-  }, []);
-
   const rowId = net.racks.get(rackId)?.rowId;
   const data = useMemo(() => {
     const racks = [...net.racks.values()].filter((r) => r.rowId === rowId);
@@ -48,26 +38,23 @@ export function CompareScene(props: {
     [net, data, differences, chosen, look.side],
   );
 
-  if (!supported) return <p className="empty-state">{t('noWebgl')}</p>;
-  if (!data) return <p className="empty-state">{t('rackNotInVersion')}</p>;
   return (
-    <div className="scene" data-visible={visible}>
-      {fontsReady && (
-        <Canvas frameloop="demand" dpr={[1, 1.5]} {...CANVAS_OPTIONS}>
-          <Lighting />
-          <Floor data={data} />
-          <Racks
-            data={data}
-            onVisible={() => setVisible(true)}
-            highlight={lit}
-            mark={DIFFERENCE_COLORS[chosen?.status ?? 'changed']}
-          />
-          <CameraRig data={data} focus={look} />
-          <Pointer data={data} onPick={onPick} />
-          <LabelLayer labels={labels} layer={layer} />
-        </Canvas>
-      )}
-      <div className="scene-labels" ref={layer} aria-hidden="true" />
-    </div>
+    <SceneBox data={data} missing={t('rackNotInVersion')}>
+      {({ layer, onVisible }) =>
+        data && (
+          <>
+            <Racks
+              data={data}
+              onVisible={onVisible}
+              highlight={lit}
+              mark={DIFFERENCE_COLORS[chosen?.status ?? 'changed']}
+            />
+            <CameraRig data={data} focus={look} />
+            <Pointer data={data} onPick={onPick} />
+            <LabelLayer labels={labels} layer={layer} />
+          </>
+        )
+      }
+    </SceneBox>
   );
 }

@@ -1,9 +1,8 @@
 import type { DifferenceStatus, Vec3 } from '@rackplanner/core';
+import { placeOf, portLabel, translator, visibleEnds } from '@rackplanner/text';
 import { useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { placeOf, portLabel, visibleEnds } from '../describe.ts';
-import { translator } from '../i18n.ts';
 import { useStore } from '../store.ts';
 import { type Anchor, arrangeLabels, LABEL_HEIGHT, type Placement } from './arrange.ts';
 import type { SceneData } from './build.ts';

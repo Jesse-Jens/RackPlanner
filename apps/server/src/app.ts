@@ -8,6 +8,7 @@ import { localAuthRoutes } from './auth/local.ts';
 import type { Config } from './config.ts';
 import type { Db } from './db/client.ts';
 import { CustomerViews } from './db/customer-views.ts';
+import { Photos } from './db/photos.ts';
 import { readSettings } from './db/settings.ts';
 import { Events } from './events.ts';
 import { createServer } from './http.ts';
@@ -15,7 +16,9 @@ import { accountRoutes } from './routes/accounts.ts';
 import { customerRoutes } from './routes/customers.ts';
 import { developmentRoutes } from './routes/development.ts';
 import { drawingRoutes } from './routes/drawings.ts';
+import { exportRoutes } from './routes/exports.ts';
 import { libraryRoutes } from './routes/library.ts';
+import { photoRoutes } from './routes/photos.ts';
 import { settingsRoutes } from './routes/settings.ts';
 import { viewRoutes } from './routes/view.ts';
 
@@ -26,6 +29,7 @@ export interface Services {
   accounts: Accounts;
   events: Events;
   views: CustomerViews;
+  photos: Photos;
 }
 
 export interface AppOptions {
@@ -50,8 +54,9 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const { config, db, logger = false } = options;
   const events = new Events();
   const accounts = new Accounts(db, events);
-  const views = new CustomerViews(db, events);
-  const services: Services = { config, db, accounts, events, views };
+  const photos = new Photos(db, config.dataDir);
+  const views = new CustomerViews(db, events, photos);
+  const services: Services = { config, db, accounts, events, views, photos };
   const access = config.access && new AccessVerifier(config.access, options.accessKeys);
   const healthy = () => {
     try {
@@ -91,6 +96,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
       accountRoutes(api, services);
       customerRoutes(api, services);
       drawingRoutes(api, services);
+      exportRoutes(api, services);
+      photoRoutes(api, services);
       libraryRoutes(api, services);
       settingsRoutes(api, services);
     }),

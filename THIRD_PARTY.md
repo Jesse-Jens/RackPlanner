@@ -18,9 +18,14 @@ application and keep their own licence.
 | otplib                                        | MIT        | 6-digit codes          |
 | @node-rs/argon2                               | MIT        | Password hashing       |
 | uqr                                           | MIT        | QR codes               |
+| PDFKit                                        | MIT        | PDF files              |
+| yazl, yauzl                                   | MIT        | ZIP files              |
+| sharp                                         | Apache-2.0 | Photos                 |
+| libvips (binary that comes with sharp)        | LGPL-3.0   | Photos                 |
 | Drizzle ORM                                   | Apache-2.0 | Database access        |
 | better-sqlite3 (with SQLite, public domain)   | MIT        | Database               |
 | IBM Plex Sans, IBM Plex Mono (via Fontsource) | OFL-1.1    | Fonts                  |
+| IBM Plex Sans (via Expo Google Fonts)         | OFL-1.1    | Fonts in PDF files     |
 
 The port parts and device templates in `packages/library` were made for this project. No drawings, photos
 or logos of manufacturers were used.

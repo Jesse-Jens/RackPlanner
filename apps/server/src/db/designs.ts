@@ -39,6 +39,22 @@ export function current(db: Db, customerId: string): Drawing | undefined {
     .get();
 }
 
+/** Where the rack is now that a QR code was made for, by the id of its first record. */
+export function findRack(
+  db: Db,
+  firstId: string,
+): { customerId: string; drawingId: string; rackId: string } | null {
+  const { racks, drawings } = t;
+  const isCurrent = and(eq(drawings.kind, 'existing'), isNull(drawings.archivedAt));
+  const found = db
+    .select({ customerId: racks.customerId, drawingId: racks.drawingId, rackId: racks.id })
+    .from(racks)
+    .innerJoin(drawings, eq(drawings.id, racks.drawingId))
+    .where(and(isCurrent, sql`coalesce(${racks.originId}, ${racks.id}) = ${firstId}`))
+    .get();
+  return found ?? null;
+}
+
 export function contents(db: Db, { customerId, id }: Drawing): Dossier {
   const dossier = DrawingStore.open(db, customerId, id)?.dossier();
   if (!dossier) throw new Error(`Drawing ${id} disappeared`);
@@ -56,7 +72,7 @@ export function insertDesign(db: Db, design: Dossier, base: Dossier): void {
   });
 }
 
-function baseOf(db: Db, { customerId, id }: Drawing): Dossier | null {
+export function baseOf(db: Db, { customerId, id }: Drawing): Dossier | null {
   const mine = and(eq(t.designBases.customerId, customerId), eq(t.designBases.drawingId, id));
   const packed = db.select().from(t.designBases).where(mine).get()?.dossier;
   return packed ? (JSON.parse(gunzipSync(packed).toString()) as Dossier) : null;

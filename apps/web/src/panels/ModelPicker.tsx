@@ -9,9 +9,8 @@ import {
   suggestName,
 } from '@rackplanner/core';
 import type { DeviceModelDefinition, LibraryModel, ModelSummary, Rack } from '@rackplanner/schema';
+import { depthText, heightText, type MessageKey, NAMES, nameOf, portCounts } from '@rackplanner/text';
 import { type PointerEvent, useMemo, useState } from 'react';
-import { depthText, heightText, portCounts } from '../describe.ts';
-import { type MessageKey, NAMES, nameOf } from '../i18n.ts';
 import { checkSummary, useModel, useModels } from '../library.ts';
 import { useLibraryPrefs } from '../library-prefs.ts';
 import { useRole } from '../session.ts';

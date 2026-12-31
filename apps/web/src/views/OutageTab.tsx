@@ -10,9 +10,8 @@ import {
   weakPoints,
 } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import { cableText, causeKind, causeName, collator, countList } from '@rackplanner/text';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cableText, causeKind, causeName, collator } from '../describe.ts';
-import { countList } from '../i18n.ts';
 import { navigate, useQuery } from '../router.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Field, SelectField } from '../ui.tsx';
@@ -115,22 +114,24 @@ function CableChoice(props: {
   const t = useTranslate();
   const [text, setText] = useState(cables.find(([one]) => one === id)?.[1] ?? '');
   return (
-    <Field label={t('cable')} hint={t('cableChoiceHint')}>
-      <input
-        list="outage-cables"
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          const found = cables.find(([, name]) => name === event.target.value);
-          if (found) choose({ kind: 'cable', id: found[0] });
-        }}
-      />
+    <>
+      <Field label={t('cable')} hint={t('cableChoiceHint')}>
+        <input
+          list="outage-cables"
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            const found = cables.find(([, name]) => name === event.target.value);
+            if (found) choose({ kind: 'cable', id: found[0] });
+          }}
+        />
+      </Field>
       <datalist id="outage-cables">
         {cables.map(([one, name]) => (
           <option key={one} value={name} />
         ))}
       </datalist>
-    </Field>
+    </>
   );
 }
 

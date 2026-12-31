@@ -1,9 +1,8 @@
-import { dataPorts, hasSettings, type NetworkIndex, settingsOf, type Wire, wiresOf } from '@rackplanner/core';
+import { dataPorts, hasSettings, type NetworkIndex, settingsOf, wiresOf } from '@rackplanner/core';
 import type { Device, Dossier } from '@rackplanner/schema';
+import { farText, NAMES, nameOf, speedText, vlansText, vlanText } from '@rackplanner/text';
 import { useMemo, useRef, useState } from 'react';
-import { ownerName, portLabel, speedText, vlanText } from '../describe.ts';
-import { NAMES, nameOf } from '../i18n.ts';
-import { PortSettingsDialog, usePasteSettings, vlansText } from '../panels/PortSettingsForm.tsx';
+import { PortSettingsDialog, usePasteSettings } from '../panels/PortSettingsForm.tsx';
 import { AddVlanDialog, vlanPorts } from '../panels/VlanPanel.tsx';
 import { useQuery } from '../router.ts';
 import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
@@ -94,20 +93,6 @@ function VlanTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
       {adding && <AddVlanDialog dossier={dossier} onClose={() => setAdding(false)} />}
     </>
   );
-}
-
-/** What is at the other side of a port, without the panels in between. */
-function farText(net: NetworkIndex, wire: Wire | undefined): string {
-  if (!wire || wire.idle) return '';
-  if (wire.endpoints.length > 0) return wire.endpoints.map((e) => e.name).join(', ');
-  return wire.far
-    .flatMap((end) => {
-      const port = net.ports.get(end.portId ?? '');
-      return port && port.id !== wire.port.id
-        ? [port.deviceId ? portLabel(net, port.id) : ownerName(net, port)]
-        : [];
-    })
-    .join(', ');
 }
 
 function PortTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {

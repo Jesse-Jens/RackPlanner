@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DossierBuilder, Edit, indexNetwork, revisionsFor, sequentialIds } from '@rackplanner/core';
 import { LIBRARY, MODULE_LIBRARY, templateById } from '@rackplanner/library';
 import type { Command, Dossier, SessionUser } from '@rackplanner/schema';
@@ -51,6 +53,7 @@ export function asPage(app: FastifyInstance) {
 export const testConfig = (env: Record<string, string> = { NODE_ENV: 'development' }): Config => ({
   ...loadConfig({ APP_NAME: 'Test', ...env }),
   webDir: '/nonexistent',
+  dataDir: join(tmpdir(), 'rackplanner-test', randomUUID()),
 });
 
 export async function testApp(
@@ -75,7 +78,7 @@ export async function testApp(
     ...(heartbeatMs && { heartbeatMs }),
   });
   const base = (c: typeof one) => `/api/customers/${c.dossier.customer.id}/drawings/${c.dossier.drawing.id}`;
-  return { app: asPage(apps.staff), customerApp: asPage(apps.customer), apps, db, one, two, base };
+  return { app: asPage(apps.staff), customerApp: asPage(apps.customer), apps, config, db, one, two, base };
 }
 
 /** Every route of an app as "GET /api/customers", from its own route table. */

@@ -1,34 +1,9 @@
-import { colorName, listMaterials, MATERIAL_GROUPS, type Material } from '@rackplanner/core';
+import { listMaterials, MATERIAL_GROUPS } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import { collator, materialText, NAMES, nameOf } from '@rackplanner/text';
 import { useMemo, useState } from 'react';
-import { collator, speedText } from '../describe.ts';
-import { formatLength, type Language, NAMES, nameOf, type Translate } from '../i18n.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Check } from '../ui.tsx';
-
-function materialText(m: Material, t: Translate, language: Language): string {
-  switch (m.group) {
-    case 'racks':
-      return `${m.heightU}U, ${m.widthMm} × ${m.outerDepthMm} mm`;
-    case 'transceivers':
-      return [
-        nameOf(NAMES.transceiver, m.kind, language),
-        m.connector.toUpperCase(),
-        m.speedMbps && speedText(m.speedMbps),
-      ]
-        .filter(Boolean)
-        .join(', ');
-    case 'cables':
-    case 'fixed':
-      return [
-        nameOf(NAMES.cableKind, m.kind, language),
-        m.lengthMm === null ? t('lengthUnknown') : formatLength(m.lengthMm, language),
-        colorName(m.color, language),
-      ].join(', ');
-    default:
-      return `${m.vendor} ${m.model}`.trim();
-  }
-}
 
 /** Everything the drawing is built with; for a design also what is new and what is left over. */
 export function Materials({ dossier, current }: { dossier: Dossier; current: Dossier | null }) {

@@ -8,9 +8,9 @@ import {
   suggestName,
 } from '@rackplanner/core';
 import type { DeviceModelDefinition, Face } from '@rackplanner/schema';
+import { translator } from '@rackplanner/text';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { create } from 'zustand';
-import { translator } from '../i18n.ts';
 import { useLibrary } from '../library.ts';
 import { useLibraryPrefs } from '../library-prefs.ts';
 import { useStore } from '../store.ts';

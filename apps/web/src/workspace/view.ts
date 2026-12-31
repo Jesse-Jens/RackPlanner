@@ -3,7 +3,17 @@ import { navigate, useQuery } from '../router.ts';
 import { type CameraRequest, useStore } from '../store.ts';
 
 /** The part of the workspace that is open lives in the address, so it can be shared and "back" works. */
-export const VIEWS = ['map', 'rack', 'cables', 'endpoints', 'vlans', 'checks', 'entry', 'design'] as const;
+export const VIEWS = [
+  'map',
+  'rack',
+  'cables',
+  'endpoints',
+  'vlans',
+  'checks',
+  'entry',
+  'design',
+  'export',
+] as const;
 export type View = (typeof VIEWS)[number];
 
 export function useView(): View {
@@ -34,6 +44,10 @@ export const checksUrl = (tab: (typeof CHECK_TABS)[number], rackId?: string) =>
 /** Address of the designs of the open drawing, or of what this design changes. */
 export const DESIGN_TABS = ['changes', 'materials'] as const;
 export const designUrl = (tab: (typeof DESIGN_TABS)[number]) => `${viewUrl('design')}&tab=${tab}`;
+
+/** Address of the patch instruction, the files or the labels. */
+export const EXPORT_TABS = ['patch', 'files', 'labels'] as const;
+export const exportUrl = (tab: (typeof EXPORT_TABS)[number]) => `${viewUrl('export')}&tab=${tab}`;
 
 /** Address of the outage analysis, with what fails already chosen. */
 export const outageUrl = (cause: OutageCause | null) =>

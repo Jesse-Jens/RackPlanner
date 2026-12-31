@@ -1,6 +1,6 @@
 import { checkRack, devicePose, U_MM } from '@rackplanner/core';
 import type { Device, Rack } from '@rackplanner/schema';
-import { issueText } from '../describe.ts';
+import { issueText } from '@rackplanner/text';
 import { useStore, useTranslate } from '../store.ts';
 
 /** Depth of every device, seen from the right-hand side: front of the rack on the left. */

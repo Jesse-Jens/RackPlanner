@@ -7,6 +7,7 @@ import { Customers } from './pages/Customers.tsx';
 import { Library } from './pages/Library.tsx';
 import { ModelPage } from './pages/ModelBuilder.tsx';
 import { Preview, PreviewLink } from './pages/Preview.tsx';
+import { RackLink } from './pages/RackLink.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { SetUp, SignIn } from './pages/SignIn.tsx';
 import { Users } from './pages/Users.tsx';
@@ -99,6 +100,8 @@ function CurrentPage() {
   if (drawing) return <DrawingPage {...drawing} />;
   const customer = matchPath<'id'>('/c/:id', path);
   if (customer) return <CustomerFile key={customer.id} id={customer.id} />;
+  const rack = matchPath<'id'>('/r/:id', path);
+  if (rack) return <RackLink rackId={rack.id} />;
   if (is('/')) return <Customers />;
   if (is('/library')) return <Library />;
   if (is('/library/new')) return <ModelPage id={null} />;

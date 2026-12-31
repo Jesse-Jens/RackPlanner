@@ -1,7 +1,7 @@
 import { type Customer, ROLES, type Role, type UserAccount } from '@rackplanner/schema';
+import { type MessageKey, NAMES, nameOf } from '@rackplanner/text';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { type ApiFailure, api, request } from '../api.ts';
-import { type MessageKey, NAMES, nameOf } from '../i18n.ts';
 import { useSession } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, Field, Page, Problem } from '../ui.tsx';

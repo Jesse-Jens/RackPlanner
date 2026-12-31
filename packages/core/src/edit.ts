@@ -206,8 +206,11 @@ export class Edit {
     return this.insert('sites', { ...this.#base(), name, address });
   }
 
-  addRoom(siteId: string, input: Pick<Room, 'name'> & Partial<Pick<Room, 'floor' | 'note'>>): Room {
-    return this.insert('rooms', { floor: '', note: '', ...input, ...this.#base(), siteId });
+  addRoom(
+    siteId: string,
+    input: Pick<Room, 'name'> & Partial<Pick<Room, 'floor' | 'labelCode' | 'note'>>,
+  ): Room {
+    return this.insert('rooms', { floor: '', labelCode: '', note: '', ...input, ...this.#base(), siteId });
   }
 
   addRow(roomId: string, name: string): RackRow {

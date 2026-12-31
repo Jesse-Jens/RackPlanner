@@ -2,12 +2,10 @@ import {
   type DevicePose,
   devicePose,
   displayU,
+  elevationOf,
   HALF_FRONT_MM,
   isPlaceable,
-  type PlacedItem,
-  sideOf,
   U_MM,
-  uRange,
 } from '@rackplanner/core';
 import type { Device, Face, Rack } from '@rackplanner/schema';
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react';
@@ -17,7 +15,6 @@ import { DeviceFace } from './DeviceFace.tsx';
 
 const NUMBERS_MM = 34;
 const NAMES_MM = 96;
-const FRAME_MM = HALF_FRONT_MM + 8;
 const ZOOMS = [0.7, 1, 1.4, 2, 2.8];
 
 const Slots = memo(function Slots(props: {
@@ -74,40 +71,7 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
   const [zoom, setZoom] = useState(1);
 
   const height = rack.heightU * U_MM;
-  const items: readonly PlacedItem[] = devices;
-  const topOf = (pose: DevicePose) => height - pose.bottomY - pose.heightMm;
-
-  // Devices on the opposite rails are drawn first; whatever hangs on this side covers them.
-  const mounted = devices
-    .map((device) => {
-      const pose = devicePose(rack, device, items);
-      const own = sideOf(device, items);
-      const here = pose.upright ? side === 'rear' : own === side || own === 'both';
-      const face = (pose.facing === 1 ? 'front' : 'rear') === side ? ('front' as const) : ('rear' as const);
-      return { device, pose, here, face };
-    })
-    // The sides of the cabinet hide an upright power strip from the front.
-    .filter(({ pose, here, device }) => (pose.upright ? here : device.positionU !== null))
-    .toSorted(
-      (a, b) =>
-        Number(a.here) - Number(b.here) ||
-        Number(a.device.mount === 'shelf') - Number(b.device.mount === 'shelf'),
-    );
-  const covered = new Set(
-    mounted
-      .filter((m) => m.here)
-      .flatMap(({ device }) => {
-        const range = uRange(device);
-        return range ? Array.from({ length: range.high - range.low + 1 }, (_, i) => range.low + i) : [];
-      }),
-  );
-  const nameOnSide = (m: (typeof mounted)[number]) =>
-    !m.pose.upright && m.device.mount !== 'shelf' && (m.here || !covered.has(m.device.positionU ?? 0));
-
-  const mirror = side === 'front' ? 1 : -1;
-  const leftOf = (pose: DevicePose) => mirror * pose.centerX - pose.widthMm / 2;
-  const uprights = mounted.filter((m) => m.pose.upright).map((m) => m.pose);
-  const frame = Math.max(FRAME_MM, ...uprights.map((p) => Math.abs(p.centerX) + p.widthMm / 2 + 6));
+  const { devices: mounted, halfFrameMm: frame } = elevationOf(rack, devices, side);
 
   const selectedPort = selection?.kind === 'port' ? selection.id : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the side decides which ports are in the drawing
@@ -124,11 +88,14 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
   const drop =
     item && target
       ? {
-          pose: devicePose(rack, { id: item.id, model: item.model, ...target.spot }, items),
+          pose: devicePose(rack, { id: item.id, model: item.model, ...target.spot }, devices),
           fits: isPlaceable(target.issues),
         }
       : null;
 
+  const mirror = side === 'front' ? 1 : -1;
+  const leftOf = (pose: DevicePose) => mirror * pose.centerX - pose.widthMm / 2;
+  const topOf = (pose: DevicePose) => height - pose.bottomY - pose.heightMm;
   const width = NUMBERS_MM + 2 * frame + NAMES_MM;
   return (
     <div className="elevation">
@@ -168,7 +135,7 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
             frame={frame}
             chosenU={selection?.kind === 'slot' && selection.side === side ? selection.u : null}
           />
-          {mounted.map(({ device, pose, here, face }) => {
+          {mounted.map(({ device, here, face, leftMm, topMm }) => {
             const active = selection?.kind === 'device' && selection.id === device.id;
             return (
               <g
@@ -176,7 +143,7 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
                 role="button"
                 tabIndex={0}
                 aria-label={device.name}
-                transform={`translate(${leftOf(pose)} ${topOf(pose)})`}
+                transform={`translate(${leftMm} ${topMm})`}
                 className={`device ${here ? '' : 'device--behind'} ${active ? 'device--selected' : ''} ${item?.id === device.id ? 'device--dragged' : ''}`}
                 data-device={device.id}
                 onClick={() => select({ kind: 'device', id: device.id })}
@@ -207,16 +174,18 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
               </text>
             </g>
           )}
-          {mounted.filter(nameOnSide).map((m) => (
-            <text
-              key={m.device.id}
-              x={frame + 9}
-              y={topOf(m.pose) + m.pose.heightMm / 2}
-              className={`device-name ${m.here ? '' : 'device-name--behind'}`}
-            >
-              {m.device.name}
-            </text>
-          ))}
+          {mounted
+            .filter((m) => m.named)
+            .map((m) => (
+              <text
+                key={m.device.id}
+                x={frame + 9}
+                y={m.topMm + m.pose.heightMm / 2}
+                className={`device-name ${m.here ? '' : 'device-name--behind'}`}
+              >
+                {m.device.name}
+              </text>
+            ))}
         </svg>
       </div>
     </div>
