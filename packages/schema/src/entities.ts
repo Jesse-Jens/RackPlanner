@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as e from './enums.ts';
-import { zDeviceModelDefinition } from './model.ts';
+import { zDeviceModelDefinition, zDeviceModelFields, zModuleDefinition } from './model.ts';
 
 export const zId = z.string().min(1).max(64);
 const name = z.string().trim().min(1).max(120);
@@ -74,6 +74,10 @@ export const zDevice = z.object({
   /** Lowest occupied U counted from the bottom, whatever numbering the rack displays. */
   positionU: z.number().int().min(1).max(52).nullable(),
   shelfDeviceId: zId.nullable(),
+  /**
+   * On a shelf: distance to its left end. For a vertical power strip only the sign counts: negative is
+   * the left-hand side of the rack, seen from the front.
+   */
   xMm: z.number().nullable(),
   mac,
   serial: z.string().max(120).nullable(),
@@ -88,7 +92,7 @@ export const zPort = z.object({
   /** Exactly one of deviceId and endpointId is set. */
   deviceId: zId.nullable(),
   endpointId: zId.nullable(),
-  modelKey: z.string().min(1).max(80),
+  modelKey: z.string().min(1).max(120),
   name: z.string().min(1).max(80),
   portType: z.enum(e.PORT_TYPES),
   function: z.enum(e.PORT_FUNCTIONS),
@@ -186,11 +190,52 @@ export const zDossier = z.object({
   vlans: z.array(zVlan),
 });
 
+/** What a list of models needs. The definition itself is fetched when it is used. */
+export const zModelSummary = z.object({
+  id: zId,
+  origin: z.enum(e.MODEL_ORIGINS),
+  version: z.number().int().min(1),
+  /** A built-in model that was corrected here; a new version of the application leaves it alone. */
+  modified: z.boolean(),
+  ...zDeviceModelFields.pick({
+    vendor: true,
+    model: true,
+    partNumber: true,
+    category: true,
+    uHeight: true,
+    heightMm: true,
+    widthMm: true,
+    depthMm: true,
+    depthSource: true,
+    backClearanceMm: true,
+    ears: true,
+    layoutStatus: true,
+  }).shape,
+  /** Parts overlap or stick out, so it cannot be placed yet. */
+  draft: z.boolean(),
+  /** Number of ports per type, without the rear of panels and without power. */
+  ports: z.partialRecord(z.enum(e.PORT_TYPES), z.number().int()),
+  bays: z.number().int(),
+});
+
 export const zLibraryModel = z.object({
   id: zId,
-  isTemplate: z.boolean(),
+  origin: z.enum(e.MODEL_ORIGINS),
   version: z.number().int().min(1),
+  modified: z.boolean(),
+  /** Where the sizes and the layout come from, for example the address of a datasheet. */
+  source: z.string().max(500),
   definition: zDeviceModelDefinition,
+});
+
+/** What a user can store: a new model, or a change to the version they were looking at. */
+export const zModelInput = zLibraryModel.pick({ source: true, definition: true });
+export const zModelChange = zModelInput.extend({ version: z.number().int().min(1) });
+
+export const zLibraryModule = z.object({
+  id: zId,
+  origin: z.enum(e.MODEL_ORIGINS),
+  definition: zModuleDefinition,
 });
 
 export type Customer = z.infer<typeof zCustomer>;
@@ -209,3 +254,7 @@ export type Endpoint = z.infer<typeof zEndpoint>;
 export type Vlan = z.infer<typeof zVlan>;
 export type Dossier = z.infer<typeof zDossier>;
 export type LibraryModel = z.infer<typeof zLibraryModel>;
+export type ModelSummary = z.infer<typeof zModelSummary>;
+export type ModelInput = z.infer<typeof zModelInput>;
+export type ModelChange = z.infer<typeof zModelChange>;
+export type LibraryModule = z.infer<typeof zLibraryModule>;

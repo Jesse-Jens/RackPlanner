@@ -67,8 +67,8 @@ function rj45(shell: string): Part {
   ];
 }
 
-const cage = (w: number): Part => [
-  ...socket(w, 8.8, 0.7, 1.2, SHELL, true),
+const cage = (w: number, h = 8.8): Part => [
+  ...socket(w, h, 0.7, 1.2, SHELL, true),
   box([w * 0.62, 0.5, 0.3], [0, 1.9, 0.3], '#3a3f46', { metal: true }),
 ];
 
@@ -112,8 +112,12 @@ export const PORT_PARTS: Record<PortType, Part> = {
   sfp: cage(13.8),
   'sfp+': cage(13.8),
   sfp28: cage(13.8),
+  sfp56: cage(13.8),
   'qsfp+': cage(18.6),
   qsfp28: cage(18.6),
+  qsfp56: cage(18.6),
+  'qsfp-dd': cage(18.6),
+  osfp: cage(23, 13.4),
   'lc-duplex': [box([12.8, 9.4, 1.5], [0, 0, 0.75], '#2f8f9d'), ...fiberHole(-3.1), ...fiberHole(3.1)],
   sc: [
     box([9.2, 9.6, 1.5], [0, 0, 0.75], '#2d62a8'),
@@ -147,7 +151,62 @@ export const PORT_PARTS: Record<PortType, Part> = {
     box([4, 3, 1], [0, 16, 2.5], '#c4c8ce', { metal: true }),
     box([4, 3, 1], [0, -16, 2.5], '#c4c8ce', { metal: true }),
   ],
+  dc: [
+    box([12, 12, 1.2], [0, 0, 0.6], BLACK),
+    cyl([9, 9, 0.6], [0, 0, 1.4], '#3a3f46', { sides: 20 }),
+    cyl([6, 6, 0.2], [0, 0, 1.8], HOLE, { sides: 18 }),
+    cyl([2, 2, 0.6], [0, 0, 2], '#c4c8ce', { metal: true, sides: 10 }),
+  ],
+  'power-other': [
+    ...socket(30, 24, 2.2, 1.8, BLACK),
+    cyl([4, 4, 0.8], [-7, -2.5, 0.7], '#c4c8ce', { metal: true, sides: 12 }),
+    cyl([4, 4, 0.8], [7, -2.5, 0.7], '#c4c8ce', { metal: true, sides: 12 }),
+    cyl([4, 4, 0.8], [0, 5, 0.7], '#c4c8ce', { metal: true, sides: 12 }),
+  ],
+  other: [...socket(13, 12, 1, 1.2, SHELL, true), box([7, 1.2, 0.4], [0, 0, 0.4], '#5b626b')],
 };
+
+/** Plate of a keystone jack in a panel opening; the socket itself is the ordinary RJ45 part. */
+export const KEYSTONE_PART: Part = [
+  box([17.4, 3, 1.1], [0, 8.6, 0.55], '#30353c'),
+  box([17.4, 3, 1.1], [0, -8.6, 0.55], '#30353c'),
+  box([2, 14.2, 1.1], [-7.7, 0, 0.55], '#30353c'),
+  box([2, 14.2, 1.1], [7.7, 0, 0.55], '#30353c'),
+  // The latch that holds the jack.
+  box([8, 1.4, 1.8], [0, 8.6, 0.9], '#4a5058'),
+];
+
+/** What holds a device to the rails: seen from the front, and from behind the rail. */
+export const HARDWARE_PARTS = {
+  screw: [
+    cyl([12, 12, 0.8], [0, 0, 0.4], '#15181c', { sides: 16 }),
+    cyl([7.4, 8.4, 2.4], [0, 0, 2], '#aeb4bc', { metal: true, sides: 14 }),
+    box([4.4, 1, 0.2], [0, 0, 3.25], '#23272d', { flat: true }),
+    box([1, 4.4, 0.2], [0, 0, 3.25], '#23272d', { flat: true }),
+  ],
+  cageNut: [
+    box([8.2, 8.2, 5.4], [0, 0, 2.7], '#b4bac2', { metal: true }),
+    box([12.4, 6.4, 0.8], [0, 0, 0.6], '#c9cfd6', { metal: true }),
+    box([0.8, 6.4, 6], [-6, 0, 3], '#c9cfd6', { metal: true }),
+    box([0.8, 6.4, 6], [6, 0, 3], '#c9cfd6', { metal: true }),
+    cyl([5.4, 5.4, 0.4], [0, 0, 5.5], HOLE, { sides: 14 }),
+  ],
+} satisfies Record<string, Part>;
+
+/** Cover of an empty module bay, or the front of the module that is in it. */
+export function bayPart(filled: boolean, w: number, h: number): Part {
+  const [face, rim] = filled ? ['#a9afb7', '#6d747d'] : ['#4a5058', '#3a3f46'];
+  const knob = Math.min(5, h / 4);
+  return [
+    box([w, h, 0.5], [0, 0, 0.25], rim),
+    box([w - 1.6, h - 1.6, 0.6], [0, 0, 0.4], face, { metal: true }),
+    ...(filled
+      ? []
+      : ([-1, 1] as const).map((side) =>
+          cyl([knob, knob, 1.6], [side * (w / 2 - knob), 0, 1], '#8d949d', { metal: true, sides: 14 }),
+        )),
+  ];
+}
 
 /** One flat box per port, for racks that are far away. */
 export function farPart(portType: PortType, wMm: number, hMm: number): Part {
@@ -156,7 +215,7 @@ export function farPart(portType: PortType, wMm: number, hMm: number): Part {
 }
 
 export type PlugType =
-  'rj45' | 'lc-duplex' | 'sc' | 'st' | 'dac' | 'punch' | 'c13' | 'c14' | 'schuko' | 'usb';
+  'rj45' | 'lc-duplex' | 'sc' | 'st' | 'dac' | 'punch' | 'c13' | 'c14' | 'schuko' | 'usb' | 'dc';
 
 const boot = (y: number, z: number, d1: number, d2: number, len: number): Primitive =>
   cyl([d2, d1, len], [0, y, z + len / 2], '#ffffff', { tint: 1, sides: 10 });
@@ -195,6 +254,7 @@ export const PLUG_PARTS: Record<PlugType, Part> = {
     cyl([35, 36, 14], [0, 0, 9], BLACK, { sides: 24 }),
     cyl([8, 15, 18], [0, 0, 25], BLACK, { sides: 12 }),
   ],
+  dc: [cyl([9, 9, 14], [0, 0, 7], BLACK, { sides: 14 }), cyl([4, 8, 12], [0, 0, 20], BLACK, { sides: 12 })],
   usb: [
     box([12, 4.6, 10], [0, 0, 5], SHELL, { metal: true }),
     box([14, 7, 14], [0, 0, 16], BLACK),
@@ -207,7 +267,8 @@ export function plugFor(kind: CableKind, portType: PortType): PlugType {
   if (portType === 'idc') return 'punch';
   if (portType === 'schuko') return 'schuko';
   if (portType === 'c13' || portType === 'c19') return 'c14';
-  if (portType === 'c14' || portType === 'c20') return 'c13';
+  if (portType === 'c14' || portType === 'c20' || portType === 'power-other') return 'c13';
+  if (portType === 'dc') return 'dc';
   if (kind === 'dac' || kind === 'dac-breakout') return 'dac';
   if (portType === 'sc' || portType === 'st') return portType;
   if (kind.startsWith('fiber-')) return 'lc-duplex';

@@ -23,4 +23,17 @@ application and keep their own licence.
 | IBM Plex Sans, IBM Plex Mono (via Fontsource) | OFL-1.1    | Fonts                  |
 
 The port parts and device templates in `packages/library` were made for this project. No drawings, photos
-or logos of manufacturers were used. No data from NetBox is included yet; it will be listed here when it is.
+or logos of manufacturers were used.
+
+## Device data from NetBox
+
+`packages/library/data` was made from the
+[NetBox device type library](https://github.com/netbox-community/devicetype-library), which is in the public
+domain (CC0-1.0). The commit that was used and the selected vendors are in `tools/netbox/config.json`;
+`pnpm run netbox` makes the files again. The photos in the `elevation-images` folder of that project are
+not used, because the rights to them are uncertain.
+
+The data has no port positions. Those come from the converter in `tools/netbox` and are an approximation. A
+few layouts and sizes were corrected with public information of the manufacturer; each has its source in
+`tools/netbox/src/known.ts`. Names of vendors and products belong to their owners and are only used to say
+which device is meant.

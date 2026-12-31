@@ -12,7 +12,7 @@ CameraControls.install({ THREE });
 const SIDE_ANGLE = 0.34;
 const TILT = 0.07;
 
-interface Bounds {
+export interface Bounds {
   min: Vec3;
   max: Vec3;
 }
@@ -32,8 +32,8 @@ function highlightBounds(data: SceneData, highlight: Highlight | null): Bounds |
 /** One rack of the row, or the whole row when it is not in this scene. */
 function rackBounds(data: SceneData, rackId: string | null): Bounds {
   const { min, max } = data.bounds;
-  const scene = data.racks.find((r) => r.rack.id === rackId);
-  if (!scene) return data.bounds;
+  const scene = data.racks.find((r) => r.rack?.id === rackId);
+  if (!scene?.rack) return data.bounds;
   const half = scene.rack.widthMm / 2;
   return {
     min: { ...min, x: scene.x - half },
@@ -71,7 +71,7 @@ export function CameraRig({ data }: { data: SceneData }) {
   }, [camera, element, invalidate]);
 
   // Another row of racks: start with all of it in view.
-  const row = data.racks.map((r) => r.rack.id).join();
+  const row = data.racks.map((r) => r.rack?.id).join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: only for another row, not for every change in it
   useEffect(() => {
     if (!controls.current) return;
@@ -122,9 +122,9 @@ export function CameraRig({ data }: { data: SceneData }) {
   return null;
 }
 
-const angleFor = (side: 'front' | 'rear') => (side === 'front' ? -SIDE_ANGLE : Math.PI - SIDE_ANGLE);
+export const angleFor = (side: 'front' | 'rear') => (side === 'front' ? -SIDE_ANGLE : Math.PI - SIDE_ANGLE);
 
-function look(
+export function look(
   controls: CameraControls,
   camera: THREE.PerspectiveCamera,
   { min, max }: Bounds,

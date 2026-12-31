@@ -14,6 +14,8 @@ data.
 - Front and rear of a rack in 3D and 2D, and a side view with depths
 - Click a port, cable or endpoint to see the whole path, up to the gateway
 - See what fits in a position, including devices on the opposite rails; place, move and remove devices
+- A library with templates and about 2,900 models converted from NetBox, a model builder with a live 3D
+  preview, and modules in slots, such as the uplinks of a Cisco C9300
 - Connect cables between ports, also in another rack; the app only offers cables that fit
 - Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
@@ -23,6 +25,8 @@ data.
 ![Path from an endpoint to the gateway](docs/images/trace.png)
 
 ![Map of the demo customer with three racks](docs/images/map.png)
+
+![Model builder](docs/images/builder.png)
 
 ## Start
 
@@ -48,6 +52,19 @@ Open <http://127.0.0.1:5173>. The demo data is made up and is created the first 
 Open <http://127.0.0.1:5173/dev/benchmark> while `pnpm dev` is running. It draws three full 49U racks with
 120 devices and 1,500 cables and compares the result with the targets. This only says something on a
 computer with a graphics card.
+
+## Device library
+
+NetBox knows which ports a device has, but not where they are, and it has no depth in millimetres. Converted
+models therefore say "approximate layout". Open a model in the library to correct it, state the source and
+mark it as verified; a new version of the application does not overwrite corrected models. Devices that are
+already in a rack keep their own copy and offer the newer version.
+
+This converts the NetBox data again, with the commit and vendors from `tools/netbox/config.json`:
+
+```bash
+pnpm run netbox
+```
 
 ## Develop
 

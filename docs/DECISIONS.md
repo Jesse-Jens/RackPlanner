@@ -29,7 +29,6 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 ### Placement and cables
 
 - **Devices on a shelf share the U of the shelf.**
-- **Vertical 0U PDUs are in the schema, but are not drawn yet.** That belongs to the model builder in part 4.
 - **Cable length is the drawn route plus 200 mm, rounded up to a standard length.** Above 10 m in steps of 5 m.
 - **A cable between two devices next to the same cable manager does not go through the side of the rack.** A cable that passes other devices does, also on its way to a brush panel.
 
@@ -68,3 +67,32 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **The open rack and section are in the address**, so a link or a reload opens the same thing. The address contains ids, never the name of a customer.
 - **Notes warn when they look like they contain a password or key** and still save. The check is a guess, so it cannot refuse.
 - **The demo customer accounts only work in development mode.** They have no password, and the screen to choose one does not exist in production.
+
+## 2026-12-31: part 4, model library and builder
+
+### Library
+
+- **A device in a rack has a copy of its model.** A correction in the library never changes a customer file by itself; the device panel offers the newer version and first asks what happens to cables whose port disappears. A depth that was measured on site and installed modules are kept.
+- **Three origins: template, NetBox and own.** Templates can only be copied, NetBox models can be corrected in place and are then left alone by updates, own models are free. A model that is in a rack cannot be removed.
+- **The list has summaries only.** 2,900 full models would be 4 MB; the browser gets the rest per model.
+- **The data of NetBox is in the repository as one line per model**, converted from a fixed commit. The application fetches nothing while it runs, and a new commit gives a readable difference.
+- **Models that cannot be drawn without overlap are left out** (15 of about 3,400), just like blades and devices without any wired port. Leaving them out is honest; a wrong drawing is not.
+- **An unknown depth stays unknown.** `is_full_depth` is not a size. Sizes that come from the comments in NetBox or from search results get the depth source "reported by others, not checked", with the source next to it. "Datasheet" is only for a person who looked at one.
+- **All converted models stay "approximate".** The manufacturers' sites could not be opened from the build environment, so the 14 models of paragraph 5.6 were compared with search results of their datasheets, not with the datasheets themselves.
+- **Extra port types** (SFP56, QSFP56, QSFP-DD, OSFP, low voltage, other power, other) because NetBox devices have them. "Other" has a neutral shape.
+
+### Modules
+
+- **A module bay is a rectangle on the face; a module is arranged in it when it is installed.** NetBox does not say how large a module is. The ports get the id of the bay in their key, so the same module can be in two bays.
+- **Any module that fits in the drawing can be installed.** Which module a device accepts is not public in a form that can be checked. Modules of the same series come first and the dialog says what is not checked.
+- **There is no builder for own modules.** 14 general modules and about 900 of the chosen vendors cover the need; making the ports part of the device itself is the way out for the rest.
+
+### Drawing and placing
+
+- **Devices without rack units stand on a shelf or hang in a mounting kit.** In a kit they take the units they need, and a neutral plate is drawn around them.
+- **Upright power strips hang beside the rear rails, one on each side**, and are checked against the height of the rack and the space to the rear door.
+- **The builder places a new part in the first free spot.** Overlap and parts outside the face are shown and make the model a draft that cannot be placed.
+
+### Database
+
+- **Triggers are in `rules.sql` and are made again at every start.** SQLite can only change a CHECK by building the table again, which would drop its triggers without a word. Foreign keys are off during a migration and checked afterwards.

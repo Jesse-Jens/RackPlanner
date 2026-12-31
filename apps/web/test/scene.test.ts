@@ -1,8 +1,8 @@
-import { checkRack, DossierBuilder, indexNetwork, sequentialIds } from '@rackplanner/core';
-import { type Primitive, templateById } from '@rackplanner/library';
+import { checkRack, DossierBuilder, fitModule, indexNetwork, sequentialIds } from '@rackplanner/core';
+import { LIBRARY, MODULE_LIBRARY, type Primitive, templateById } from '@rackplanner/library';
 import { describe, expect, it } from 'vitest';
 import { BENCHMARK, benchmarkDossier } from '../src/dev/benchmark-data.ts';
-import { buildScene, type SceneData } from '../src/scene/build.ts';
+import { buildModelScene, buildScene, type SceneData } from '../src/scene/build.ts';
 import { partGeometry, tubeGeometry } from '../src/scene/geometry.ts';
 import { cableBounds, hitSegment, pick, type Ray } from '../src/scene/picking.ts';
 
@@ -174,5 +174,27 @@ describe('benchmark data', () => {
       expect(checkRack(rack, devices).filter((i) => i.severity === 'error')).toEqual([]);
     }
     expect(benchmarkDossier()).toEqual(dossier);
+  });
+});
+
+describe('buildModelScene', () => {
+  it('shows one device on its own, with the ports of a module on top of the bay', () => {
+    const model = LIBRARY.find((m) => m.id === 'tpl-switch-24-4')?.definition;
+    if (!model) throw new Error('template is gone');
+    const bay = { id: 'slot', name: 'Slot', face: 'front' as const, xMm: 330, yMm: 4, wMm: 100, hMm: 36 };
+    const module = MODULE_LIBRARY.map((m) => fitModule(m.definition, bay)).find((m) => m?.blocks.length);
+    const scene = buildModelScene({
+      ...model,
+      blocks: model.blocks.slice(0, 1),
+      moduleBays: [{ ...bay, module: module ?? null }],
+    });
+    expect(scene.racks[0]?.rack).toBeNull();
+    expect(scene.bounds.min.z).toBe(-(model.depthMm ?? 0));
+    const near = scene.racks[0]?.near;
+    const own = near?.get('port:rj45')?.items ?? [];
+    expect(own.length).toBeGreaterThanOrEqual(24);
+    const raised = [...(near?.values() ?? [])].flatMap((p) => p.items).filter((p) => p.z > 0.5);
+    expect(raised.length).toBeGreaterThan(0);
+    expect(raised.every((p) => p.x > 330 - 221)).toBe(true);
   });
 });

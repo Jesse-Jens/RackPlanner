@@ -11,7 +11,7 @@ import {
   traceMembers,
   traceToGateway,
 } from '@rackplanner/core';
-import type { Change, Command, Dossier, Face, LibraryModel } from '@rackplanner/schema';
+import type { Change, Command, Dossier, Face } from '@rackplanner/schema';
 import { create } from 'zustand';
 import { api } from './api.ts';
 import { problemText } from './describe.ts';
@@ -53,7 +53,6 @@ export type Sync = 'saved' | 'saving' | 'offline' | 'conflict';
 
 interface State {
   status: 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
-  models: LibraryModel[];
   /** The drawing with all own changes, whether the server has them yet or not. */
   dossier: Dossier | null;
   net: NetworkIndex | null;
@@ -279,7 +278,6 @@ export const useStore = create<State>()((set, get) => {
 
   return {
     status: 'idle',
-    models: [],
     dossier: null,
     net: null,
     confirmed: null,
@@ -300,7 +298,7 @@ export const useStore = create<State>()((set, get) => {
     notice: null,
 
     async open(customerId, drawingId, rackId = null) {
-      const { confirmed, status, models: known } = get();
+      const { confirmed, status } = get();
       if (confirmed?.drawing.id === drawingId && status === 'ready') {
         if (rackId) get().showRack(rackId);
         return;
@@ -321,16 +319,13 @@ export const useStore = create<State>()((set, get) => {
           break;
         else clash = true;
       }
-      const [models, dossier] = await Promise.all([
-        known.length > 0 ? { ok: true as const, data: known } : api.models(),
-        api.dossier(url),
-      ]);
+      const dossier = await api.dossier(url);
       if (mine !== session) return;
-      if (!dossier.ok || !models.ok) {
-        const missing = !dossier.ok && dossier.failure.error === 'other' && dossier.failure.status === 404;
+      if (!dossier.ok) {
+        const missing = dossier.failure.error === 'other' && dossier.failure.status === 404;
         return set({ status: missing ? 'missing' : 'failed' });
       }
-      set({ models: models.data, confirmed: dossier.data, status: 'ready', pending: waiting });
+      set({ confirmed: dossier.data, status: 'ready', pending: waiting });
       const local = replay(dossier.data, waiting);
       show(local ?? dossier.data);
       if (!local) set({ theirs: dossier.data, sync: 'conflict' });

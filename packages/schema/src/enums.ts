@@ -19,8 +19,12 @@ export const PORT_TYPES = [
   'sfp',
   'sfp+',
   'sfp28',
+  'sfp56',
   'qsfp+',
   'qsfp28',
+  'qsfp56',
+  'qsfp-dd',
+  'osfp',
   'lc-duplex',
   'sc',
   'st',
@@ -35,6 +39,12 @@ export const PORT_TYPES = [
   'c19',
   'c20',
   'schuko',
+  /** Low voltage, from an adapter or a direct current feed. */
+  'dc',
+  /** Any other mains connector, such as an industrial plug or a fixed cable. */
+  'power-other',
+  /** Anything without a shape of its own, such as DSL, T1 or a serial connector. */
+  'other',
 ] as const;
 export const CABLE_KINDS = [
   'cat5e',
@@ -50,6 +60,8 @@ export const CABLE_KINDS = [
   'power-c13-c14',
   'power-c19-c20',
   'power-schuko-c13',
+  /** With an adapter, or between connectors that have no kind of their own. */
+  'power-other',
   'other',
 ] as const;
 export const LENGTH_SOURCES = ['measured', 'calculated', 'unknown'] as const;
@@ -93,8 +105,12 @@ export const DEVICE_CATEGORIES = [
   'chassis',
   'other',
 ] as const;
-export const DEPTH_SOURCES = ['datasheet', 'measured', 'estimate', 'unknown'] as const;
+/** 'reported': quoted by somebody else and not compared with the datasheet. */
+export const DEPTH_SOURCES = ['datasheet', 'measured', 'reported', 'estimate', 'unknown'] as const;
 export const LAYOUT_STATUSES = ['verified', 'approximate'] as const;
+/** Built-in templates, converted NetBox data, and models made by the users themselves. */
+export const MODEL_ORIGINS = ['template', 'netbox', 'own'] as const;
+export const MODULE_KINDS = ['network', 'power', 'fan', 'other'] as const;
 
 export const ROLES = ['admin', 'technician', 'reader', 'customer'] as const;
 /** Staff and customers come in through separate addresses, with separate routes behind them. */
@@ -121,6 +137,10 @@ export type TransceiverConnector = (typeof TRANSCEIVER_CONNECTORS)[number];
 export type VlanPurpose = (typeof VLAN_PURPOSES)[number];
 export type EndpointKind = (typeof ENDPOINT_KINDS)[number];
 export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number];
+export type DepthSource = (typeof DEPTH_SOURCES)[number];
+export type LayoutStatus = (typeof LAYOUT_STATUSES)[number];
+export type ModelOrigin = (typeof MODEL_ORIGINS)[number];
+export type ModuleKind = (typeof MODULE_KINDS)[number];
 
 export const zPortType = z.enum(PORT_TYPES);
 export const zPortFunction = z.enum(PORT_FUNCTIONS);

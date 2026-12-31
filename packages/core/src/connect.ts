@@ -32,8 +32,13 @@ export const isFiber = (kind: CableKind) => kind.startsWith('fiber-');
 export const isCopper = (kind: CableKind) => kind.startsWith('cat');
 export const isPower = (kind: CableKind) => kind.startsWith('power-');
 
-const SFP: ReadonlySet<PortType> = new Set(['sfp', 'sfp+', 'sfp28']);
-const QSFP: ReadonlySet<PortType> = new Set(['qsfp+', 'qsfp28']);
+const SFP: ReadonlySet<PortType> = new Set(['sfp', 'sfp+', 'sfp28', 'sfp56']);
+const QSFP: ReadonlySet<PortType> = new Set(['qsfp+', 'qsfp28', 'qsfp56', 'qsfp-dd']);
+/** Plugs of these two are different, so a cable between them needs two kinds of ends. */
+const cageOf = (type: PortType) => (SFP.has(type) ? 'sfp' : QSFP.has(type) ? 'qsfp' : type);
+
+/** Does whatever is plugged into one also fit into the other? */
+export const sameConnector = (a: PortType, b: PortType) => cageOf(a) === cageOf(b);
 
 const POWER_PORTS: Partial<Record<CableKind, [PortType, PortType]>> = {
   'power-c13-c14': ['c13', 'c14'],
@@ -46,8 +51,10 @@ type Fit = 'yes' | 'unusual' | 'no';
 function fits(kind: CableKind, end: ConnectionEnd): Fit {
   const type = end.port.portType;
   const family = PORT_SPECS[type].family;
+  if (kind === 'power-other') return family === 'power' ? 'yes' : 'no';
   if (isPower(kind)) return POWER_PORTS[kind]?.includes(type) ? 'yes' : 'no';
   if (family === 'power') return 'no';
+  if (family === 'other') return kind === 'other' ? 'yes' : 'unusual';
   if (isCopper(kind)) {
     if (type === 'rj45' || type === 'idc') return 'yes';
     if (type === 'console-rj45') return 'unusual';
@@ -86,12 +93,12 @@ function checkTransceiver(kind: CableKind, end: ConnectionEnd): ConnectionIssue[
 
 function checkCages(kind: CableKind, a: ConnectionEnd, bs: readonly ConnectionEnd[]): ConnectionIssue[] {
   if (kind === 'dac-breakout') {
-    const ok = QSFP.has(a.port.portType) && bs.every((b) => SFP.has(b.port.portType));
+    const ok = cageOf(a.port.portType) !== 'sfp' && bs.every((b) => SFP.has(b.port.portType));
     return ok ? [] : [{ code: 'plug_does_not_fit', severity: 'error', portId: a.port.id }];
   }
   const b = bs[0];
   if (kind !== 'dac' || !b) return [];
-  if (QSFP.has(a.port.portType) !== QSFP.has(b.port.portType)) {
+  if (cageOf(a.port.portType) !== cageOf(b.port.portType)) {
     return [{ code: 'plug_does_not_fit', severity: 'error', portId: b.port.id }];
   }
   return a.port.portType === b.port.portType

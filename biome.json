@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!apps/server/drizzle/meta", "!pnpm-lock.yaml", "!**/*.svg"]
+    "includes": ["**", "!apps/server/drizzle/meta", "!pnpm-lock.yaml", "!packages/library/data", "!**/*.svg"]
   },
   "formatter": {
     "indentStyle": "space",

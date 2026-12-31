@@ -4,6 +4,8 @@ import { Account } from './pages/Account.tsx';
 import { Audit } from './pages/Audit.tsx';
 import { CustomerFile } from './pages/CustomerFile.tsx';
 import { Customers } from './pages/Customers.tsx';
+import { Library } from './pages/Library.tsx';
+import { ModelPage } from './pages/ModelBuilder.tsx';
 import { SetUp, SignIn } from './pages/SignIn.tsx';
 import { Users } from './pages/Users.tsx';
 import { matchPath, usePath } from './router.ts';
@@ -36,6 +38,9 @@ function Header() {
       <nav aria-label={t('mainMenu')}>
         <Link to="/" current={here || path === '/'}>
           {t('customers')}
+        </Link>
+        <Link to="/library" current={path.startsWith('/library')}>
+          {t('library')}
         </Link>
         {isAdmin && (
           <>
@@ -135,6 +140,10 @@ function CurrentPage() {
   const customer = matchPath<'id'>('/c/:id', path);
   if (customer) return <CustomerFile key={customer.id} id={customer.id} />;
   if (is('/')) return <Customers />;
+  if (is('/library')) return <Library />;
+  if (is('/library/new')) return <ModelPage id={null} />;
+  const model = matchPath<'id'>('/library/:id', path);
+  if (model) return <ModelPage id={model.id} />;
   if (isAdmin && is('/users')) return <Users />;
   if (isAdmin && is('/audit')) return <Audit />;
   if (local && is('/account')) return <Account />;

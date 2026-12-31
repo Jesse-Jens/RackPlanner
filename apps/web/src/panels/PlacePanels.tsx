@@ -8,6 +8,7 @@ import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { EditForm, Facts, NoteField, RemoveButton, TextField } from '../ui.tsx';
 import { openRack, useView } from '../workspace/view.ts';
+import { UprightSection } from './ModelPanels.tsx';
 import { AddRackDialog, type RackDraft, RackFields, rackSizes } from './RackForm.tsx';
 
 const collator = new Intl.Collator('nl', { numeric: true });
@@ -274,6 +275,7 @@ export function RackPanel({ net, dossier, rack }: { net: NetworkIndex; dossier: 
           )}
         </div>
       )}
+      {!editing && <UprightSection net={net} rack={rack} />}
     </section>
   );
 }

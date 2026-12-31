@@ -13,8 +13,25 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+let warning: string | null = null;
+const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+
+/** Asks before leaving a page with unsaved work. The result of the call ends it, and so does null. */
+export function guardLeaving(text: string | null): () => void {
+  warning = text;
+  if (text) window.addEventListener('beforeunload', onUnload);
+  else window.removeEventListener('beforeunload', onUnload);
+  return () => {
+    if (warning === text) guardLeaving(null);
+  };
+}
+
 export function navigate(to: string, options: { replace?: boolean } = {}): void {
   if (to === window.location.pathname + window.location.search + window.location.hash) return;
+  if (warning) {
+    if (!window.confirm(warning)) return;
+    guardLeaving(null);
+  }
   if (options.replace) window.history.replaceState(null, '', to);
   else window.history.pushState(null, '', to);
   changed();

@@ -1,6 +1,6 @@
 node_modules/
 dist/
-data/
+/data/
 coverage/
 test-results/
 playwright-report/
@@ -11,3 +11,4 @@ playwright-report/
 !.env.example
 .DS_Store
 .e2e-data*/
+tools/netbox/.cache/

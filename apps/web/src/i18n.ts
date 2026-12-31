@@ -1,11 +1,18 @@
 import type {
   CableKind,
   CableStatus,
+  DepthSource,
+  DeviceCategory,
   EndpointKind,
+  LayoutStatus,
   LengthSource,
+  ModelElement,
+  ModelOrigin,
+  ModuleKind,
   Mount,
   PortFunction,
   PortMode,
+  PortType,
   RackType,
   Role,
   TransceiverKind,
@@ -41,6 +48,7 @@ const CABLE_KIND_NAMES: Names<CableKind> = {
   'power-c13-c14': ['Stroom C13-C14', 'Power C13-C14'],
   'power-c19-c20': ['Stroom C19-C20', 'Power C19-C20'],
   'power-schuko-c13': ['Stroom Schuko-C13', 'Power Schuko-C13'],
+  'power-other': ['Stroom, andere stekker of adapter', 'Power, other plug or adapter'],
   other: ['Overig', 'Other'],
 };
 const STATUS_NAMES: Names<CableStatus> = {
@@ -106,6 +114,84 @@ const TRANSCEIVER_NAMES: Names<TransceiverKind> = {
   rj45: ['RJ45-module', 'RJ45 module'],
 };
 
+const PORT_TYPE_NAMES: Names<PortType> = {
+  rj45: ['RJ45', 'RJ45'],
+  sfp: ['SFP', 'SFP'],
+  'sfp+': ['SFP+', 'SFP+'],
+  sfp28: ['SFP28', 'SFP28'],
+  sfp56: ['SFP56', 'SFP56'],
+  'qsfp+': ['QSFP+', 'QSFP+'],
+  qsfp28: ['QSFP28', 'QSFP28'],
+  qsfp56: ['QSFP56', 'QSFP56'],
+  'qsfp-dd': ['QSFP-DD', 'QSFP-DD'],
+  osfp: ['OSFP', 'OSFP'],
+  'lc-duplex': ['LC-duplex', 'LC duplex'],
+  sc: ['SC', 'SC'],
+  st: ['ST', 'ST'],
+  idc: ['LSA-aansluiting', 'Punch-down'],
+  'console-rj45': ['Console RJ45', 'Console RJ45'],
+  'console-usb': ['Console USB', 'Console USB'],
+  'usb-a': ['USB-A', 'USB-A'],
+  'usb-c': ['USB-C', 'USB-C'],
+  c13: ['C13-uitgang', 'C13 outlet'],
+  c14: ['C14-inlaat', 'C14 inlet'],
+  c19: ['C19-uitgang', 'C19 outlet'],
+  c20: ['C20-inlaat', 'C20 inlet'],
+  schuko: ['Schuko', 'Schuko'],
+  dc: ['Laagspanning', 'Low voltage'],
+  'power-other': ['Andere stroomstekker', 'Other power connector'],
+  other: ['Overig', 'Other'],
+};
+const CATEGORY_NAMES: Names<DeviceCategory> = {
+  switch: ['Switch', 'Switch'],
+  gateway: ['Gateway of firewall', 'Gateway or firewall'],
+  router: ['Router', 'Router'],
+  server: ['Server', 'Server'],
+  storage: ['Opslag', 'Storage'],
+  patch_panel: ['Patchpaneel', 'Patch panel'],
+  fiber_panel: ['Glaspaneel', 'Fibre panel'],
+  cable_manager: ['Kabelgeleider', 'Cable manager'],
+  brush_panel: ['Borstelpaneel', 'Brush panel'],
+  blank: ['Blindplaat', 'Blank panel'],
+  shelf: ['Legbord', 'Shelf'],
+  drawer: ['Lade', 'Drawer'],
+  pdu: ['PDU', 'PDU'],
+  ups: ['UPS', 'UPS'],
+  chassis: ['Chassis', 'Chassis'],
+  other: ['Overig', 'Other'],
+};
+const ORIGIN_NAMES: Names<ModelOrigin> = {
+  own: ['Eigen model', 'Own model'],
+  template: ['Sjabloon', 'Template'],
+  netbox: ['NetBox', 'NetBox'],
+};
+const LAYOUT_NAMES: Names<LayoutStatus> = {
+  verified: ['Gecontroleerd', 'Verified'],
+  approximate: ['Bij benadering', 'Approximate'],
+};
+const DEPTH_NAMES: Names<DepthSource> = {
+  datasheet: ['Uit het datablad', 'From the datasheet'],
+  measured: ['Zelf gemeten', 'Measured'],
+  reported: ['Opgave van derden, niet nagekeken', 'Reported by others, not checked'],
+  estimate: ['Schatting', 'Estimate'],
+  unknown: ['Onbekend', 'Unknown'],
+};
+const MODULE_NAMES: Names<ModuleKind> = {
+  network: ['Netwerk', 'Network'],
+  power: ['Voeding', 'Power'],
+  fan: ['Ventilator', 'Fan'],
+  other: ['Overig', 'Other'],
+};
+const ELEMENT_NAMES: Names<ModelElement['kind']> = {
+  display: ['Display', 'Display'],
+  vent: ['Ventilatiesleuven', 'Vents'],
+  'drive-bay': ['Schijfsleuf', 'Drive bay'],
+  fan: ['Ventilator', 'Fan'],
+  brush: ['Borstel', 'Brush'],
+  'cable-ring': ['Kabelring', 'Cable ring'],
+  label: ['Etiket', 'Label'],
+};
+
 const ROLE_NAMES: Names<Role> = {
   admin: ['Beheerder', 'Administrator'],
   technician: ['Technicus', 'Technician'],
@@ -125,9 +211,13 @@ const AUDIT_ACTIONS: Record<string, readonly [string, string]> = {
   set_up: ['account ingesteld', 'account set up'],
   add_passkey: ['passkey toegevoegd', 'passkey added'],
   remove_passkey: ['passkey verwijderd', 'passkey removed'],
+  'model.create': ['toegevoegd', 'added'],
+  'model.update': ['gewijzigd', 'changed'],
+  'model.delete': ['verwijderd', 'removed'],
 };
 const AUDIT_OBJECTS: Record<string, readonly [string, string]> = {
   user: ['Gebruiker', 'User'],
+  model: ['Model', 'Model'],
   customers: ['Klant', 'Customer'],
   drawings: ['Tekening', 'Drawing'],
   sites: ['Locatie', 'Site'],
@@ -207,6 +297,12 @@ const FIELDS: Record<string, readonly [string, string]> = {
   poeWatts: ['PoE-behoefte in W', 'PoE demand in W'],
   vid: ['nummer', 'number'],
   subnet: ['subnet', 'subnet'],
+  vendor: ['merk', 'vendor'],
+  version: ['versie', 'version'],
+  uHeight: ['hoogte in U', 'height in U'],
+  depthMm: ['diepte in mm', 'depth in mm'],
+  layoutStatus: ['status van de indeling', 'layout status'],
+  source: ['bron', 'source'],
   purpose: ['doel', 'purpose'],
 };
 const wordOf = (names: Record<string, readonly [string, string]>) => (word: string, language: Language) =>
@@ -216,6 +312,13 @@ export const auditObjectName = wordOf(AUDIT_OBJECTS);
 export const fieldName = wordOf(FIELDS);
 
 export const NAMES = {
+  portType: PORT_TYPE_NAMES,
+  category: CATEGORY_NAMES,
+  origin: ORIGIN_NAMES,
+  layoutStatus: LAYOUT_NAMES,
+  depthSource: DEPTH_NAMES,
+  moduleKind: MODULE_NAMES,
+  element: ELEMENT_NAMES,
   role: ROLE_NAMES,
   cableKind: CABLE_KIND_NAMES,
   cableStatus: STATUS_NAMES,

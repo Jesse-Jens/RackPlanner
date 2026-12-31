@@ -8,7 +8,7 @@ import {
   type PlacementIssue,
   type TracePath,
 } from '@rackplanner/core';
-import type { Dossier, Port, Rack } from '@rackplanner/schema';
+import type { DeviceModelDefinition, Dossier, Port, PortType, Rack } from '@rackplanner/schema';
 import {
   auditObjectName,
   fieldName,
@@ -87,7 +87,8 @@ export function issueText(
     case 'u_occupied':
       return t('issue_u_occupied', { u: displayU(rack, issue.u), other: name(issue.otherId) });
     case 'shelf_overlap':
-      return t('issue_shelf_overlap', { other: name(issue.otherId) });
+    case 'side_occupied':
+      return t(`issue_${issue.code}`, { other: name(issue.otherId) });
     case 'depth_conflict':
       return t('issue_depth_conflict', {
         other: name(issue.otherId),
@@ -97,7 +98,8 @@ export function issueText(
     case 'hits_door':
       return t('issue_hits_door', { depth: issue.depthMm, available: issue.availableMm });
     case 'deeper_than_rails':
-      return t('issue_deeper_than_rails', { depth: issue.depthMm, available: issue.availableMm });
+    case 'deeper_than_door_space':
+      return t(`issue_${issue.code}`, { depth: issue.depthMm, available: issue.availableMm });
     case 'depth_unknown': {
       const unknown = [issue.deviceId, issue.otherId].filter(
         (id) => id && net.devices.get(id)?.model.depthMm === null,
@@ -109,6 +111,20 @@ export function issueText(
       return t(`issue_${issue.code}`);
   }
 }
+
+/** "24x RJ45, 4x SFP+" */
+export function portCounts(counts: Partial<Record<PortType, number>>, language: Language): string {
+  return Object.entries(counts)
+    .map(([type, n]) => `${n}x ${nameOf(NAMES.portType, type as PortType, language)}`)
+    .join(', ');
+}
+
+/** Height as people say it: "1U", or millimetres for what does not count in rack units. */
+export const heightText = (m: Pick<DeviceModelDefinition, 'uHeight' | 'heightMm'>) =>
+  m.uHeight > 0 ? `${m.uHeight}U` : `${m.heightMm} mm`;
+
+export const depthText = (depthMm: number | null, t: Translate) =>
+  depthMm === null ? t('depthUnknown') : `${depthMm} mm`;
 
 /** Ports at the outer ends of a path that are inside a rack, so they can be shown enlarged. */
 export function visibleEnds(net: NetworkIndex, path: TracePath): string[] {

@@ -1,5 +1,6 @@
 import type { Device, DeviceModelDefinition, Rack } from '@rackplanner/schema';
-import { cachedLayout } from './layout.ts';
+import { cachedLayout, faceHeightMm, isVertical } from './layout.ts';
+import { U_MM } from './units.ts';
 
 export type RackSpace = Pick<
   Rack,
@@ -17,6 +18,10 @@ export type PlacementIssue =
   | { code: 'model_layout_invalid'; severity: 'error'; deviceId: string }
   | { code: 'position_required'; severity: 'error'; deviceId: string }
   | { code: 'outside_rack'; severity: 'error'; deviceId: string }
+  /** An upright power strip on the rails, or something else hung upright. */
+  | { code: 'mount_impossible'; severity: 'error'; deviceId: string }
+  | { code: 'side_occupied'; severity: 'error'; deviceId: string; otherId: string }
+  | { code: 'size_unknown'; severity: 'unverifiable'; deviceId: string }
   | { code: 'shelf_missing'; severity: 'error'; deviceId: string }
   | { code: 'shelf_overlap'; severity: 'error'; deviceId: string; otherId: string }
   | { code: 'u_occupied'; severity: 'error'; deviceId: string; otherId: string; u: number }
@@ -31,6 +36,13 @@ export type PlacementIssue =
     }
   | { code: 'hits_door'; severity: 'error'; deviceId: string; depthMm: number; availableMm: number }
   | { code: 'deeper_than_rails'; severity: 'warning'; deviceId: string; depthMm: number; availableMm: number }
+  | {
+      code: 'deeper_than_door_space';
+      severity: 'warning';
+      deviceId: string;
+      depthMm: number;
+      availableMm: number;
+    }
   | { code: 'depth_unknown'; severity: 'unverifiable'; deviceId: string; otherId: string | null };
 
 export type Side = 'front' | 'rear' | 'both' | 'none';
@@ -43,11 +55,21 @@ export function sideOf(item: PlacedItem, items: readonly PlacedItem[]): Side {
   return shelf && shelf.mount !== 'shelf' ? sideOf(shelf, items) : 'front';
 }
 
-/** Lowest and highest U, or null when the item does not use any (vertical PDU). */
-export function uRange(item: PlacedItem): { low: number; high: number } | null {
-  if (item.mount === 'vertical_rear' || item.positionU === null || item.model.uHeight === 0) return null;
-  return { low: item.positionU, high: item.positionU + item.model.uHeight - 1 };
+/** Rack units a model takes up. Something without rack units needs the ones its height reaches into. */
+export function occupiedU(model: DeviceModelDefinition): number {
+  return model.uHeight || Math.max(1, Math.ceil((faceHeightMm(model) - 0.5) / U_MM));
 }
+
+/** Lowest and highest U, or null when the item does not use any (vertical PDU). */
+export function uRange(
+  item: Pick<PlacedItem, 'mount' | 'positionU' | 'model'>,
+): { low: number; high: number } | null {
+  if (item.mount === 'vertical_rear' || item.positionU === null) return null;
+  return { low: item.positionU, high: item.positionU + occupiedU(item.model) - 1 };
+}
+
+/** Which side of the rack an upright power strip hangs on, seen from the front. */
+export const verticalSide = (item: Pick<PlacedItem, 'xMm'>): -1 | 1 => ((item.xMm ?? 1) < 0 ? -1 : 1);
 
 /** Depth two devices need when they sit back to back at the same height. */
 export function neededDepthMm(
@@ -66,10 +88,75 @@ function checkShelf(item: PlacedItem, items: readonly PlacedItem[]): PlacementIs
     return [{ code: 'shelf_missing', severity: 'error', deviceId: item.id }];
   }
   const left = item.xMm ?? 0;
-  return items
+  const guessed = (o: PlacedItem) => o.model.approximateSizes?.includes('width') ?? false;
+  const issues = items
     .filter((o) => o.id !== item.id && o.mount === 'shelf' && o.shelfDeviceId === shelf.id)
     .filter((o) => left < (o.xMm ?? 0) + o.model.widthMm && (o.xMm ?? 0) < left + item.model.widthMm)
-    .map((o) => ({ code: 'shelf_overlap', severity: 'error', deviceId: item.id, otherId: o.id }) as const);
+    .map(
+      (o): PlacementIssue => ({
+        code: 'shelf_overlap',
+        severity: 'error',
+        deviceId: item.id,
+        otherId: o.id,
+      }),
+    );
+  if (guessed(item)) issues.push({ code: 'size_unknown', severity: 'unverifiable', deviceId: item.id });
+  return issues;
+}
+
+/** Room between the ends of a shelf; the same measure as in `devicePose`. */
+export const SHELF_WIDTH_MM = 442;
+
+/** The first free place on a shelf, from the left, or null when it is full. */
+export function freeOnShelf(shelf: PlacedItem, items: readonly PlacedItem[], widthMm: number): number | null {
+  const taken = items
+    .filter((o) => o.mount === 'shelf' && o.shelfDeviceId === shelf.id)
+    .map((o) => [o.xMm ?? 0, (o.xMm ?? 0) + o.model.widthMm] as const)
+    .toSorted((a, b) => a[0] - b[0]);
+  const gap = 6;
+  let x = 0;
+  for (const [left, right] of taken) {
+    if (x + widthMm <= left) break;
+    x = Math.max(x, right + gap);
+  }
+  return x + widthMm <= SHELF_WIDTH_MM ? x : null;
+}
+
+/** An upright power strip only gets in the way of others on the same side of the rack. */
+function checkVertical(rack: RackSpace, item: PlacedItem, items: readonly PlacedItem[]): PlacementIssue[] {
+  const deviceId = item.id;
+  const { model } = item;
+  const extent = (p: PlacedItem) => {
+    const bottom = ((p.positionU ?? 1) - 1) * U_MM;
+    return [bottom, bottom + faceHeightMm(p.model)] as const;
+  };
+  const issues: PlacementIssue[] = [];
+  const [low, high] = extent(item);
+  if (model.approximateSizes?.includes('height')) {
+    issues.push({ code: 'size_unknown', severity: 'unverifiable', deviceId });
+  } else if (high > rack.heightU * U_MM + 0.5) {
+    issues.push({ code: 'outside_rack', severity: 'error', deviceId });
+  }
+  for (const other of items) {
+    if (
+      other.id === deviceId ||
+      other.mount !== 'vertical_rear' ||
+      verticalSide(other) !== verticalSide(item)
+    )
+      continue;
+    const [otherLow, otherHigh] = extent(other);
+    if (low < otherHigh - 0.5 && otherLow < high - 0.5) {
+      issues.push({ code: 'side_occupied', severity: 'error', deviceId, otherId: other.id });
+    }
+  }
+  const availableMm = rack.rearRailToDoorMm;
+  if (model.depthMm === null) {
+    issues.push({ code: 'depth_unknown', severity: 'unverifiable', deviceId, otherId: null });
+  } else if (availableMm !== null && model.depthMm > availableMm) {
+    const { depthMm } = model;
+    issues.push({ code: 'deeper_than_door_space', severity: 'warning', deviceId, depthMm, availableMm });
+  }
+  return issues;
 }
 
 /** Depth of one device on its own, against the opposite rails and the door behind them. */
@@ -129,7 +216,10 @@ export function checkPlacement(
   if (cachedLayout(candidate.model).issues.length > 0) {
     return [{ code: 'model_layout_invalid', severity: 'error', deviceId }];
   }
-  if (candidate.mount === 'vertical_rear') return [];
+  if ((candidate.mount === 'vertical_rear') !== isVertical(candidate.model)) {
+    return [{ code: 'mount_impossible', severity: 'error', deviceId }];
+  }
+  if (candidate.mount === 'vertical_rear') return checkVertical(rack, candidate, items);
   const range = uRange(candidate);
   if (!range) return [{ code: 'position_required', severity: 'error', deviceId }];
   if (range.low < 1 || range.high > rack.heightU)

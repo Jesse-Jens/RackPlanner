@@ -1,0 +1,19 @@
+{
+  "name": "@rackplanner/netbox-tool",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "convert": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@rackplanner/core": "workspace:*",
+    "@rackplanner/schema": "workspace:*",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

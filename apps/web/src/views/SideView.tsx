@@ -1,4 +1,4 @@
-import { ASSUMED_DEPTH_MM, checkRack, sideOf, U_MM, uRange } from '@rackplanner/core';
+import { checkRack, devicePose, U_MM } from '@rackplanner/core';
 import type { Device, Rack } from '@rackplanner/schema';
 import { issueText } from '../describe.ts';
 import { useStore, useTranslate } from '../store.ts';
@@ -21,6 +21,10 @@ export function SideView({ rack, devices }: { rack: Rack; devices: readonly Devi
       .filter((i) => i.severity === 'error')
       .flatMap((i) => ('otherId' in i && i.otherId ? [i.deviceId, i.otherId] : [i.deviceId])),
   );
+  // Upright strips behind everything else, because they are as high as the rack.
+  const drawn = devices
+    .map((device) => ({ device, pose: devicePose(rack, device, devices) }))
+    .toSorted((a, b) => Number(b.pose.upright) - Number(a.pose.upright));
   return (
     <div className="side-view">
       <svg
@@ -58,14 +62,11 @@ export function SideView({ rack, devices }: { rack: Rack; devices: readonly Devi
         <text x={rails / 2} y={-34} textAnchor="middle" className="side-measure-text">
           {rails} mm
         </text>
-        {devices.map((device) => {
-          const range = uRange(device);
-          if (!range) return null;
-          const depth = device.model.depthMm ?? ASSUMED_DEPTH_MM;
-          const own = sideOf(device, devices);
-          const x = own === 'rear' ? rails - depth : 0;
-          const y = height - range.high * U_MM;
-          const h = device.model.uHeight * U_MM;
+        {drawn.map(({ device, pose }) => {
+          const { depthMm: depth, heightMm: h } = pose;
+          const atRear = pose.facing === -1;
+          const x = Math.min(-pose.frontZ, -pose.rearZ);
+          const y = height - pose.bottomY - h;
           const active = selection?.kind === 'device' && selection.id === device.id;
           const state = troubled.has(device.id)
             ? 'conflict'
@@ -74,7 +75,7 @@ export function SideView({ rack, devices }: { rack: Rack; devices: readonly Devi
               : 'ok';
           const label = `${device.name}  ${device.model.depthMm === null ? '?' : device.model.depthMm} mm`;
           const inside = depth > 190;
-          const outward = own === 'rear' ? -10 : depth + 10;
+          const outward = atRear ? -10 : depth + 10;
           return (
             <g
               key={device.id}
@@ -90,7 +91,7 @@ export function SideView({ rack, devices }: { rack: Rack; devices: readonly Devi
               <text
                 x={inside ? 12 : outward}
                 y={h / 2}
-                textAnchor={!inside && own === 'rear' ? 'end' : 'start'}
+                textAnchor={!inside && atRear ? 'end' : 'start'}
                 className={inside ? undefined : 'outside'}
               >
                 {label}

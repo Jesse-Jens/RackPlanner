@@ -1,6 +1,6 @@
 import type { Device, DeviceModelDefinition, Face, Rack } from '@rackplanner/schema';
 import { cachedLayout, faceHeightMm } from './layout.ts';
-import { type PlacedItem, sideOf } from './placement.ts';
+import { type PlacedItem, sideOf, verticalSide } from './placement.ts';
 import { HALF_FRONT_MM, U_MM } from './units.ts';
 
 /**
@@ -19,6 +19,8 @@ export const ASSUMED_DEPTH_MM = 250;
 /** Faceplates and connectors start this far in front of the rail. */
 export const FACE_OFFSET_MM = 2;
 export const RACK_GAP_MM = 20;
+/** Top of the plate of a shelf, above the bottom of its U. */
+const SHELF_TOP_MM = 5.5;
 
 export interface DevicePose {
   /** +1 when the device's front looks to the front of the rack, -1 when it looks to the rear. */
@@ -32,29 +34,45 @@ export interface DevicePose {
   /** z of the front and rear face of the chassis. */
   frontZ: number;
   rearZ: number;
+  /** Hangs upright beside the rear rails. */
+  upright: boolean;
+}
+
+/** x of the middle of an upright power strip: in the side of the cabinet, or against an open frame. */
+function uprightX(rack: Pick<Rack, 'widthMm'>, device: PlacedItem): number {
+  const half = device.model.widthMm / 2;
+  return verticalSide(device) * Math.max(rack.widthMm / 2 - half - 6, HALF_FRONT_MM - 4 + half);
 }
 
 export function devicePose(
-  rack: Pick<Rack, 'railDistanceMm'>,
+  rack: Pick<Rack, 'railDistanceMm' | 'widthMm'>,
   device: PlacedItem,
   items: readonly PlacedItem[],
 ): DevicePose {
   const def = device.model;
-  const facing = sideOf(device, items) === 'rear' || device.mount === 'vertical_rear' ? -1 : 1;
-  const depthMm = def.depthMm ?? ASSUMED_DEPTH_MM;
-  const frontZ = facing === 1 ? FACE_OFFSET_MM : -rack.railDistanceMm - FACE_OFFSET_MM;
-  const centerX =
-    device.mount === 'shelf' ? facing * (-HALF_FRONT_MM + 20 + (device.xMm ?? 0) + def.widthMm / 2) : 0;
+  const upright = device.mount === 'vertical_rear';
+  const onShelf = device.mount === 'shelf';
+  const facing = upright || sideOf(device, items) === 'rear' ? -1 : 1;
+  const depthMm = def.depthMm ?? (upright ? 60 : ASSUMED_DEPTH_MM);
+  // An upright strip hangs behind the rail with its outlets towards the rear door.
+  const railZ = facing === 1 ? FACE_OFFSET_MM : -rack.railDistanceMm - FACE_OFFSET_MM;
+  const frontZ = upright ? railZ - depthMm : railZ;
+  const centerX = upright
+    ? uprightX(rack, device)
+    : onShelf
+      ? facing * (-HALF_FRONT_MM + 20 + (device.xMm ?? 0) + def.widthMm / 2)
+      : 0;
   return {
     facing,
     centerX,
-    bottomY: ((device.positionU ?? 1) - 1) * U_MM,
+    bottomY: ((device.positionU ?? 1) - 1) * U_MM + (onShelf && def.uHeight === 0 ? SHELF_TOP_MM : 0),
     heightMm: faceHeightMm(def),
     widthMm: def.widthMm,
     depthMm,
     depthKnown: def.depthMm !== null,
     frontZ,
     rearZ: frontZ - facing * depthMm,
+    upright,
   };
 }
 

@@ -1,19 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { DossierBuilder, Edit, indexNetwork, revisionsFor, sequentialIds } from '@rackplanner/core';
-import { LIBRARY, templateById } from '@rackplanner/library';
+import { LIBRARY, MODULE_LIBRARY, templateById } from '@rackplanner/library';
 import type { Command, Dossier, SessionUser } from '@rackplanner/schema';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { type AppOptions, buildApp } from '../src/app.ts';
 import { type Config, loadConfig } from '../src/config.ts';
 import { openDatabase } from '../src/db/client.ts';
 import { insertDossier } from '../src/db/drawing-store.ts';
-import { syncTemplates } from '../src/db/library.ts';
+import { syncLibrary } from '../src/db/library.ts';
 
 export const ADMIN: SessionUser = { id: 'u1', name: 'Test', role: 'admin' };
 
 export function testDb() {
   const db = openDatabase(':memory:');
-  syncTemplates(db, LIBRARY);
+  syncLibrary(db, { models: LIBRARY, modules: MODULE_LIBRARY });
   return db;
 }
 

@@ -18,6 +18,7 @@ export const CABLE_RADIUS_MM: Record<CableKind, number> = {
   'power-c13-c14': 3.8,
   'power-c19-c20': 4.6,
   'power-schuko-c13': 3.8,
+  'power-other': 3.8,
   other: 2.6,
 };
 
@@ -50,17 +51,21 @@ interface RowContext {
   poses: Map<string, DevicePose>;
   /** Per rack: cable managers and brush panels with the U they are in. */
   helpers: Map<string, { u: number; side: 1 | -1; kind: 'manager' | 'brush'; pose: DevicePose }[]>;
+  /** Upright power strips, as "rack id|side". Cables run along the inside of them. */
+  uprights: Map<string, DevicePose>;
 }
 
 function buildContext(net: NetworkIndex, racks: readonly Rack[]): RowContext {
   const poses: RowContext['poses'] = new Map();
   const helpers: RowContext['helpers'] = new Map();
+  const uprights: RowContext['uprights'] = new Map();
   for (const rack of racks) {
     const items: PlacedItem[] = net.devicesByRack.get(rack.id) ?? [];
     const list: { u: number; side: 1 | -1; kind: 'manager' | 'brush'; pose: DevicePose }[] = [];
     for (const item of items) {
       const pose = devicePose(rack, item, items);
       poses.set(item.id, pose);
+      if (pose.upright) uprights.set(`${rack.id}|${Math.sign(pose.centerX)}`, pose);
       const { category } = item.model;
       const range = uRange(item);
       if (range && (category === 'cable_manager' || category === 'brush_panel')) {
@@ -74,7 +79,7 @@ function buildContext(net: NetworkIndex, racks: readonly Rack[]): RowContext {
     }
     helpers.set(rack.id, list);
   }
-  return { net, offsets: rowOffsets(racks), poses, helpers };
+  return { net, offsets: rowOffsets(racks), poses, helpers, uprights };
 }
 
 function resolveEnd(ctx: RowContext, portId: string | null): End | null {
@@ -131,6 +136,19 @@ interface Leg {
 function leavePort(ctx: RowContext, end: End, towardsY: number): Leg {
   const { anchor, offsetX } = end;
   const x = anchor.x + offsetX;
+  if (anchor.pose.upright) {
+    const z = anchor.z + anchor.out * EXIT_MM;
+    const { y } = anchor;
+    return {
+      points: [
+        { x, y, z: anchor.z },
+        { x, y, z },
+      ],
+      y,
+      z,
+      managerU: null,
+    };
+  }
   const manager = managerNear(ctx, end, towardsY);
   const layer = anchor.rank % 4;
   const depth = Math.floor(anchor.rank / 4);
@@ -156,10 +174,24 @@ function leavePort(ctx: RowContext, end: End, towardsY: number): Leg {
 
 const lastX = (leg: Leg) => (leg.points.at(-1) as Vec3).x;
 
-function gutterPoint(slots: Slots, end: End, sx: 1 | -1, z: number): { x: number; dz: number } {
+function gutterPoint(
+  ctx: RowContext,
+  slots: Slots,
+  end: End,
+  sx: 1 | -1,
+  z: number,
+): { x: number; dz: number } {
   const zone = z > 0 ? 'front' : z < -end.rack.railDistanceMm ? 'rear' : 'inside';
   const { inner, columns } = gutterX(end.rack);
   const slot = slots.next(`${end.rack.id}|${sx}|${zone}`);
+  const upright = zone === 'rear' ? ctx.uprights.get(`${end.rack.id}|${sx}`) : undefined;
+  if (upright) {
+    const edge = Math.abs(upright.centerX) - upright.widthMm / 2 - 8;
+    return {
+      x: end.offsetX + sx * (edge - (slot % 6) * PITCH_MM),
+      dz: -Math.floor(slot / 6) * PITCH_MM,
+    };
+  }
   return {
     x: end.offsetX + sx * (inner + (slot % columns) * PITCH_MM),
     dz: Math.floor(slot / columns) * PITCH_MM * (z > 0 ? 1 : -1),
@@ -178,12 +210,13 @@ function routeInRack(ctx: RowContext, slots: Slots, a: End, b: End): Vec3[] {
   const middle = (lastX(legA) + lastX(legB)) / 2 - a.offsetX;
   const crossesRack = a.anchor.out !== b.anchor.out && Math.abs(legA.z - legB.z) > 300;
   const brush = crossesRack ? nearestBrush(ctx, a) : undefined;
-  const sx = middle >= 0 ? 1 : -1;
+  const strip = [a, b].find((end) => end.anchor.pose.upright);
+  const sx = (strip ? strip.anchor.x : middle) >= 0 ? 1 : -1;
   if (brush) {
     const slot = slots.next(`${a.rack.id}|brush|${brush.u}`);
     const x = a.offsetX + ((slot % 24) - 11.5) * (PITCH_MM + 1);
     const y = brush.pose.bottomY + U_MM / 2 + ([0, 1, -1][Math.floor(slot / 24) % 3] ?? 0) * PITCH_MM;
-    const beside = (end: End, leg: Leg) => runBeside(slots, end, leg, sx, y);
+    const beside = (end: End, leg: Leg) => runBeside(ctx, slots, end, leg, sx, y);
     return [
       ...legA.points,
       ...beside(a, legA),
@@ -194,8 +227,9 @@ function routeInRack(ctx: RowContext, slots: Slots, a: End, b: End): Vec3[] {
     ];
   }
 
-  const g = gutterPoint(slots, a, sx, legA.z);
-  const zg = legA.z + g.dz;
+  const g = gutterPoint(ctx, slots, a, sx, legA.z);
+  // Along an upright strip the bundle stays behind its outlets instead of going through its housing.
+  const zg = (strip ? Math.min(legA.z, legB.z) : legA.z) + g.dz;
   const points = [
     ...legA.points,
     { x: g.x, y: legA.y, z: legA.z },
@@ -207,9 +241,9 @@ function routeInRack(ctx: RowContext, slots: Slots, a: End, b: End): Vec3[] {
 }
 
 /** Past other devices a cable goes through the side of the rack, not straight across their ports. */
-function runBeside(slots: Slots, end: End, leg: Leg, sx: 1 | -1, y: number): Vec3[] {
+function runBeside(ctx: RowContext, slots: Slots, end: End, leg: Leg, sx: 1 | -1, y: number): Vec3[] {
   if (Math.abs(leg.y - y) < 1.5 * U_MM) return [];
-  const g = gutterPoint(slots, end, sx, leg.z);
+  const g = gutterPoint(ctx, slots, end, sx, leg.z);
   return [
     { x: g.x, y: leg.y, z: leg.z },
     { x: g.x, y, z: leg.z },
@@ -225,7 +259,7 @@ function nearestBrush(ctx: RowContext, end: End) {
 /** Through the gutter to the top of the rack. */
 function riseToTop(ctx: RowContext, slots: Slots, end: End, sx: 1 | -1): Vec3[] {
   const leg = leavePort(ctx, end, Number.POSITIVE_INFINITY);
-  const g = gutterPoint(slots, end, sx, leg.z);
+  const g = gutterPoint(ctx, slots, end, sx, leg.z);
   const top = end.rack.heightU * U_MM + TRAY_ABOVE_RACK_MM;
   const z = leg.z + g.dz;
   return [...leg.points, { x: g.x, y: leg.y, z: leg.z }, { x: g.x, y: leg.y, z }, { x: g.x, y: top, z }];

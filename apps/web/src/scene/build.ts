@@ -1,12 +1,17 @@
 import {
+  ASSUMED_DEPTH_MM,
+  allElements,
   CABLE_RADIUS_MM,
   type CableRoute,
   cachedLayout,
   type DevicePose,
   devicePose,
+  faceHeightMm,
   facePoint,
   HALF_FRONT_MM,
+  isVertical,
   type NetworkIndex,
+  occupiedU,
   RACK_FRONT_MM,
   routeCables,
   rowOffsets,
@@ -14,8 +19,18 @@ import {
   U_MM,
   type Vec3,
 } from '@rackplanner/core';
-import { elementPart, farPart, type Part, PLUG_PARTS, PORT_PARTS, plugFor } from '@rackplanner/library';
-import type { Device, DeviceModelDefinition, Face, Rack } from '@rackplanner/schema';
+import {
+  bayPart,
+  elementPart,
+  farPart,
+  HARDWARE_PARTS,
+  KEYSTONE_PART,
+  type Part,
+  PLUG_PARTS,
+  PORT_PARTS,
+  plugFor,
+} from '@rackplanner/library';
+import type { Device, DeviceModelDefinition, Face, Port, Rack } from '@rackplanner/schema';
 
 /** Plain description of what has to be drawn. No Three.js in here, so it can be tested without a GPU. */
 
@@ -50,7 +65,8 @@ export interface FaceLabel {
 }
 
 export interface RackScene {
-  rack: Rack;
+  /** Null when only a device is shown, as in the model builder. */
+  rack: Rack | null;
   x: number;
   boxes: SolidBox[];
   near: Map<string, PartGroup>;
@@ -180,10 +196,51 @@ function deviceBoxes(device: Device, pose: DevicePose, x: number): SolidBox[] {
     ];
   }
   const plate = model.ears ? RACK_FRONT_MM : pose.widthMm;
+  const kit: SolidBox[] = [];
+  if (inMountingKit(device)) {
+    const height = occupiedU(model) * U_MM - 0.9;
+    kit.push({
+      ...owner,
+      x,
+      y: pose.bottomY + height / 2,
+      z: pose.frontZ - facing * 1.6,
+      w: RACK_FRONT_MM,
+      h: height,
+      d: 1.6,
+      color: '#2b2f35',
+      metal: true,
+    });
+  }
   return [
+    ...kit,
     { ...owner, x: cx, y: cy, z: bodyZ, w: pose.widthMm, h: h - 0.6, d: bodyDepth, color: body, metal: true },
     { ...owner, x: cx, y: cy, z: pose.frontZ - facing, w: plate, h, d: 2, color: model.color },
   ];
+}
+
+/** A small device between the rails needs a tray; the plate of that makes it as wide as the rack. */
+const inMountingKit = (device: Device) =>
+  !device.model.ears && (device.mount === 'front' || device.mount === 'rear');
+
+/** Screws in the ears and the nuts behind them, in the outer holes of the rack units used. */
+function pushScrews(scene: RackScene, device: Device, pose: DevicePose, railZ: number): void {
+  const onRails = device.mount === 'front' || device.mount === 'rear' || device.mount === 'both';
+  if (!onRails || !(device.model.ears || inMountingKit(device))) return;
+  const top = pose.bottomY + occupiedU(device.model) * U_MM;
+  const owner = { deviceId: device.id, flipped: false };
+  const { facing } = pose;
+  for (const side of [-1, 1]) {
+    for (const y of [pose.bottomY + 6.35, top - 6.35]) {
+      const at = { ...owner, x: scene.x + side * 232.5, y };
+      pushPart(scene.near, 'screw', () => HARDWARE_PARTS.screw, { ...at, z: pose.frontZ, out: facing });
+      const behind = -facing as 1 | -1;
+      pushPart(scene.near, 'cage-nut', () => HARDWARE_PARTS.cageNut, {
+        ...at,
+        z: railZ + behind * 2,
+        out: behind,
+      });
+    }
+  }
 }
 
 function pushPart(groups: Map<string, PartGroup>, key: string, part: () => Part, item: PartInstance): void {
@@ -195,12 +252,93 @@ function pushPart(groups: Map<string, PartGroup>, key: string, part: () => Part,
   group.items.push(item);
 }
 
+/** What the ports in a scene are used for; filled while the devices are added. */
+interface PortTargets {
+  centres: SceneData['portCentres'];
+  picks: PickBox[];
+  bodies: PickBox[];
+}
+
+/** Thickness of the cover of a module bay; its ports sit on top of that. */
+const BAY_MM = 0.7;
+
+function pushDevice(
+  scene: RackScene,
+  device: Device,
+  pose: DevicePose,
+  ports: readonly Port[],
+  targets: PortTargets,
+  isConnected: (portId: string) => boolean,
+): void {
+  const { x } = scene;
+  const { model } = device;
+  const boxes = deviceBoxes(device, pose, x);
+  scene.boxes.push(...boxes);
+  for (const b of boxes) {
+    targets.bodies.push({
+      deviceId: device.id,
+      min: { x: b.x - b.w / 2, y: b.y - b.h / 2, z: b.z - b.d / 2 },
+      max: { x: b.x + b.w / 2, y: b.y + b.h / 2, z: b.z + b.d / 2 },
+    });
+  }
+  for (const face of ['front', 'rear'] as const) {
+    scene.labels.push({ deviceId: device.id, name: device.name, face, pose, model });
+  }
+  const place = (area: { face: Face; xMm: number; yMm: number; wMm: number; hMm: number }) => {
+    const p = facePoint(pose, area.face, area.xMm + area.wMm / 2, area.yMm + area.hMm / 2);
+    return { ...p, x: p.x + x, flipped: false, deviceId: device.id };
+  };
+  const bayFaces = new Map<string, Face>();
+  for (const bay of model.moduleBays) {
+    const filled = Boolean(bay.module);
+    bayFaces.set(bay.id, bay.face);
+    const key = `bay:${filled}:${bay.wMm}x${bay.hMm}`;
+    for (const level of [scene.near, scene.far]) {
+      pushPart(level, key, () => bayPart(filled, bay.wMm, bay.hMm), place(bay));
+    }
+  }
+  for (const element of allElements(model)) {
+    const { kind, wMm, hMm } = element;
+    const key = `element:${kind}:${wMm}x${hMm}`;
+    const levels = kind === 'cable-ring' || kind === 'drive-bay' ? [scene.near, scene.far] : [scene.near];
+    for (const level of levels) pushPart(level, key, () => elementPart(kind, wMm, hMm), place(element));
+  }
+  const byKey = new Map(ports.map((p) => [p.modelKey, p]));
+  for (const placed of cachedLayout(model).ports) {
+    const port = byKey.get(placed.key);
+    const p = facePoint(pose, placed.face, placed.xMm, placed.yMm);
+    const raised = placed.bayId !== null && bayFaces.get(placed.bayId) === placed.face ? BAY_MM : 0;
+    const item: PartInstance = {
+      ...p,
+      x: p.x + x,
+      z: p.z + p.out * raised,
+      flipped: placed.flipped,
+      deviceId: device.id,
+      ...(port && { portId: port.id }),
+    };
+    const { portType, wMm, hMm } = placed;
+    pushPart(scene.near, `port:${portType}`, () => PORT_PARTS[portType], item);
+    pushPart(scene.far, `port:${portType}`, () => farPart(portType, wMm, hMm), item);
+    if (placed.keystone) pushPart(scene.near, 'keystone', () => KEYSTONE_PART, { ...item, flipped: false });
+    if (!port) continue;
+    targets.centres.set(port.id, { x: item.x, y: p.y, z: item.z, out: p.out, w: wMm, h: hMm });
+    const reach = isConnected(port.id) ? 30 : 3;
+    targets.picks.push({
+      portId: port.id,
+      deviceId: device.id,
+      min: { x: item.x - wMm / 2, y: p.y - hMm / 2, z: Math.min(p.z, p.z + p.out * reach) },
+      max: { x: item.x + wMm / 2, y: p.y + hMm / 2, z: Math.max(p.z, p.z + p.out * reach) },
+    });
+  }
+}
+
 /** Collects everything visible in one row of racks. */
 export function buildScene(net: NetworkIndex, racks: readonly Rack[]): SceneData {
   const offsets = rowOffsets(racks);
   const portCentres: SceneData['portCentres'] = new Map();
   const pickPorts: PickBox[] = [];
   const pickBodies: PickBox[] = [];
+  const targets = { centres: portCentres, picks: pickPorts, bodies: pickBodies };
   const rackOfPort = new Map<string, RackScene>();
 
   const scenes = racks.map((rack): RackScene => {
@@ -216,54 +354,10 @@ export function buildScene(net: NetworkIndex, racks: readonly Rack[]): SceneData
     };
     for (const device of devices) {
       const pose = devicePose(rack, device, devices);
-      const { model } = device;
-      const boxes = deviceBoxes(device, pose, x);
-      scene.boxes.push(...boxes);
-      for (const b of boxes) {
-        pickBodies.push({
-          deviceId: device.id,
-          min: { x: b.x - b.w / 2, y: b.y - b.h / 2, z: b.z - b.d / 2 },
-          max: { x: b.x + b.w / 2, y: b.y + b.h / 2, z: b.z + b.d / 2 },
-        });
-      }
-      for (const face of ['front', 'rear'] as const) {
-        scene.labels.push({ deviceId: device.id, name: device.name, face, pose, model });
-      }
-      for (const element of model.elements) {
-        const { kind, wMm, hMm } = element;
-        const p = facePoint(pose, element.face, element.xMm + wMm / 2, element.yMm + hMm / 2);
-        const item = { ...p, x: p.x + x, flipped: false, deviceId: device.id };
-        const key = `element:${kind}:${wMm}x${hMm}`;
-        pushPart(scene.near, key, () => elementPart(kind, wMm, hMm), item);
-        if (kind === 'cable-ring' || kind === 'drive-bay') {
-          pushPart(scene.far, key, () => elementPart(kind, wMm, hMm), item);
-        }
-      }
-      const byKey = new Map((net.portsByOwner.get(device.id) ?? []).map((p) => [p.modelKey, p]));
-      for (const placed of cachedLayout(model).ports) {
-        const port = byKey.get(placed.key);
-        const p = facePoint(pose, placed.face, placed.xMm, placed.yMm);
-        const item: PartInstance = {
-          ...p,
-          x: p.x + x,
-          flipped: placed.flipped,
-          deviceId: device.id,
-          ...(port && { portId: port.id }),
-        };
-        const { portType, wMm, hMm } = placed;
-        pushPart(scene.near, `port:${portType}`, () => PORT_PARTS[portType], item);
-        pushPart(scene.far, `port:${portType}`, () => farPart(portType, wMm, hMm), item);
-        if (!port) continue;
-        portCentres.set(port.id, { x: item.x, y: p.y, z: p.z, out: p.out, w: wMm, h: hMm });
-        rackOfPort.set(port.id, scene);
-        const reach = net.endByPort.has(port.id) ? 30 : 3;
-        pickPorts.push({
-          portId: port.id,
-          deviceId: device.id,
-          min: { x: item.x - wMm / 2, y: p.y - hMm / 2, z: Math.min(p.z, p.z + p.out * reach) },
-          max: { x: item.x + wMm / 2, y: p.y + hMm / 2, z: Math.max(p.z, p.z + p.out * reach) },
-        });
-      }
+      const ports = net.portsByOwner.get(device.id) ?? [];
+      pushDevice(scene, device, pose, ports, targets, (portId) => net.endByPort.has(portId));
+      pushScrews(scene, device, pose, pose.facing === 1 ? 0 : -rack.railDistanceMm);
+      for (const port of ports) if (portCentres.has(port.id)) rackOfPort.set(port.id, scene);
     }
     return scene;
   });
@@ -276,7 +370,7 @@ export function buildScene(net: NetworkIndex, racks: readonly Rack[]): SceneData
       .find((found) => found);
     return {
       cableId: route.cableId,
-      rackId: (scene || scenes[0])?.rack.id ?? '',
+      rackId: (scene || scenes[0])?.rack?.id ?? '',
       color: cable?.color ?? '#8a9099',
       radius: CABLE_RADIUS_MM[kind],
       points: smoothRoute(route.points, 24, 2),
@@ -302,8 +396,8 @@ export function buildScene(net: NetworkIndex, racks: readonly Rack[]): SceneData
   }
 
   const heightMm = Math.max(...racks.map((r) => r.heightU * U_MM), U_MM);
-  const left = Math.min(...scenes.map((s) => s.x - s.rack.widthMm / 2), -HALF_FRONT_MM);
-  const right = Math.max(...scenes.map((s) => s.x + s.rack.widthMm / 2), HALF_FRONT_MM);
+  const left = Math.min(...racks.map((r) => (offsets.get(r.id) ?? 0) - r.widthMm / 2), -HALF_FRONT_MM);
+  const right = Math.max(...racks.map((r) => (offsets.get(r.id) ?? 0) + r.widthMm / 2), HALF_FRONT_MM);
   const deepest = Math.max(...racks.map((r) => r.railDistanceMm), 0);
   return {
     racks: scenes,
@@ -313,5 +407,48 @@ export function buildScene(net: NetworkIndex, racks: readonly Rack[]): SceneData
     portCentres,
     heightMm,
     bounds: { min: { x: left, y: -80, z: -deepest - 100 }, max: { x: right, y: heightMm + 120, z: 100 } },
+  };
+}
+
+/** One device without a rack around it, for the model builder and the library. */
+export function buildModelScene(model: DeviceModelDefinition): SceneData {
+  const base = { customerId: '', drawingId: '', originId: null, rackId: '', modelId: null, name: '' };
+  const none = { shelfDeviceId: null, xMm: null, mac: null, serial: null, externalId: null };
+  const device: Device = {
+    ...base,
+    ...none,
+    id: 'model',
+    managementIp: null,
+    notes: '',
+    mount: 'shelf',
+    positionU: 1,
+    model,
+  };
+  const heightMm = faceHeightMm(model);
+  const depthMm = model.depthMm ?? (isVertical(model) ? 60 : ASSUMED_DEPTH_MM);
+  const pose: DevicePose = {
+    facing: 1,
+    centerX: 0,
+    bottomY: 0,
+    heightMm,
+    widthMm: model.widthMm,
+    depthMm,
+    depthKnown: model.depthMm !== null,
+    frontZ: 0,
+    rearZ: -depthMm,
+    upright: isVertical(model),
+  };
+  const scene: RackScene = { rack: null, x: 0, boxes: [], near: new Map(), far: new Map(), labels: [] };
+  const targets: PortTargets = { centres: new Map(), picks: [], bodies: [] };
+  pushDevice(scene, device, pose, [], targets, () => false);
+  const half = (model.ears ? RACK_FRONT_MM : model.widthMm) / 2;
+  return {
+    racks: [scene],
+    cables: [],
+    pickPorts: [],
+    pickBodies: targets.bodies,
+    portCentres: targets.centres,
+    heightMm,
+    bounds: { min: { x: -half, y: 0, z: -depthMm }, max: { x: half, y: heightMm, z: 0 } },
   };
 }

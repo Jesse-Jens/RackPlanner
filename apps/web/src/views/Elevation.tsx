@@ -1,4 +1,13 @@
-import { displayU, HALF_FRONT_MM, type PlacedItem, sideOf, U_MM, uRange } from '@rackplanner/core';
+import {
+  type DevicePose,
+  devicePose,
+  displayU,
+  HALF_FRONT_MM,
+  type PlacedItem,
+  sideOf,
+  U_MM,
+  uRange,
+} from '@rackplanner/core';
 import type { Device, Face, Rack } from '@rackplanner/schema';
 import { memo, useEffect, useRef, useState } from 'react';
 import { useStore, useTranslate } from '../store.ts';
@@ -9,8 +18,14 @@ const NAMES_MM = 96;
 const FRAME_MM = HALF_FRONT_MM + 8;
 const ZOOMS = [0.7, 1, 1.4, 2, 2.8];
 
-const Slots = memo(function Slots(props: { rack: Rack; side: Face; chosenU: number | null }) {
-  const { rack, side, chosenU } = props;
+const Slots = memo(function Slots(props: {
+  rack: Rack;
+  side: Face;
+  chosenU: number | null;
+  /** Half the width of the drawn frame. */
+  frame: number;
+}) {
+  const { rack, side, chosenU, frame } = props;
   const t = useTranslate();
   const select = useStore((s) => s.select);
   return Array.from({ length: rack.heightU }, (_, i) => {
@@ -31,14 +46,9 @@ const Slots = memo(function Slots(props: { rack: Rack; side: Face; chosenU: numb
           choose();
         }}
       >
-        <rect
-          x={-FRAME_MM - NUMBERS_MM}
-          width={NUMBERS_MM + 2 * FRAME_MM}
-          height={U_MM}
-          className="slot-target"
-        />
+        <rect x={-frame - NUMBERS_MM} width={NUMBERS_MM + 2 * frame} height={U_MM} className="slot-target" />
         <line x1={-HALF_FRONT_MM} x2={HALF_FRONT_MM} y1={U_MM} y2={U_MM} className="slot-line" />
-        <text x={-FRAME_MM - 9} y={U_MM / 2} className="slot-number">
+        <text x={-frame - 9} y={U_MM / 2} className="slot-number">
           {displayU(rack, u)}
         </text>
       </g>
@@ -58,20 +68,19 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
 
   const height = rack.heightU * U_MM;
   const items: readonly PlacedItem[] = devices;
-  const topOf = (d: Device) => height - ((d.positionU ?? 1) - 1 + d.model.uHeight) * U_MM;
+  const topOf = (pose: DevicePose) => height - pose.bottomY - pose.heightMm;
 
   // Devices on the opposite rails are drawn first; whatever hangs on this side covers them.
   const mounted = devices
-    .filter((d) => uRange(d))
     .map((device) => {
+      const pose = devicePose(rack, device, items);
       const own = sideOf(device, items);
-      const facing = own === 'rear' ? 'rear' : 'front';
-      return {
-        device,
-        here: own === side || own === 'both',
-        face: facing === side ? 'front' : 'rear',
-      } as const;
+      const here = pose.upright ? side === 'rear' : own === side || own === 'both';
+      const face = (pose.facing === 1 ? 'front' : 'rear') === side ? ('front' as const) : ('rear' as const);
+      return { device, pose, here, face };
     })
+    // The sides of the cabinet hide an upright power strip from the front.
+    .filter(({ pose, here, device }) => (pose.upright ? here : device.positionU !== null))
     .toSorted(
       (a, b) =>
         Number(a.here) - Number(b.here) ||
@@ -86,13 +95,12 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
       }),
   );
   const nameOnSide = (m: (typeof mounted)[number]) =>
-    m.device.mount !== 'shelf' && (m.here || !covered.has(m.device.positionU ?? 0));
+    !m.pose.upright && m.device.mount !== 'shelf' && (m.here || !covered.has(m.device.positionU ?? 0));
 
-  const leftOf = (d: Device, face: 'front' | 'rear') => {
-    if (d.mount !== 'shelf') return -d.model.widthMm / 2;
-    const fromLeft = -HALF_FRONT_MM + 20 + (d.xMm ?? 0);
-    return face === 'front' ? fromLeft : -fromLeft - d.model.widthMm;
-  };
+  const mirror = side === 'front' ? 1 : -1;
+  const leftOf = (pose: DevicePose) => mirror * pose.centerX - pose.widthMm / 2;
+  const uprights = mounted.filter((m) => m.pose.upright).map((m) => m.pose);
+  const frame = Math.max(FRAME_MM, ...uprights.map((p) => Math.abs(p.centerX) + p.widthMm / 2 + 6));
 
   const selectedPort = selection?.kind === 'port' ? selection.id : null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the side decides which ports are in the drawing
@@ -103,7 +111,7 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selectedPort, side]);
 
-  const width = NUMBERS_MM + 2 * FRAME_MM + NAMES_MM;
+  const width = NUMBERS_MM + 2 * frame + NAMES_MM;
   return (
     <div className="elevation">
       <div className="elevation-zoom">
@@ -126,27 +134,21 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
       </div>
       <div className="elevation-scroll" ref={scroller}>
         <svg
-          viewBox={`${-NUMBERS_MM - FRAME_MM} -14 ${width} ${height + 28}`}
+          viewBox={`${-NUMBERS_MM - frame} -14 ${width} ${height + 28}`}
           style={{ width: `${zoom * 100}%` }}
           role="group"
           aria-label={`${rack.name}, ${t(side)}`}
           className={highlight ? 'has-highlight' : undefined}
         >
-          <rect
-            x={-FRAME_MM}
-            y={-6}
-            width={2 * FRAME_MM}
-            height={height + 12}
-            rx={3}
-            className="rack-frame"
-          />
+          <rect x={-frame} y={-6} width={2 * frame} height={height + 12} rx={3} className="rack-frame" />
           <rect x={-225} y={0} width={450} height={height} className="rack-opening" />
           <Slots
             rack={rack}
             side={side}
+            frame={frame}
             chosenU={selection?.kind === 'slot' && selection.side === side ? selection.u : null}
           />
-          {mounted.map(({ device, here, face }) => {
+          {mounted.map(({ device, pose, here, face }) => {
             const active = selection?.kind === 'device' && selection.id === device.id;
             return (
               <g
@@ -154,7 +156,7 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
                 role="button"
                 tabIndex={0}
                 aria-label={device.name}
-                transform={`translate(${leftOf(device, face)} ${topOf(device)})`}
+                transform={`translate(${leftOf(pose)} ${topOf(pose)})`}
                 className={`device ${here ? '' : 'device--behind'} ${active ? 'device--selected' : ''}`}
                 data-device={device.id}
                 onClick={() => select({ kind: 'device', id: device.id })}
@@ -171,8 +173,8 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
           {mounted.filter(nameOnSide).map((m) => (
             <text
               key={m.device.id}
-              x={FRAME_MM + 9}
-              y={topOf(m.device) + (m.device.model.uHeight * U_MM) / 2}
+              x={frame + 9}
+              y={topOf(m.pose) + m.pose.heightMm / 2}
               className={`device-name ${m.here ? '' : 'device-name--behind'}`}
             >
               {m.device.name}

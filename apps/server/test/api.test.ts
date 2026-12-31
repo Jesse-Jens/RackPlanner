@@ -17,7 +17,13 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none' }> = {
   'PATCH /api/users/:id': { ids: 'none' },
   'POST /api/users/:id/invite': { ids: 'none' },
   'GET /api/audit': { ids: 'none' },
+  // The library is shared and says nothing about customers.
   'GET /api/models': { ids: 'none' },
+  'GET /api/models/:modelId': { ids: 'none' },
+  'POST /api/models': { ids: 'none' },
+  'PUT /api/models/:modelId': { ids: 'none' },
+  'DELETE /api/models/:modelId': { ids: 'none' },
+  'GET /api/modules': { ids: 'none' },
   'GET /api/customers': { ids: 'none' },
   'POST /api/customers': { ids: 'none' },
   // Staff may open every customer, and there is no second id in the address to mix up.

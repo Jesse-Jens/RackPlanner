@@ -1,10 +1,12 @@
-import { cachedLayout, facePoint, U_MM } from '@rackplanner/core';
-import type { DeviceModelDefinition, Face } from '@rackplanner/schema';
+import { cachedLayout, facePoint, labelSpot, U_MM } from '@rackplanner/core';
+import type { DeviceModelDefinition, Face, Rack } from '@rackplanner/schema';
 import * as THREE from 'three';
 import type { FaceLabel, RackScene } from './build.ts';
 
 const FONT = '"IBM Plex Sans", sans-serif';
 const PX_PER_MM = 4;
+/** Every graphics card can handle textures of this size; an upright power strip would need more. */
+const MAX_TEXTURE_PX = 4096;
 
 /** Labels are drawn once the font is there, otherwise the first scene would use a fallback font. */
 export async function loadLabelFonts(): Promise<void> {
@@ -73,17 +75,21 @@ function quadsMesh(quads: readonly Quad[], texture: THREE.Texture): THREE.Mesh {
   return new THREE.Mesh(geometry, material);
 }
 
-function drawPortNumbers(ctx: CanvasRenderingContext2D, model: DeviceModelDefinition, face: Face): void {
-  ctx.scale(PX_PER_MM, PX_PER_MM);
+function drawPortNumbers(
+  ctx: CanvasRenderingContext2D,
+  model: DeviceModelDefinition,
+  face: Face,
+  scale: number,
+): void {
+  ctx.scale(scale, scale);
   ctx.fillStyle = isDark(model.color) ? '#d5dae0' : '#2a2f36';
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `500 3.2px ${FONT}`;
   for (const port of cachedLayout(model).ports) {
     if (port.face !== face || port.function === 'power_in') continue;
-    const below = port.flipped;
-    const text = /\d/.test(port.name) ? String(port.number) : port.name;
-    ctx.fillText(text, port.xMm, port.yMm + (below ? 1 : -1) * (port.hMm / 2 + 2.3));
+    const { xMm, yMm, anchor } = labelSpot(model, port);
+    ctx.textAlign = anchor === 'end' ? 'right' : 'center';
+    ctx.fillText(port.label, xMm, yMm);
   }
 }
 
@@ -91,7 +97,8 @@ const modelKeys = new WeakMap<DeviceModelDefinition, string>();
 function keyOf(model: DeviceModelDefinition): string {
   let key = modelKeys.get(model);
   if (!key) {
-    key = JSON.stringify([model.blocks, model.color, model.widthMm, model.uHeight]);
+    const { blocks, color, widthMm, uHeight, heightMm, moduleBays, power } = model;
+    key = JSON.stringify([blocks, color, widthMm, uHeight, heightMm, moduleBays, power.inlets]);
     modelKeys.set(model, key);
   }
   return key;
@@ -107,10 +114,11 @@ function portNumberMeshes(scene: RackScene): THREE.Mesh[] {
   );
   return [...groups.values()].map((labels) => {
     const { model, face, pose } = labels[0] as FaceLabel;
+    const scale = Math.min(PX_PER_MM, MAX_TEXTURE_PX / Math.max(pose.widthMm, pose.heightMm));
     const texture = canvasTexture(
-      Math.round(pose.widthMm * PX_PER_MM),
-      Math.round(pose.heightMm * PX_PER_MM),
-      (ctx) => drawPortNumbers(ctx, model, face),
+      Math.round(pose.widthMm * scale),
+      Math.round(pose.heightMm * scale),
+      (ctx) => drawPortNumbers(ctx, model, face, scale),
     );
     const quads = labels.map(({ pose: p }): Quad => {
       const centre = facePoint(p, face, p.widthMm / 2, p.heightMm / 2);
@@ -132,7 +140,7 @@ const NAME_MM = { w: 60, h: 6 };
 /** Device names, all in one texture. */
 function nameMesh(scene: RackScene): THREE.Mesh | null {
   const { labels } = scene;
-  if (labels.length === 0) return null;
+  if (!labels.some((l) => l.name)) return null;
   const rows = Math.ceil(labels.length / CELL.columns);
   const [width, height] = [CELL.w * CELL.columns, CELL.h * rows];
   const cell = (i: number) => [(i % CELL.columns) * CELL.w, Math.floor(i / CELL.columns) * CELL.h] as const;
@@ -142,24 +150,27 @@ function nameMesh(scene: RackScene): THREE.Mesh | null {
     for (const [i, label] of labels.entries()) {
       const [x, y] = cell(i);
       ctx.fillStyle = isDark(label.model.color) ? '#f1f3f5' : '#14181d';
-      ctx.fillText(label.name, x + 2, y + CELL.h / 2, CELL.w - 4);
+      const room = (CELL.w * Math.min(NAME_MM.w, label.pose.widthMm - 8)) / NAME_MM.w;
+      ctx.fillText(label.name, x + 2, y + CELL.h / 2, room - 4);
     }
   });
   const quads = labels.map((label, i): Quad => {
-    const centre = facePoint(label.pose, label.face, 5 + NAME_MM.w / 2, 4.6);
+    const w = Math.min(NAME_MM.w, label.pose.widthMm - 8);
+    const centre = facePoint(label.pose, label.face, 4 + w / 2, 4.6);
     const [x, y] = cell(i);
     return {
       centre: { ...centre, x: centre.x + scene.x },
       out: centre.out,
-      ...NAME_MM,
-      uv: [x / width, 1 - (y + CELL.h) / height, (x + CELL.w) / width, 1 - y / height],
+      w,
+      h: NAME_MM.h,
+      uv: [x / width, 1 - (y + CELL.h) / height, (x + (CELL.w * w) / NAME_MM.w) / width, 1 - y / height],
     };
   });
   return quadsMesh(quads, texture);
 }
 
 /** U numbers on all four rails and the rack name on both sides of the top. */
-function rackMeshes({ rack, x }: RackScene): THREE.Mesh[] {
+function rackMeshes(rack: Rack, x: number): THREE.Mesh[] {
   const size = 48;
   const numbers = canvasTexture(size * 8, size * 7, (ctx) => {
     ctx.fillStyle = '#c3c9d1';
@@ -217,5 +228,8 @@ export interface TextLayers {
 
 export function createText(scene: RackScene): TextLayers {
   const names = nameMesh(scene);
-  return { rack: rackMeshes(scene), detail: [...portNumberMeshes(scene), ...(names ? [names] : [])] };
+  return {
+    rack: scene.rack ? rackMeshes(scene.rack, scene.x) : [],
+    detail: [...portNumberMeshes(scene), ...(names ? [names] : [])],
+  };
 }

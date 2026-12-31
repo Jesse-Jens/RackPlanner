@@ -1,5 +1,5 @@
 import type { ApplyFailure } from '@rackplanner/core';
-import type { Command, CustomerDetails, CustomerSummary, Dossier, LibraryModel } from '@rackplanner/schema';
+import type { Command, CustomerDetails, CustomerSummary, Dossier } from '@rackplanner/schema';
 
 export type ApiFailure =
   | ApplyFailure
@@ -51,7 +51,6 @@ async function reasonOf(response: Response): Promise<string> {
 }
 
 export const api = {
-  models: () => request<LibraryModel[]>('GET', '/models'),
   customers: () => request<CustomerSummary[]>('GET', '/customers'),
   customer: (id: string) => request<CustomerDetails>('GET', `/customers/${id}`),
   dossier: (drawing: string) => request<Dossier>('GET', drawing),

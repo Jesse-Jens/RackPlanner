@@ -5,7 +5,8 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./netbox": "./src/netbox.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."
@@ -13,5 +14,8 @@
   "dependencies": {
     "@rackplanner/core": "workspace:*",
     "@rackplanner/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
   }
 }

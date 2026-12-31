@@ -1,5 +1,6 @@
 export * from './addresses.ts';
 export * from './apply.ts';
+export * from './arrange.ts';
 export * from './builder.ts';
 export * from './colors.ts';
 export * from './connect.ts';
@@ -7,7 +8,10 @@ export * from './diff.ts';
 export * from './edit.ts';
 export * from './layout.ts';
 export * from './length.ts';
+export * from './library-search.ts';
 export * from './links.ts';
+export * from './model-edit.ts';
+export * from './models.ts';
 export * from './network.ts';
 export * from './placement.ts';
 export * from './port-specs.ts';

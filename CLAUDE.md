@@ -13,6 +13,7 @@ pnpm check        # lint, typecheck and unit tests
 pnpm build        # typecheck and build the web app; the server serves apps/web/dist
 pnpm test:e2e     # browser tests; stop `pnpm dev` first
 pnpm db:generate  # new migration after a change in apps/server/src/db/schema.ts
+pnpm run netbox   # convert the NetBox device library again (needs internet)
 ```
 
 - Needs Node 26. Node runs the TypeScript files directly, so imports end in `.ts` and only erasable syntax is allowed.
@@ -21,13 +22,17 @@ pnpm db:generate  # new migration after a change in apps/server/src/db/schema.ts
 
 ## Structure
 
-| Folder             | Content                                                                                                                                                                          |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/schema`  | Zod schemas and types, shared by server and web                                                                                                                                  |
-| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes. No React, no database                                                                                     |
-| `packages/library` | Device templates and 3D parts as plain data                                                                                                                                      |
-| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/http.ts` protects every request |
-| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D                                                                                   |
+| Folder             | Content                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/schema`  | Zod schemas and types, shared by server and web                                                                                                                                   |
+| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes. No React, no database                                                                                      |
+| `packages/library` | Device templates, modules and 3D parts as plain data. `data/` is made by `tools/netbox`, do not edit it by hand; import it only on the server, from `@rackplanner/library/netbox` |
+| `tools/netbox`     | Converts the NetBox device library; corrections with a source go in `src/known.ts`                                                                                                |
+| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/http.ts` protects every request  |
+| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D, `src/library.ts` loads models                                                     |
+
+A device in a rack has its own copy of its model, including the modules in its bays. Triggers of the database
+are in `apps/server/src/db/rules.sql` and are made again at every start, so migrations do not contain them.
 
 Units are millimetres. Face coordinates start top-left of the chassis with y down. Rack space has x to
 the right, y up and z towards the viewer; the origin is the middle of the bottom of the front rails.

@@ -58,10 +58,14 @@ export class SceneGraph {
       for (const { part, items } of scene.near.values()) near.add(this.#parts(partGeometry(part), items));
       for (const { part, items } of scene.far.values()) far.add(this.#parts(partGeometry(part), items));
       const text = createText(scene);
-      this.group.add(...text.rack);
+      if (text.rack.length > 0) this.group.add(...text.rack);
       if (text.detail.length > 0) near.add(...text.detail);
       this.#texts.push(...text.detail.map((m) => m.material as THREE.MeshBasicMaterial));
       const { rack, x } = scene;
+      if (!rack) {
+        far.visible = false;
+        continue;
+      }
       const centre = new THREE.Vector3(x, (rack.heightU * 44.45) / 2, -rack.railDistanceMm / 2);
       this.#switches.push({ centre, threshold: DETAIL_PX_PER_MM, near, far });
 

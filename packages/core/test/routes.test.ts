@@ -12,7 +12,7 @@ import {
 import { builder, item, model, panelModel, switchModel } from './fixtures.ts';
 
 describe('space', () => {
-  const rack = { railDistanceMm: 740 };
+  const rack = { railDistanceMm: 740, widthMm: 800 };
   it('mirrors a device on the rear rails', () => {
     const front = item('f', 3, { model: switchModel });
     const rear = item('r', 3, { model: switchModel, mount: 'rear' });

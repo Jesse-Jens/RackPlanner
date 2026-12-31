@@ -61,8 +61,10 @@ export function Problem({ children }: { children: ReactNode }) {
   ) : null;
 }
 
-/** The browser's own modal dialog: keeps the focus inside and closes with Escape. */
-/** Without `onClose` the person has to choose one of the buttons inside. */
+/**
+ * The browser's own modal dialog: keeps the focus inside and closes with Escape. Without `onClose` the
+ * person has to choose one of the buttons inside.
+ */
 export function Dialog(props: { title: string; wide?: boolean; onClose?: () => void; children: ReactNode }) {
   const { title, wide, onClose, children } = props;
   const t = useTranslate();

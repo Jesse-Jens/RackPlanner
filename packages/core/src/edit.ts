@@ -18,6 +18,7 @@ import {
   type Transceiver,
 } from '@rackplanner/schema';
 import { portsForDevice } from './layout.ts';
+import { lostPorts } from './models.ts';
 import type { NetworkIndex } from './network.ts';
 
 type NewDevice = Pick<Device, 'rackId' | 'name' | 'mount' | 'positionU' | 'model'> &
@@ -42,6 +43,9 @@ export type CableStyle = Pick<Cable, 'kind' | 'color'> &
  * Collects the changes for one step that a person takes, such as removing a rack with everything in
  * it. Later calls see the result of earlier ones. Nothing happens until the changes are applied.
  */
+/** Per port key: remove its cable, keep the cable with a loose end, or plug it in somewhere else. */
+export type Rescue = Record<string, 'remove' | 'loose' | { moveTo: string }>;
+
 export class Edit {
   readonly #dossier: Dossier;
   readonly #net: NetworkIndex;
@@ -356,16 +360,20 @@ export class Edit {
     return rack;
   }
 
-  /** Gives a device another version of its model. Ports that still exist keep their id and cables. */
-  changeModel(id: string, model: DeviceModelDefinition): void {
+  /**
+   * Gives a device another version of its model, or another module. Ports that still exist keep their id
+   * and cables. `rescue` says per port key what to do with a cable whose port disappears; without an
+   * answer the cable is removed with the port.
+   */
+  changeModel(id: string, model: DeviceModelDefinition, rescue: Rescue = {}): void {
     const device = this.get('devices', id);
     if (!device) return;
+    const lost = lostPorts(this.#net, device, model);
     this.update('devices', id, { model });
     const wanted = portsForDevice(model, { ...this.#scope(), deviceId: id }, this.#newId);
     const old = new Map(this.portsOf(id).map((p) => [p.modelKey, p]));
     const idOf = new Map(wanted.map((p) => [p.id, old.get(p.modelKey)?.id ?? p.id]));
-    const keys = new Set(wanted.map((p) => p.modelKey));
-    for (const port of old.values()) if (!keys.has(port.modelKey)) this.removePort(port.id);
+    const idByKey = new Map(wanted.map((p) => [p.modelKey, idOf.get(p.id) as string]));
     const before = portsForDevice(device.model, { ...this.#scope(), deviceId: id }, this.#newId);
     const standardNames = new Map(before.map((p) => [p.modelKey, p.name]));
     for (const port of wanted) {
@@ -384,6 +392,25 @@ export class Edit {
         ...(!renamed && { name }),
       });
     }
+    for (const port of lost) {
+      const answer = rescue[port.modelKey] ?? 'remove';
+      const end = this.endAt(port.id);
+      const to = typeof answer === 'object' ? idByKey.get(answer.moveTo) : undefined;
+      if (!end) continue;
+      if (answer === 'remove') this.removeCable(end.cableId);
+      else if (to) this.#plugOver(port.id, to, end);
+      else this.unplug(end);
+    }
+    for (const port of old.values()) if (!idByKey.has(port.modelKey)) this.removePort(port.id);
+  }
+
+  /** Moves a cable with its transceiver and port settings to another port of the same device. */
+  #plugOver(from: string, to: string, end: CableEnd): void {
+    this.update('cableEnds', end.id, { portId: to });
+    const module = this.#moduleIn(from);
+    if (module && !this.#moduleIn(to)) this.update('transceivers', module.id, { portId: to });
+    const config = this.get('portConfigs', from);
+    if (config && !this.get('portConfigs', to)) this.insert('portConfigs', { ...config, portId: to });
   }
 
   // Cables
@@ -412,6 +439,13 @@ export class Edit {
     const others = Array.isArray(b) ? (b as string[]) : [b as string | null];
     for (const [i, portId] of others.entries()) end('B', i + 1, portId);
     return cable;
+  }
+
+  /** Keeps the cable, with this end not plugged in. A cable without any end left is removed. */
+  unplug(end: CableEnd): void {
+    const others = this.endsOf(end.cableId).filter((e) => e.id !== end.id);
+    if (others.every((e) => e.portId === null)) this.removeCable(end.cableId);
+    else this.update('cableEnds', end.id, { portId: null });
   }
 
   removeCable(id: string): void {

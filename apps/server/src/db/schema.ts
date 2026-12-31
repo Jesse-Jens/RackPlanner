@@ -1,4 +1,4 @@
-import type { DeviceModelDefinition } from '@rackplanner/schema';
+import type { DeviceModelDefinition, ModelSummary, ModuleDefinition } from '@rackplanner/schema';
 import * as e from '@rackplanner/schema';
 import { sql } from 'drizzle-orm';
 import {
@@ -161,19 +161,40 @@ export const deviceModels = sqliteTable(
   'device_models',
   {
     id: id(),
-    isTemplate: integer('is_template', { mode: 'boolean' }).notNull(),
+    origin: text('origin', { enum: e.MODEL_ORIGINS }).notNull(),
     vendor: text('vendor').notNull(),
     model: text('model').notNull(),
     category: text('category', { enum: e.DEVICE_CATEGORIES }).notNull(),
     version: integer('version').notNull().default(1),
+    /** A built-in model that a user corrected; new versions of the application leave it alone. */
+    modified: integer('modified', { mode: 'boolean' }).notNull().default(false),
     layoutStatus: text('layout_status', { enum: e.LAYOUT_STATUSES }).notNull(),
     /** Where the layout and sizes come from, for example a datasheet. */
-    source: text('source'),
+    source: text('source').notNull().default(''),
     definition: text('definition', { mode: 'json' }).$type<DeviceModelDefinition>().notNull(),
+    /** What the list shows, so it does not have to read thousands of definitions. */
+    summary: text('summary', { mode: 'json' }).$type<ModelSummary>().notNull(),
   },
   (t) => [
+    check('device_models_origin', oneOf(t.origin, e.MODEL_ORIGINS)),
     check('device_models_category', oneOf(t.category, e.DEVICE_CATEGORIES)),
     check('device_models_status', oneOf(t.layoutStatus, e.LAYOUT_STATUSES)),
+  ],
+);
+
+/** Modules for the slots of devices. Placed devices hold a copy, so nothing refers to these rows. */
+export const moduleTypes = sqliteTable(
+  'module_types',
+  {
+    id: id(),
+    origin: text('origin', { enum: e.MODEL_ORIGINS }).notNull(),
+    vendor: text('vendor').notNull(),
+    model: text('model').notNull(),
+    definition: text('definition', { mode: 'json' }).$type<ModuleDefinition>().notNull(),
+  },
+  (t) => [
+    index('module_types_by_vendor').on(t.vendor),
+    check('module_types_origin', oneOf(t.origin, e.MODEL_ORIGINS)),
   ],
 );
 

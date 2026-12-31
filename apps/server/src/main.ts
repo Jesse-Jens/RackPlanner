@@ -1,15 +1,15 @@
 import { join } from 'node:path';
-import { LIBRARY } from '@rackplanner/library';
 import { generateSecret } from 'otplib';
 import { buildApp } from './app.ts';
+import { builtIn } from './builtin.ts';
 import { loadConfig } from './config.ts';
 import { SYSTEM } from './db/audit.ts';
 import { openDatabase } from './db/client.ts';
-import { syncTemplates } from './db/library.ts';
+import { syncLibrary } from './db/library.ts';
 
 const config = loadConfig(process.env);
 const db = openDatabase(join(config.dataDir, 'rackplanner.db'));
-syncTemplates(db, LIBRARY);
+syncLibrary(db, builtIn());
 
 const { staff, customer, services } = await buildApp({ config, db, logger: true });
 const { accounts } = services;
