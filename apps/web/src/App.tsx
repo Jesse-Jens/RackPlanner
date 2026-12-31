@@ -27,7 +27,9 @@ function Header() {
   const { isAdmin } = useRole();
   const dossier = useStore((s) => s.dossier);
   const leave = async () => {
-    const waiting = (await allQueues().catch(() => [])).reduce((sum, q) => sum + q.commands.length, 0);
+    const stored = (await allQueues().catch(() => [])).reduce((sum, q) => sum + q.commands.length, 0);
+    const { kept, pending } = useStore.getState();
+    const waiting = stored + (kept === 'no' ? pending.length : 0);
     if (waiting === 0 || window.confirm(t('signOutUnsent', { n: waiting }))) await signOut();
   };
   const here = path.startsWith('/c/');

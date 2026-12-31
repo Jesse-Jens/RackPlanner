@@ -128,6 +128,18 @@ test('shows both sides when someone else changed the same rack', async ({ page, 
 });
 
 test('keeps changes while there is no connection, also after a reload', async ({ page, problems }) => {
+  // Storing something can take a while. Until then the page must not say that it is waiting safely.
+  await page.addInitScript(() => {
+    const { open } = IDBFactory.prototype;
+    IDBFactory.prototype.open = function (...args) {
+      const real = open.apply(this, args);
+      const slow = { onupgradeneeded: null, onsuccess: null, onerror: null } as unknown as IDBOpenDBRequest;
+      Object.defineProperty(slow, 'result', { get: () => real.result });
+      real.onupgradeneeded = (event) => slow.onupgradeneeded?.(event);
+      real.onsuccess = (event) => setTimeout(() => slow.onsuccess?.(event), 700);
+      return slow;
+    };
+  });
   await copyOfDemo(page, 'VBB', 'WAIT');
   await openApp(page, { code: 'WAIT' });
   await page.route('**/commands', (route) => route.abort());
@@ -144,5 +156,31 @@ test('keeps changes while there is no connection, also after a reload', async ({
   await page.getByRole('button', { name: 'GW1', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(details(page).getByLabel('Positie')).toHaveValue('7');
+  expect(problems.splice(0).every((text) => text.includes('ERR_FAILED'))).toBe(true);
+});
+
+test('says so when the browser cannot keep waiting changes', async ({ page, problems }) => {
+  await copyOfDemo(page, 'VBB', 'OPEN');
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new Error('no storage');
+    };
+  });
+  await openApp(page, { code: 'OPEN' });
+  await page.route('**/commands', (route) => route.abort());
+  await move(page, 'GW1', '7');
+  await expect(syncStatus(page)).toHaveText('Wacht op verbinding (1), laat dit tabblad open');
+  // The browser asks before it closes the page, because that would lose the change.
+  const asked = new Promise<string>((resolve) => {
+    page.once('dialog', async (dialog) => {
+      resolve(dialog.type());
+      await dialog.dismiss();
+    });
+  });
+  await page.close({ runBeforeUnload: true });
+  expect(await asked).toBe('beforeunload');
+  await page.unroute('**/commands');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await saved(page);
   expect(problems.splice(0).every((text) => text.includes('ERR_FAILED'))).toBe(true);
 });

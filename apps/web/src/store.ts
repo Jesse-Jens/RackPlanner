@@ -105,6 +105,8 @@ interface State {
   photos: readonly RackPhoto[];
   pending: Command[];
   sync: Sync;
+  /** Whether the browser has stored `pending`, so it survives when the page is closed. */
+  kept: 'busy' | 'yes' | 'no';
   /** What the server has now, when that differs from what the pending changes were based on. */
   theirs: Dossier | null;
   undoable: Change[][];
@@ -257,6 +259,8 @@ export const useStore = create<State>()((set, get) => {
   let retry: ReturnType<typeof setTimeout> | undefined;
   /** Raised when another drawing is opened, so late answers for the previous one are ignored. */
   let session = 0;
+  /** Only the last time that something was stored says whether everything is there. */
+  let writes = 0;
 
   const text = (key: MessageKey, values?: Record<string, string | number>) =>
     translator(get().language)(key, values);
@@ -280,9 +284,14 @@ export const useStore = create<State>()((set, get) => {
     const userId = useSession.getState().info?.user?.id;
     if (!confirmed || !userId) return;
     const { customer, drawing } = confirmed;
-    saveQueue({ customerId: customer.id, drawingId: drawing.id, userId, commands: pending }).catch(() => {
-      // Private browsing without storage: the changes are still sent, they just do not survive a reload.
-    });
+    const mine = ++writes;
+    set({ kept: 'busy' });
+    const done = (kept: 'yes' | 'no') => mine === writes && set({ kept });
+    // Without storage, as in some private windows, the changes are still sent. They do not survive a reload.
+    saveQueue({ customerId: customer.id, drawingId: drawing.id, userId, commands: pending }).then(
+      () => done('yes'),
+      () => done('no'),
+    );
   };
   /** Applies commands on top of a version. Stops at the first one that no longer fits. */
   const replay = (dossier: Dossier, commands: readonly Command[]) => {
@@ -365,6 +374,7 @@ export const useStore = create<State>()((set, get) => {
     photos: [],
     pending: [],
     sync: 'saved',
+    kept: 'yes',
     theirs: null,
     undoable: [],
     redoable: [],
@@ -510,6 +520,7 @@ export const useStore = create<State>()((set, get) => {
 
     close() {
       session++;
+      writes++;
       clearTimeout(retry);
       set({
         status: 'idle',
@@ -520,6 +531,7 @@ export const useStore = create<State>()((set, get) => {
         photos: [],
         pending: [],
         sync: 'saved',
+        kept: 'yes',
         theirs: null,
         undoable: [],
         redoable: [],
@@ -585,7 +597,8 @@ export const useStore = create<State>()((set, get) => {
 window.addEventListener('online', () => void useStore.getState().flush());
 window.addEventListener('beforeunload', (event) => {
   // Waiting changes are kept, but the person should know that others do not see them yet.
-  if (useStore.getState().sync === 'saving') event.preventDefault();
+  const { sync, pending, kept } = useStore.getState();
+  if (sync === 'saving' || (pending.length > 0 && kept !== 'yes')) event.preventDefault();
 });
 
 export function useTranslate(): Translate {

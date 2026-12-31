@@ -338,6 +338,10 @@ export const MESSAGES = {
   sync_saved: ['Opgeslagen', 'Saved'],
   sync_saving: ['Opslaan…', 'Saving…'],
   sync_offline: ['Wacht op verbinding ({n})', 'Waiting for connection ({n})'],
+  sync_offlineOpen: [
+    'Wacht op verbinding ({n}), laat dit tabblad open',
+    'Waiting for connection ({n}), keep this tab open',
+  ],
   sync_conflict: ['Conflict', 'Conflict'],
   readOnly: ['Alleen lezen', 'Read only'],
   changeRefused: [

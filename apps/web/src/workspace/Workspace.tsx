@@ -30,11 +30,14 @@ function SaveStatus() {
   const t = useTranslate();
   const sync = useStore((s) => s.sync);
   const waiting = useStore((s) => s.pending.length);
+  const kept = useStore((s) => s.kept);
   const canEdit = useCanEdit();
   if (!canEdit) return <span className="sync">{t('readOnly')}</span>;
   return (
     <span className={`sync sync--${sync}`} role="status" aria-label={t('status')}>
-      {t(`sync_${sync}`, { n: waiting })}
+      {sync === 'offline' && kept === 'busy'
+        ? t('sync_saving')
+        : t(sync === 'offline' && kept === 'no' ? 'sync_offlineOpen' : `sync_${sync}`, { n: waiting })}
     </span>
   );
 }
