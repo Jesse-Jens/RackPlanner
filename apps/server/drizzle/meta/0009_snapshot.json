@@ -1,0 +1,3152 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "1ab5b3c8-58ae-46a2-b5ad-b9795e9ec630",
+  "prevId": "7689b731-3b62-4ce8-b952-972b2230379c",
+  "tables": {
+    "acceptances": {
+      "name": "acceptances",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "finding_key": {
+          "name": "finding_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "accepted_by": {
+          "name": "accepted_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "acceptances_finding": {
+          "name": "acceptances_finding",
+          "columns": [
+            "drawing_id",
+            "finding_key"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "acceptances_customer_id_drawing_id_drawings_customer_id_id_fk": {
+          "name": "acceptances_customer_id_drawing_id_drawings_customer_id_id_fk",
+          "tableFrom": "acceptances",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "applied_commands": {
+      "name": "applied_commands",
+      "columns": {
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "command_id": {
+          "name": "command_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "at": {
+          "name": "at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "applied_commands_by_date": {
+          "name": "applied_commands_by_date",
+          "columns": [
+            "at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "applied_commands_customer_id_drawing_id_drawings_customer_id_id_fk": {
+          "name": "applied_commands_customer_id_drawing_id_drawings_customer_id_id_fk",
+          "tableFrom": "applied_commands",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "applied_commands_customer_id_drawing_id_command_id_pk": {
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "command_id"
+          ],
+          "name": "applied_commands_customer_id_drawing_id_command_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "audit_events": {
+      "name": "audit_events",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "at": {
+          "name": "at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "actor_name": {
+          "name": "actor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "object_type": {
+          "name": "object_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "object_id": {
+          "name": "object_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "before": {
+          "name": "before",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "after": {
+          "name": "after",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "audit_events_by_customer": {
+          "name": "audit_events_by_customer",
+          "columns": [
+            "customer_id",
+            "at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "cable_ends": {
+      "name": "cable_ends",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cable_id": {
+          "name": "cable_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "side": {
+          "name": "side",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lane": {
+          "name": "lane",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "port_id": {
+          "name": "port_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "cable_ends_one_cable_per_port": {
+          "name": "cable_ends_one_cable_per_port",
+          "columns": [
+            "port_id"
+          ],
+          "isUnique": true
+        },
+        "cable_ends_lane": {
+          "name": "cable_ends_lane",
+          "columns": [
+            "cable_id",
+            "side",
+            "lane"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "cable_ends_customer_id_drawing_id_cable_id_cables_customer_id_drawing_id_id_fk": {
+          "name": "cable_ends_customer_id_drawing_id_cable_id_cables_customer_id_drawing_id_id_fk",
+          "tableFrom": "cable_ends",
+          "tableTo": "cables",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "cable_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cable_ends_customer_id_drawing_id_port_id_ports_customer_id_drawing_id_id_fk": {
+          "name": "cable_ends_customer_id_drawing_id_port_id_ports_customer_id_drawing_id_id_fk",
+          "tableFrom": "cable_ends",
+          "tableTo": "ports",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "port_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "cable_ends_side": {
+          "name": "cable_ends_side",
+          "value": "\"cable_ends\".\"side\" in ('A', 'B')"
+        },
+        "cable_ends_lanes": {
+          "name": "cable_ends_lanes",
+          "value": "\"cable_ends\".\"lane\" between 1 and 8 and (\"cable_ends\".\"side\" = 'B' or \"cable_ends\".\"lane\" = 1)"
+        }
+      }
+    },
+    "cables": {
+      "name": "cables",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "length_mm": {
+          "name": "length_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "length_source": {
+          "name": "length_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unknown'"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unknown'"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "cables_scope": {
+          "name": "cables_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "cables_customer_id_drawing_id_drawings_customer_id_id_fk": {
+          "name": "cables_customer_id_drawing_id_drawings_customer_id_id_fk",
+          "tableFrom": "cables",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "cables_kind": {
+          "name": "cables_kind",
+          "value": "\"cables\".\"kind\" in ('cat5e', 'cat6', 'cat6a', 'fiber-om3', 'fiber-om4', 'fiber-os2', 'dac', 'dac-breakout', 'console', 'usb', 'power-c13-c14', 'power-c19-c20', 'power-schuko-c13', 'power-other', 'other')"
+        },
+        "cables_status": {
+          "name": "cables_status",
+          "value": "\"cables\".\"status\" in ('planned', 'connected', 'tested', 'unknown')"
+        },
+        "cables_length_source": {
+          "name": "cables_length_source",
+          "value": "\"cables\".\"length_source\" in ('measured', 'calculated', 'unknown')"
+        },
+        "cables_length": {
+          "name": "cables_length",
+          "value": "(\"cables\".\"length_mm\" is null) = (\"cables\".\"length_source\" = 'unknown')"
+        }
+      }
+    },
+    "customers": {
+      "name": "customers",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "short_code": {
+          "name": "short_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "internal_notes": {
+          "name": "internal_notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "show_ip": {
+          "name": "show_ip",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "show_mac": {
+          "name": "show_mac",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "show_serial": {
+          "name": "show_serial",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "show_photos": {
+          "name": "show_photos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "show_vlans": {
+          "name": "show_vlans",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "show_port_config": {
+          "name": "show_port_config",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "show_endpoints": {
+          "name": "show_endpoints",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "allow_pdf": {
+          "name": "allow_pdf",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "view_paused_at": {
+          "name": "view_paused_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        }
+      },
+      "indexes": {
+        "customers_short_code_unique": {
+          "name": "customers_short_code_unique",
+          "columns": [
+            "short_code"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "design_bases": {
+      "name": "design_bases",
+      "columns": {
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dossier": {
+          "name": "dossier",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "design_bases_customer_id_drawing_id_drawings_customer_id_id_fk": {
+          "name": "design_bases_customer_id_drawing_id_drawings_customer_id_id_fk",
+          "tableFrom": "design_bases",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "design_bases_customer_id_drawing_id_pk": {
+          "columns": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "name": "design_bases_customer_id_drawing_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "device_models": {
+      "name": "device_models",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vendor": {
+          "name": "vendor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "modified": {
+          "name": "modified",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "layout_status": {
+          "name": "layout_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "definition": {
+          "name": "definition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "device_models_origin": {
+          "name": "device_models_origin",
+          "value": "\"device_models\".\"origin\" in ('template', 'netbox', 'own')"
+        },
+        "device_models_category": {
+          "name": "device_models_category",
+          "value": "\"device_models\".\"category\" in ('switch', 'gateway', 'router', 'server', 'storage', 'patch_panel', 'fiber_panel', 'cable_manager', 'brush_panel', 'blank', 'shelf', 'drawer', 'pdu', 'ups', 'chassis', 'other')"
+        },
+        "device_models_status": {
+          "name": "device_models_status",
+          "value": "\"device_models\".\"layout_status\" in ('verified', 'approximate')"
+        }
+      }
+    },
+    "devices": {
+      "name": "devices",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rack_id": {
+          "name": "rack_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model_id": {
+          "name": "model_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mount": {
+          "name": "mount",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position_u": {
+          "name": "position_u",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "shelf_device_id": {
+          "name": "shelf_device_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "x_mm": {
+          "name": "x_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mac": {
+          "name": "mac",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "serial": {
+          "name": "serial",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "external_id": {
+          "name": "external_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "management_ip": {
+          "name": "management_ip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "measured_watts": {
+          "name": "measured_watts",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "model_snapshot": {
+          "name": "model_snapshot",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "devices_by_rack": {
+          "name": "devices_by_rack",
+          "columns": [
+            "rack_id"
+          ],
+          "isUnique": false
+        },
+        "devices_scope": {
+          "name": "devices_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "devices_rack": {
+          "name": "devices_rack",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "rack_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "devices_model_id_device_models_id_fk": {
+          "name": "devices_model_id_device_models_id_fk",
+          "tableFrom": "devices",
+          "tableTo": "device_models",
+          "columnsFrom": [
+            "model_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "devices_customer_id_drawing_id_rack_id_racks_customer_id_drawing_id_id_fk": {
+          "name": "devices_customer_id_drawing_id_rack_id_racks_customer_id_drawing_id_id_fk",
+          "tableFrom": "devices",
+          "tableTo": "racks",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "rack_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "devices_customer_id_drawing_id_rack_id_shelf_device_id_devices_customer_id_drawing_id_rack_id_id_fk": {
+          "name": "devices_customer_id_drawing_id_rack_id_shelf_device_id_devices_customer_id_drawing_id_rack_id_id_fk",
+          "tableFrom": "devices",
+          "tableTo": "devices",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "rack_id",
+            "shelf_device_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "rack_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "devices_mount": {
+          "name": "devices_mount",
+          "value": "\"devices\".\"mount\" in ('front', 'rear', 'both', 'shelf', 'vertical_rear')"
+        },
+        "devices_position": {
+          "name": "devices_position",
+          "value": "\"devices\".\"position_u\" between 1 and 52 or (\"devices\".\"position_u\" is null and \"devices\".\"mount\" = 'vertical_rear')"
+        },
+        "devices_shelf": {
+          "name": "devices_shelf",
+          "value": "(\"devices\".\"mount\" = 'shelf') = (\"devices\".\"shelf_device_id\" is not null)"
+        }
+      }
+    },
+    "drawings": {
+      "name": "drawings",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "based_on_id": {
+          "name": "based_on_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "based_on_revision": {
+          "name": "based_on_revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "shared_at": {
+          "name": "shared_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'1970-01-01T00:00:00.000Z'"
+        }
+      },
+      "indexes": {
+        "drawings_one_current": {
+          "name": "drawings_one_current",
+          "columns": [
+            "customer_id"
+          ],
+          "isUnique": true,
+          "where": "kind = 'existing' and archived_at is null"
+        },
+        "drawings_scope": {
+          "name": "drawings_scope",
+          "columns": [
+            "customer_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "drawings_customer_id_customers_id_fk": {
+          "name": "drawings_customer_id_customers_id_fk",
+          "tableFrom": "drawings",
+          "tableTo": "customers",
+          "columnsFrom": [
+            "customer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "drawings_customer_id_based_on_id_drawings_customer_id_id_fk": {
+          "name": "drawings_customer_id_based_on_id_drawings_customer_id_id_fk",
+          "tableFrom": "drawings",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "based_on_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "drawings_kind": {
+          "name": "drawings_kind",
+          "value": "\"drawings\".\"kind\" in ('existing', 'design')"
+        }
+      }
+    },
+    "endpoints": {
+      "name": "endpoints",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mac": {
+          "name": "mac",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ip": {
+          "name": "ip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "poe_watts": {
+          "name": "poe_watts",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "endpoints_scope": {
+          "name": "endpoints_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "endpoints_customer_id_drawing_id_drawings_customer_id_id_fk": {
+          "name": "endpoints_customer_id_drawing_id_drawings_customer_id_id_fk",
+          "tableFrom": "endpoints",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "endpoints_customer_id_drawing_id_room_id_rooms_customer_id_drawing_id_id_fk": {
+          "name": "endpoints_customer_id_drawing_id_room_id_rooms_customer_id_drawing_id_id_fk",
+          "tableFrom": "endpoints",
+          "tableTo": "rooms",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "room_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "endpoints_kind": {
+          "name": "endpoints_kind",
+          "value": "\"endpoints\".\"kind\" in ('wall_outlet', 'workstation', 'phone', 'access_point', 'camera', 'printer', 'server', 'iot', 'guest', 'provider', 'mains', 'other')"
+        }
+      }
+    },
+    "invites": {
+      "name": "invites",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "totp_secret": {
+          "name": "totp_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "invites_user_id_users_id_fk": {
+          "name": "invites_user_id_users_id_fk",
+          "tableFrom": "invites",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "module_types": {
+      "name": "module_types",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vendor": {
+          "name": "vendor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "definition": {
+          "name": "definition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "module_types_by_vendor": {
+          "name": "module_types_by_vendor",
+          "columns": [
+            "vendor"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "module_types_origin": {
+          "name": "module_types_origin",
+          "value": "\"module_types\".\"origin\" in ('template', 'netbox', 'own')"
+        }
+      }
+    },
+    "passkeys": {
+      "name": "passkeys",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "public_key": {
+          "name": "public_key",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "counter": {
+          "name": "counter",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "transports": {
+          "name": "transports",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "passkeys_by_user": {
+          "name": "passkeys_by_user",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "passkeys_user_id_users_id_fk": {
+          "name": "passkeys_user_id_users_id_fk",
+          "tableFrom": "passkeys",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "photos": {
+      "name": "photos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rack_id": {
+          "name": "rack_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "side": {
+          "name": "side",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "taken_at": {
+          "name": "taken_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "visible_to_customer": {
+          "name": "visible_to_customer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "file_key": {
+          "name": "file_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "photos_customer_id_drawing_id_rack_id_racks_customer_id_drawing_id_id_fk": {
+          "name": "photos_customer_id_drawing_id_rack_id_racks_customer_id_drawing_id_id_fk",
+          "tableFrom": "photos",
+          "tableTo": "racks",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "rack_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "photos_side": {
+          "name": "photos_side",
+          "value": "\"photos\".\"side\" in ('front', 'rear')"
+        }
+      }
+    },
+    "port_allowed_vlans": {
+      "name": "port_allowed_vlans",
+      "columns": {
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "port_id": {
+          "name": "port_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "vlan_id": {
+          "name": "vlan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "port_allowed_vlans_customer_id_drawing_id_port_id_port_configs_customer_id_drawing_id_port_id_fk": {
+          "name": "port_allowed_vlans_customer_id_drawing_id_port_id_port_configs_customer_id_drawing_id_port_id_fk",
+          "tableFrom": "port_allowed_vlans",
+          "tableTo": "port_configs",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "port_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "port_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "port_allowed_vlans_customer_id_drawing_id_vlan_id_vlans_customer_id_drawing_id_id_fk": {
+          "name": "port_allowed_vlans_customer_id_drawing_id_vlan_id_vlans_customer_id_drawing_id_id_fk",
+          "tableFrom": "port_allowed_vlans",
+          "tableTo": "vlans",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "vlan_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "port_allowed_vlans_port_id_vlan_id_pk": {
+          "columns": [
+            "port_id",
+            "vlan_id"
+          ],
+          "name": "port_allowed_vlans_port_id_vlan_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "port_configs": {
+      "name": "port_configs",
+      "columns": {
+        "port_id": {
+          "name": "port_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "admin_state": {
+          "name": "admin_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unknown'"
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unknown'"
+        },
+        "native_vlan_id": {
+          "name": "native_vlan_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "allowed_vlan_mode": {
+          "name": "allowed_vlan_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unknown'"
+        },
+        "speed_mbps": {
+          "name": "speed_mbps",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "poe": {
+          "name": "poe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unknown'"
+        },
+        "lag_group": {
+          "name": "lag_group",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "dot1x": {
+          "name": "dot1x",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unknown'"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "port_configs_scope": {
+          "name": "port_configs_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "port_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "port_configs_customer_id_drawing_id_port_id_ports_customer_id_drawing_id_id_fk": {
+          "name": "port_configs_customer_id_drawing_id_port_id_ports_customer_id_drawing_id_id_fk",
+          "tableFrom": "port_configs",
+          "tableTo": "ports",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "port_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "port_configs_customer_id_drawing_id_native_vlan_id_vlans_customer_id_drawing_id_id_fk": {
+          "name": "port_configs_customer_id_drawing_id_native_vlan_id_vlans_customer_id_drawing_id_id_fk",
+          "tableFrom": "port_configs",
+          "tableTo": "vlans",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "native_vlan_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "port_configs_states": {
+          "name": "port_configs_states",
+          "value": "\"port_configs\".\"admin_state\" in ('on', 'off', 'unknown') and \"port_configs\".\"poe\" in ('on', 'off', 'unknown') and \"port_configs\".\"dot1x\" in ('on', 'off', 'unknown')"
+        },
+        "port_configs_mode": {
+          "name": "port_configs_mode",
+          "value": "\"port_configs\".\"mode\" in ('access', 'trunk', 'routed', 'unknown')"
+        },
+        "port_configs_allowed": {
+          "name": "port_configs_allowed",
+          "value": "\"port_configs\".\"allowed_vlan_mode\" in ('all', 'list', 'unknown')"
+        }
+      }
+    },
+    "ports": {
+      "name": "ports",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "device_id": {
+          "name": "device_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "endpoint_id": {
+          "name": "endpoint_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "model_key": {
+          "name": "model_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "port_type": {
+          "name": "port_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "function": {
+          "name": "function",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "paired_port_id": {
+          "name": "paired_port_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "ports_scope": {
+          "name": "ports_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "ports_device_key": {
+          "name": "ports_device_key",
+          "columns": [
+            "device_id",
+            "model_key"
+          ],
+          "isUnique": true
+        },
+        "ports_endpoint_key": {
+          "name": "ports_endpoint_key",
+          "columns": [
+            "endpoint_id",
+            "model_key"
+          ],
+          "isUnique": true
+        },
+        "ports_pair": {
+          "name": "ports_pair",
+          "columns": [
+            "paired_port_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "ports_customer_id_drawing_id_device_id_devices_customer_id_drawing_id_id_fk": {
+          "name": "ports_customer_id_drawing_id_device_id_devices_customer_id_drawing_id_id_fk",
+          "tableFrom": "ports",
+          "tableTo": "devices",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "device_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ports_customer_id_drawing_id_endpoint_id_endpoints_customer_id_drawing_id_id_fk": {
+          "name": "ports_customer_id_drawing_id_endpoint_id_endpoints_customer_id_drawing_id_id_fk",
+          "tableFrom": "ports",
+          "tableTo": "endpoints",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "endpoint_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ports_customer_id_drawing_id_paired_port_id_ports_customer_id_drawing_id_id_fk": {
+          "name": "ports_customer_id_drawing_id_paired_port_id_ports_customer_id_drawing_id_id_fk",
+          "tableFrom": "ports",
+          "tableTo": "ports",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "paired_port_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "ports_owner": {
+          "name": "ports_owner",
+          "value": "(\"ports\".\"device_id\" is null) <> (\"ports\".\"endpoint_id\" is null)"
+        },
+        "ports_type": {
+          "name": "ports_type",
+          "value": "\"ports\".\"port_type\" in ('rj45', 'sfp', 'sfp+', 'sfp28', 'sfp56', 'qsfp+', 'qsfp28', 'qsfp56', 'qsfp-dd', 'osfp', 'lc-duplex', 'sc', 'st', 'idc', 'console-rj45', 'console-usb', 'usb-a', 'usb-c', 'c13', 'c14', 'c19', 'c20', 'schuko', 'dc', 'power-other', 'other')"
+        },
+        "ports_function": {
+          "name": "ports_function",
+          "value": "\"ports\".\"function\" in ('network', 'passthrough', 'power_in', 'power_out', 'console', 'other')"
+        },
+        "ports_pair_function": {
+          "name": "ports_pair_function",
+          "value": "\"ports\".\"paired_port_id\" is null or \"ports\".\"function\" = 'passthrough'"
+        },
+        "ports_not_own_pair": {
+          "name": "ports_not_own_pair",
+          "value": "\"ports\".\"paired_port_id\" is null or \"ports\".\"paired_port_id\" <> \"ports\".\"id\""
+        }
+      }
+    },
+    "rack_rows": {
+      "name": "rack_rows",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "rack_rows_site": {
+          "name": "rack_rows_site",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "site_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "rack_rows_customer_id_drawing_id_site_id_room_id_rooms_customer_id_drawing_id_site_id_id_fk": {
+          "name": "rack_rows_customer_id_drawing_id_site_id_room_id_rooms_customer_id_drawing_id_site_id_id_fk",
+          "tableFrom": "rack_rows",
+          "tableTo": "rooms",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "site_id",
+            "room_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "site_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "racks": {
+      "name": "racks",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "row_id": {
+          "name": "row_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position_in_row": {
+          "name": "position_in_row",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "height_u": {
+          "name": "height_u",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "width_mm": {
+          "name": "width_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "outer_depth_mm": {
+          "name": "outer_depth_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rail_distance_mm": {
+          "name": "rail_distance_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "front_rail_to_door_mm": {
+          "name": "front_rail_to_door_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "rear_rail_to_door_mm": {
+          "name": "rear_rail_to_door_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cable_clearance_mm": {
+          "name": "cable_clearance_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 100
+        },
+        "numbering": {
+          "name": "numbering",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'bottom_up'"
+        },
+        "last_checked_at": {
+          "name": "last_checked_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_checked_by": {
+          "name": "last_checked_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "racks_name_per_site": {
+          "name": "racks_name_per_site",
+          "columns": [
+            "drawing_id",
+            "site_id",
+            "lower(\"name\")"
+          ],
+          "isUnique": true
+        },
+        "racks_scope": {
+          "name": "racks_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "racks_customer_id_drawing_id_site_id_row_id_rack_rows_customer_id_drawing_id_site_id_id_fk": {
+          "name": "racks_customer_id_drawing_id_site_id_row_id_rack_rows_customer_id_drawing_id_site_id_id_fk",
+          "tableFrom": "racks",
+          "tableTo": "rack_rows",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "site_id",
+            "row_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "site_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "racks_height": {
+          "name": "racks_height",
+          "value": "\"racks\".\"height_u\" between 1 and 52"
+        },
+        "racks_type": {
+          "name": "racks_type",
+          "value": "\"racks\".\"type\" in ('wall', 'cabinet', 'open_frame')"
+        },
+        "racks_numbering": {
+          "name": "racks_numbering",
+          "value": "\"racks\".\"numbering\" in ('bottom_up', 'top_down')"
+        },
+        "racks_sizes": {
+          "name": "racks_sizes",
+          "value": "\"racks\".\"rail_distance_mm\" > 0 and \"racks\".\"outer_depth_mm\" > 0 and \"racks\".\"width_mm\" >= 482.6"
+        }
+      }
+    },
+    "released_drawings": {
+      "name": "released_drawings",
+      "columns": {
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dossier": {
+          "name": "dossier",
+          "type": "blob",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "released_drawings_customer_id_customers_id_fk": {
+          "name": "released_drawings_customer_id_customers_id_fk",
+          "tableFrom": "released_drawings",
+          "tableTo": "customers",
+          "columnsFrom": [
+            "customer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "released_drawings_customer_id_drawing_id_pk": {
+          "columns": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "name": "released_drawings_customer_id_drawing_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "released_drawings_kind": {
+          "name": "released_drawings_kind",
+          "value": "\"released_drawings\".\"kind\" in ('existing', 'design')"
+        }
+      }
+    },
+    "rooms": {
+      "name": "rooms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "site_id": {
+          "name": "site_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "floor": {
+          "name": "floor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "rooms_scope": {
+          "name": "rooms_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "rooms_site": {
+          "name": "rooms_site",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "site_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "rooms_customer_id_drawing_id_site_id_sites_customer_id_drawing_id_id_fk": {
+          "name": "rooms_customer_id_drawing_id_site_id_sites_customer_id_drawing_id_id_fk",
+          "tableFrom": "rooms",
+          "tableTo": "sites",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "site_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "sessions": {
+      "name": "sessions",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entrance": {
+          "name": "entrance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sessions_by_user": {
+          "name": "sessions_by_user",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sessions_user_id_users_id_fk": {
+          "name": "sessions_user_id_users_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "settings": {
+      "name": "settings",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "settings_one_row": {
+          "name": "settings_one_row",
+          "value": "\"settings\".\"id\" = 1"
+        }
+      }
+    },
+    "sites": {
+      "name": "sites",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        }
+      },
+      "indexes": {
+        "sites_scope": {
+          "name": "sites_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "sites_customer_id_drawing_id_drawings_customer_id_id_fk": {
+          "name": "sites_customer_id_drawing_id_drawings_customer_id_id_fk",
+          "tableFrom": "sites",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "solved_findings": {
+      "name": "solved_findings",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "at": {
+          "name": "at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "solved_by": {
+          "name": "solved_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "finding": {
+          "name": "finding",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "solved_findings_by_date": {
+          "name": "solved_findings_by_date",
+          "columns": [
+            "drawing_id",
+            "at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "solved_findings_customer_id_drawing_id_drawings_customer_id_id_fk": {
+          "name": "solved_findings_customer_id_drawing_id_drawings_customer_id_id_fk",
+          "tableFrom": "solved_findings",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "transceivers": {
+      "name": "transceivers",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "port_id": {
+          "name": "port_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "connector": {
+          "name": "connector",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "speed_mbps": {
+          "name": "speed_mbps",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "transceivers_port_id_unique": {
+          "name": "transceivers_port_id_unique",
+          "columns": [
+            "port_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "transceivers_customer_id_drawing_id_port_id_ports_customer_id_drawing_id_id_fk": {
+          "name": "transceivers_customer_id_drawing_id_port_id_ports_customer_id_drawing_id_id_fk",
+          "tableFrom": "transceivers",
+          "tableTo": "ports",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id",
+            "port_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "transceivers_kind": {
+          "name": "transceivers_kind",
+          "value": "\"transceivers\".\"kind\" in ('sr', 'lr', 'bx-u', 'bx-d', 'rj45')"
+        },
+        "transceivers_connector": {
+          "name": "transceivers_connector",
+          "value": "\"transceivers\".\"connector\" in ('lc-duplex', 'lc-simplex', 'rj45')"
+        }
+      }
+    },
+    "user_customers": {
+      "name": "user_customers",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_customers_user_id_users_id_fk": {
+          "name": "user_customers_user_id_users_id_fk",
+          "tableFrom": "user_customers",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "user_customers_customer_id_customers_id_fk": {
+          "name": "user_customers_customer_id_customers_id_fk",
+          "tableFrom": "user_customers",
+          "tableTo": "customers",
+          "columnsFrom": [
+            "customer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_customers_user_id_customer_id_pk": {
+          "columns": [
+            "user_id",
+            "customer_id"
+          ],
+          "name": "user_customers_user_id_customer_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "users": {
+      "name": "users",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "disabled_at": {
+          "name": "disabled_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "last_sign_in_at": {
+          "name": "last_sign_in_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "totp_secret": {
+          "name": "totp_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "totp_last_step": {
+          "name": "totp_last_step",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "columns": [
+            "email"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "users_role": {
+          "name": "users_role",
+          "value": "\"users\".\"role\" in ('admin', 'technician', 'reader', 'customer')"
+        },
+        "users_email": {
+          "name": "users_email",
+          "value": "\"users\".\"email\" = lower(\"users\".\"email\")"
+        }
+      }
+    },
+    "vlans": {
+      "name": "vlans",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drawing_id": {
+          "name": "drawing_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin_id": {
+          "name": "origin_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "vid": {
+          "name": "vid",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "subnet": {
+          "name": "subnet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "vlans_scope": {
+          "name": "vlans_scope",
+          "columns": [
+            "customer_id",
+            "drawing_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "vlans_vid": {
+          "name": "vlans_vid",
+          "columns": [
+            "drawing_id",
+            "vid"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "vlans_customer_id_drawing_id_drawings_customer_id_id_fk": {
+          "name": "vlans_customer_id_drawing_id_drawings_customer_id_id_fk",
+          "tableFrom": "vlans",
+          "tableTo": "drawings",
+          "columnsFrom": [
+            "customer_id",
+            "drawing_id"
+          ],
+          "columnsTo": [
+            "customer_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "vlans_vid_range": {
+          "name": "vlans_vid_range",
+          "value": "\"vlans\".\"vid\" between 1 and 4094"
+        },
+        "vlans_purpose": {
+          "name": "vlans_purpose",
+          "value": "\"vlans\".\"purpose\" in ('management', 'users', 'guest', 'voice', 'iot', 'camera', 'other')"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "racks_name_per_site": {
+        "columns": {
+          "lower(\"name\")": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  }
+}

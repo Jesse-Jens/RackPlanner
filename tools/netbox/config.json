@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/netbox-community/devicetype-library",
+  "commit": "839d19313924a83883da97ae5eb54f036dc92d16",
+  "vendors": [
+    "APC",
+    "Cisco",
+    "Dell",
+    "Fortinet",
+    "Generic",
+    "HPE",
+    "Juniper",
+    "MikroTik",
+    "Netgear",
+    "Palo Alto Networks",
+    "Panduit",
+    "Sophos",
+    "Synology",
+    "TP-Link",
+    "Ubiquiti",
+    "WatchGuard",
+    "Zyxel"
+  ]
+}

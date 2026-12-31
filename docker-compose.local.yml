@@ -1,0 +1,41 @@
+# RackPlanner with its own accounts, for one computer or behind your own reverse proxy.
+# See docs/INSTALL-LOCAL.md. Start it with:
+#   docker compose -f docker-compose.local.yml up -d --build
+name: rackplanner
+
+services:
+  app:
+    build: .
+    image: rackplanner
+    restart: unless-stopped
+    init: true
+    environment:
+      AUTH_MODE: local
+      # Without a reverse proxy these stay as they are: a passkey works on localhost without HTTPS.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      CUSTOMER_PUBLIC_URL: ${CUSTOMER_PUBLIC_URL:-http://localhost:3001}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      APP_NAME: ${APP_NAME:-RackPlanner}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      TZ: ${TZ:-Europe/Amsterdam}
+    ports:
+      # Only this computer can reach these. A reverse proxy with HTTPS takes care of the rest.
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+volumes:
+  data:

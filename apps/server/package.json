@@ -1,0 +1,45 @@
+{
+  "name": "@rackplanner/server",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=development.env --watch src/main.ts",
+    "start": "node src/main.ts",
+    "seed": "node --env-file=development.env src/seed.ts",
+    "db:generate": "drizzle-kit generate",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/static": "^11.0.0",
+    "@node-rs/argon2": "^2.2.2",
+    "@rackplanner/core": "workspace:*",
+    "@rackplanner/library": "workspace:*",
+    "@rackplanner/schema": "workspace:*",
+    "@rackplanner/text": "workspace:*",
+    "@simplewebauthn/server": "^14.2.1",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "jose": "^6.3.1",
+    "otplib": "^13.6.0",
+    "pdfkit": "^0.21.0",
+    "sharp": "^0.35.6",
+    "uqr": "^0.1.3",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/pdfkit": "^0.17.7",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
+    "drizzle-kit": "^0.31.11",
+    "unpdf": "^3.1.1"
+  }
+}

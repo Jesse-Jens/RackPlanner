@@ -1,0 +1,4 @@
+[
+{"id":"nbm-generic-keystone-lc-fiber","origin":"netbox","definition":{"schema":1,"vendor":"Generic","model":"Keystone LC Fiber","partNumber":"Keystone-LC-Fiber","kind":"network","elements":[],"blocks":[{"id":"port","face":"front","portType":"lc-duplex","count":1,"rows":1,"clusterGapMm":0,"numbering":"sequential","startNumber":1,"namePattern":"{bay}-LC","passthroughTo":"lc-duplex","alignX":"left","alignY":"middle","offsetXMm":0,"offsetYMm":0}],"maxWatts":null}},
+{"id":"nbm-generic-keystone-rj45","origin":"netbox","definition":{"schema":1,"vendor":"Generic","model":"Keystone RJ45","partNumber":"Keystone-RJ45","kind":"network","elements":[],"blocks":[{"id":"port","face":"front","portType":"rj45","count":1,"rows":1,"clusterGapMm":0,"numbering":"sequential","startNumber":1,"namePattern":"{bay}-RJ45","passthroughTo":"rj45","alignX":"left","alignY":"middle","offsetXMm":0,"offsetYMm":0}],"maxWatts":null}}
+]

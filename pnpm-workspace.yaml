@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+catalog:
+  "@types/node": ^26.6.12
+  typescript: ^7.1.2
+  vitest: ^5.1.2
+  zod: ^4.6.7
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+overrides:
+  # Older versions that other packages still ask for, with a known vulnerability.
+  glob: ^15.0.14
+  esbuild@<0.25.0: ^0.25.12

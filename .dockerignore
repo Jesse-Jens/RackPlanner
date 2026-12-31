@@ -1,0 +1,22 @@
+# Only what the build needs. Everything else stays out of the image and out of its history.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!LICENSE
+!THIRD_PARTY.md
+!apps/
+!packages/
+!tools/netbox/package.json
+**/node_modules
+**/dist
+**/test
+**/e2e
+**/test-results
+**/playwright-report
+**/.e2e-data*
+**/*.log
+**/*.env
+**/.env*
+**/data/*.db*
