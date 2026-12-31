@@ -298,6 +298,15 @@ export const MESSAGES = {
   open: ['Open', 'Open'],
   drawing_existing: ['bestaand', 'current'],
   drawing_design: ['ontwerp', 'design'],
+  changedOn: ['laatst gewijzigd {at}', 'last changed {at}'],
+  archivedOn: ['gearchiveerd {at}', 'archived {at}'],
+  archiveCount: ['Archief ({n})', 'Archive ({n})'],
+  toArchive: ['Naar archief', 'Archive'],
+  archiveOf: ['{name} naar archief', 'Archive {name}'],
+  takeBack: ['Terughalen', 'Take back'],
+  takeBackOf: ['{name} terughalen', 'Take back {name}'],
+  rename: ['Naam wijzigen', 'Rename'],
+  renameOf: ['Naam van {name} wijzigen', 'Rename {name}'],
   internalNotes: ['Interne notities', 'Internal notes'],
   internalNotesHint: ['Klanten zien dit nooit.', 'Customers never see this.'],
   saved: ['Opgeslagen.', 'Saved.'],
@@ -1232,6 +1241,120 @@ export const MESSAGES = {
   advice_settings_unknown: [
     'Zonder deze gegevens slaan de andere controles deze poorten over.',
     'Without this data the other checks skip these ports.',
+  ],
+
+  // Designs
+  design: ['Ontwerp', 'Design'],
+  designs: ['Ontwerpen', 'Designs'],
+  inArchive: ['Archief', 'Archive'],
+  designsText: [
+    'Een ontwerp is een kopie van deze tekening waarin je een uitbreiding of verbouwing uitwerkt. De bestaande tekening verandert pas als je het ontwerp uitgevoerd meldt.',
+    'A design is a copy of this drawing in which you work out an extension or a change. The current drawing only changes when you report that the design was carried out.',
+  ],
+  designsEmpty: [
+    'Deze tekening heeft nog geen racks. Een ontwerp voor een nieuwe installatie begint dan leeg.',
+    'This drawing has no racks yet. A design for a new installation then starts empty.',
+  ],
+  archivedText: [
+    'Deze tekening staat in het archief. Je kunt alles bekijken en niets wijzigen.',
+    'This drawing is in the archive. You can look at everything and change nothing.',
+  ],
+  createDesign: ['Ontwerp maken', 'Create design'],
+  createDesignText: [
+    'Het ontwerp begint als kopie van de bestaande tekening. Die blijft zoals hij is.',
+    'The design starts as a copy of the current drawing, which stays as it is.',
+  ],
+  notAllSaved: [
+    'Nog niet alle wijzigingen zijn opgeslagen. Controleer de verbinding en probeer het opnieuw.',
+    'Not all changes have been saved yet. Check the connection and try again.',
+  ],
+  comparedWith: ['Vergeleken met', 'Compared with'],
+  differences: ['Verschillen', 'Differences'],
+  difference_added: ['toegevoegd', 'added'],
+  difference_removed: ['verwijderd', 'removed'],
+  difference_moved: ['verplaatst', 'moved'],
+  difference_changed: ['gewijzigd', 'changed'],
+  noDifferences: [
+    'Dit ontwerp is gelijk aan de bestaande tekening.',
+    'This design is the same as the current drawing.',
+  ],
+  contentsChanged: ['modules of poorten gewijzigd', 'modules or ports changed'],
+  filterByStatus: ['Filter op soort verschil', 'Filter by kind of difference'],
+  situation: ['Situatie', 'Situation'],
+  situationNow: ['Bestaand', 'Current'],
+  situationNew: ['Nieuw', 'New'],
+  sceneNewHint: [
+    'Grijs verandert niet. Wat verdwijnt zie je onder "Bestaand".',
+    'Grey does not change. What disappears is shown under "Current".',
+  ],
+  sceneNowHint: [
+    'Grijs verandert niet. Wat erbij komt zie je onder "Nieuw".',
+    'Grey does not change. What is added is shown under "New".',
+  ],
+  rackNotInVersion: [
+    'Dit rack bestaat niet in deze situatie.',
+    'This rack does not exist in this situation.',
+  ],
+  notIn3d: ['Staat niet in een rack en is niet in 3D te zien.', 'Not in a rack and not visible in 3D.'],
+  openInDesign: ['Open in het ontwerp', 'Open in the design'],
+  materials: ['Materiaal', 'Materials'],
+  materialsHint: [
+    'Alles wat in deze tekening staat. Lengtes van patchkabels zijn naar boven afgerond op een gangbare maat.',
+    'Everything in this drawing. Lengths of patch cables are rounded up to a common size.',
+  ],
+  materialsDesignHint: [
+    'Extra nodig is wat de bestaande installatie op die plek niet heeft. Wat vrijkomt kun je misschien hergebruiken; dat is niet van het aantal afgetrokken. Lengtes van patchkabels zijn naar boven afgerond op een gangbare maat.',
+    'Extra needed is what the current installation does not have in that place. What is left over may be used again; it is not subtracted. Lengths of patch cables are rounded up to a common size.',
+  ],
+  materialsAll: ['Toon ook wat hetzelfde blijft', 'Also show what stays the same'],
+  materialsSame: ['Voor dit ontwerp is geen ander materiaal nodig.', 'This design needs no other material.'],
+  materialsNone: ['Deze tekening is nog leeg.', 'This drawing is still empty.'],
+  lengthUnknown: ['lengte onbekend', 'length unknown'],
+  extraNeeded: ['Extra nodig', 'Extra needed'],
+  leftOver: ['Komt vrij', 'Left over'],
+  totalInDesign: ['Totaal in ontwerp', 'Total in design'],
+  totalCount: ['Aantal', 'Number'],
+  carriedOut: ['Ontwerp uitgevoerd', 'Design carried out'],
+  carryOut: ['Maak dit de bestaande tekening', 'Make this the current drawing'],
+  carryOutText: [
+    '"{design}" wordt de bestaande tekening. "{existing}" gaat naar het archief en is daarna alleen nog te bekijken. Dit kun je niet terugdraaien.',
+    '"{design}" becomes the current drawing. "{existing}" goes to the archive and can only be looked at after that. This cannot be undone.',
+  ],
+  carriedOutDone: ['{name} is nu de bestaande tekening.', '{name} is now the current drawing.'],
+  connectPlanned: [
+    'Zet alle geplande kabels op aangesloten ({n})',
+    'Set all planned cables to connected ({n})',
+  ],
+  changedMeanwhile: [
+    'Er is intussen iets gewijzigd. De verschillen zijn opnieuw opgehaald. Bekijk ze en probeer het nog eens.',
+    'Something was changed in the meantime. The differences have been fetched again. Look at them and try once more.',
+  ],
+  missedTitle: ['Niet in dit ontwerp', 'Not in this design'],
+  missedText: [
+    'Deze wijzigingen zijn na het maken van het ontwerp in de bestaande tekening gedaan. Ze gaan niet vanzelf mee. Neem ze zelf over in het ontwerp als ze moeten blijven.',
+    'These changes were made in the current drawing after the design was created. They are not carried over. Put them in the design yourself when they have to stay.',
+  ],
+  missedSeen: [
+    'Ik heb deze wijzigingen gezien en ga door zonder ze over te nemen',
+    'I have seen these changes and continue without taking them over',
+  ],
+  missedOne: [
+    'De bestaande tekening is gewijzigd nadat dit ontwerp is gemaakt. Eén wijziging staat niet in dit ontwerp.',
+    'The current drawing was changed after this design was created. One change is not in this design.',
+  ],
+  missedCount: [
+    'De bestaande tekening is gewijzigd nadat dit ontwerp is gemaakt. {n} wijzigingen staan niet in dit ontwerp.',
+    'The current drawing was changed after this design was created. {n} changes are not in this design.',
+  ],
+  missedShow: ['Bekijk deze wijzigingen', 'Show these changes'],
+  sinceAllIn: [
+    'De bestaande tekening is gewijzigd nadat dit ontwerp is gemaakt. Al die wijzigingen staan ook in dit ontwerp.',
+    'The current drawing was changed after this design was created. All of those changes are in this design as well.',
+  ],
+  archivedTitle: ['Deze tekening staat nu in het archief', 'This drawing is in the archive now'],
+  archivedChanges: [
+    'Een ontwerp heeft de plaats van deze tekening ingenomen. De wijzigingen hieronder zijn niet opgeslagen. Noteer wat nog nodig is en voer het in de nieuwe bestaande tekening in.',
+    'A design took the place of this drawing. The changes below were not saved. Write down what is still needed and enter it in the new current drawing.',
   ],
 
   // Power and outage

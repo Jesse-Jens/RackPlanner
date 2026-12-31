@@ -7,10 +7,10 @@ import { Inspector } from '../panels/Inspector.tsx';
 import { byName } from '../panels/PlacePanels.tsx';
 import { navigate, useQuery } from '../router.ts';
 import { RackView } from '../scene/RackView.tsx';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { Link } from '../ui.tsx';
 import { ChecksView } from '../views/ChecksView.tsx';
+import { DesignView } from '../views/DesignView.tsx';
 import { Elevation } from '../views/Elevation.tsx';
 import { FilterBar } from '../views/FilterBar.tsx';
 import { OverviewMap } from '../views/OverviewMap.tsx';
@@ -32,7 +32,10 @@ const VIEW_NAMES: Record<View, MessageKey> = {
   vlans: 'vlans',
   checks: 'checks',
   entry: 'entry',
+  design: 'design',
 };
+/** These need the whole width, and nothing in them is selected in the drawing. */
+const FULL_WIDTH: ReadonlySet<View> = new Set(['entry', 'design']);
 
 /** Keeps the shown rack and the address the same, whichever of the two changes. */
 function useRackInAddress() {
@@ -97,7 +100,7 @@ function SaveStatus() {
   const t = useTranslate();
   const sync = useStore((s) => s.sync);
   const waiting = useStore((s) => s.pending.length);
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   if (!canEdit) return <span className="sync">{t('readOnly')}</span>;
   return (
     <span className={`sync sync--${sync}`} role="status" aria-label={t('status')}>
@@ -108,7 +111,7 @@ function SaveStatus() {
 
 function WorkspaceBar({ net, dossier, view }: { net: NetworkIndex; dossier: Dossier; view: View }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { undoable, redoable, undo, redo } = useStore();
   const [dialog, setDialog] = useState<'search' | 'keys' | null>(null);
   const sections = useRef<HTMLElement>(null);
@@ -245,7 +248,7 @@ function RackSection({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) 
 
 export function Workspace({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const wanted = useView();
   const view = wanted === 'entry' && !canEdit ? 'map' : wanted;
   const conflict = useStore((s) => s.sync === 'conflict');
@@ -257,7 +260,7 @@ export function Workspace({ net, dossier }: { net: NetworkIndex; dossier: Dossie
     <div className="workspace-page">
       <WorkspaceBar net={net} dossier={dossier} view={view} />
       <main
-        className={`workspace ${view === 'rack' ? '' : `workspace--${view === 'entry' ? 'full' : 'wide'}`}`}
+        className={`workspace ${view === 'rack' ? '' : `workspace--${FULL_WIDTH.has(view) ? 'full' : 'wide'}`}`}
       >
         {view === 'rack' ? (
           <RackSection net={net} dossier={dossier} />
@@ -269,9 +272,10 @@ export function Workspace({ net, dossier }: { net: NetworkIndex; dossier: Dossie
             {view === 'vlans' && <VlanView net={net} dossier={dossier} />}
             {view === 'checks' && <ChecksView net={net} dossier={dossier} />}
             {view === 'entry' && <QuickEntry net={net} dossier={dossier} />}
+            {view === 'design' && <DesignView net={net} dossier={dossier} />}
           </section>
         )}
-        {view !== 'entry' && (
+        {!FULL_WIDTH.has(view) && (
           <aside className="pane pane--details" aria-label={t('details')}>
             <Inspector net={net} dossier={dossier} />
           </aside>

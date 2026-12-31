@@ -57,6 +57,13 @@
       "when": 1798680876877,
       "tag": "0007_power",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798721071995,
+      "tag": "0008_designs",
+      "breakpoints": true
     }
   ]
 }

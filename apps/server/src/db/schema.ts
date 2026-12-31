@@ -60,6 +60,7 @@ export const drawings = sqliteTable(
     name: text('name').notNull(),
     kind: text('kind', { enum: e.DRAWING_KINDS }).notNull(),
     basedOnId: text('based_on_id'),
+    basedOnRevision: integer('based_on_revision'),
     archivedAt: text('archived_at'),
     revision: integer('revision').notNull().default(0),
     changedAt: text('changed_at').notNull().default('1970-01-01T00:00:00.000Z'),
@@ -68,6 +69,10 @@ export const drawings = sqliteTable(
     unique('drawings_scope').on(t.customerId, t.id),
     foreignKey({ columns: [t.customerId, t.basedOnId], foreignColumns: [t.customerId, t.id] }),
     check('drawings_kind', oneOf(t.kind, e.DRAWING_KINDS)),
+    /** A customer has one current drawing. SQLite wants plain column names in here. */
+    uniqueIndex('drawings_one_current')
+      .on(t.customerId)
+      .where(sql`kind = 'existing' and archived_at is null`),
   ],
 );
 
@@ -487,6 +492,16 @@ export const solvedFindings = sqliteTable(
     finding: text('finding', { mode: 'json' }).$type<Finding>().notNull(),
   },
   (t) => [inDrawing(t), index('solved_findings_by_date').on(t.drawingId, t.at)],
+);
+
+/** The current drawing as it was when a design was made, packed. Kept with the design. */
+export const designBases = sqliteTable(
+  'design_bases',
+  {
+    ...scope(),
+    dossier: blob('dossier', { mode: 'buffer' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.customerId, t.drawingId] }), inDrawing(t)],
 );
 
 /** Commands that were carried out, so one that is sent twice counts once. */

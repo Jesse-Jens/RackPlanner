@@ -15,7 +15,7 @@ export const SHORTCUTS: readonly (readonly [keys: readonly string[], text: Messa
   [['Ctrl Z'], 'undo'],
   [['Ctrl Y'], 'redo'],
   [['Esc'], 'key_escape'],
-  [['1', '7'], 'key_sections'],
+  [['1', '8'], 'key_sections'],
   [['[', ']'], 'key_racks'],
   [['F'], 'flip'],
   [['H'], 'fit'],

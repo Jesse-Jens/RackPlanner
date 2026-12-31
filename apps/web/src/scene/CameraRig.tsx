@@ -1,4 +1,5 @@
 import { U_MM, type Vec3 } from '@rackplanner/core';
+import type { Face } from '@rackplanner/schema';
 import { useFrame, useThree } from '@react-three/fiber';
 import CameraControls from 'camera-controls';
 import { useEffect, useRef } from 'react';
@@ -41,15 +42,26 @@ function rackBounds(data: SceneData, rackId: string | null): Bounds {
   };
 }
 
-export function CameraRig({ data }: { data: SceneData }) {
+/** For a scene of its own, next to the open drawing: which side to show, and what to look at. */
+export interface CameraFocus {
+  side: Face;
+  /** Null: the whole row. A new object moves the camera again. */
+  items: Highlight | null;
+}
+
+export function CameraRig({ data, focus }: { data: SceneData; focus?: CameraFocus }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const element = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
   const controls = useRef<CameraControls | null>(null);
-  const side = useStore((s) => s.side);
+  const storeSide = useStore((s) => s.side);
+  const side = focus?.side ?? storeSide;
+  const own = focus !== undefined;
   const request = useStore((s) => s.camera);
   const latest = useRef(data);
   latest.current = data;
+  const sideNow = useRef(side);
+  sideNow.current = side;
 
   useEffect(() => {
     const c = new CameraControls(camera, element);
@@ -75,7 +87,7 @@ export function CameraRig({ data }: { data: SceneData }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: only for another row, not for every change in it
   useEffect(() => {
     if (!controls.current) return;
-    look(controls.current, camera, latest.current.bounds, angleFor(useStore.getState().side), false);
+    look(controls.current, camera, latest.current.bounds, angleFor(sideNow.current), false);
     invalidate();
   }, [row, camera, invalidate]);
 
@@ -89,8 +101,17 @@ export function CameraRig({ data }: { data: SceneData }) {
 
   useEffect(() => {
     const c = controls.current;
-    if (!request || !c) return;
-    const { highlight, side: current, rackId } = useStore.getState();
+    if (!focus || !c) return;
+    const { bounds } = latest.current;
+    look(c, camera, highlightBounds(latest.current, focus.items) ?? bounds, angleFor(focus.side), true);
+    invalidate();
+  }, [focus, camera, invalidate]);
+
+  useEffect(() => {
+    const c = controls.current;
+    // A scene of its own leaves the request to the view of the drawing, which may open next.
+    if (!request || !c || own) return;
+    const { highlight, rackId, side: current } = useStore.getState();
     const { portCentres } = latest.current;
     const row = latest.current.bounds;
     const bounds = rackBounds(latest.current, rackId);
@@ -113,7 +134,7 @@ export function CameraRig({ data }: { data: SceneData }) {
     invalidate();
     // Otherwise it would be carried out again when the 3D view is opened the next time.
     useStore.setState({ camera: null });
-  }, [request, camera, invalidate]);
+  }, [request, own, camera, invalidate]);
 
   useFrame((_, delta) => {
     // After standing still the clock has run on; a long step would skip the whole movement.

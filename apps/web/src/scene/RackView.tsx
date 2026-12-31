@@ -2,7 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { useStore, useTranslate } from '../store.ts';
+import { type Highlight, useStore, useTranslate } from '../store.ts';
 import { buildScene, type SceneData } from './build.ts';
 import { CameraRig } from './CameraRig.tsx';
 import { SceneGraph } from './graph.ts';
@@ -98,18 +98,25 @@ export function useSceneGraph(data: SceneData): SceneGraph | null {
 
 /**
  * Shows the racks and keeps highlighting and level of detail up to date. `onVisible` is called for
- * the first frame of every new scene.
+ * the first frame of every new scene. What stands out is the selection, unless something else is given.
  */
-export function Racks({ data, onVisible }: { data: SceneData; onVisible?: () => void }) {
+export function Racks(props: {
+  data: SceneData;
+  onVisible?: () => void;
+  highlight?: Highlight;
+  mark?: string;
+}) {
+  const { data, onVisible, mark } = props;
   const graph = useSceneGraph(data);
-  const highlight = useStore((s) => s.highlight);
+  const selected = useStore((s) => s.highlight);
+  const highlight = props.highlight ?? selected;
   const invalidate = useThree((s) => s.invalidate);
   const seen = useRef<SceneGraph | null>(null);
 
   useEffect(() => {
-    graph?.setHighlight(highlight);
+    graph?.setHighlight(highlight, mark);
     invalidate();
-  }, [graph, highlight, invalidate]);
+  }, [graph, highlight, mark, invalidate]);
 
   useFrame(({ camera, gl }) => {
     if (!graph) return;
@@ -125,7 +132,12 @@ export function Racks({ data, onVisible }: { data: SceneData; onVisible?: () => 
 const CLICK_SLOP_PX = 5;
 
 /** Turns pointer positions into ports, cables and devices. */
-function Pointer({ data }: { data: SceneData }) {
+export function Pointer(props: {
+  data: SceneData;
+  onPick: (hit: Pick | null) => void;
+  onHover?: (hit: Pick | null) => void;
+}) {
+  const { data, onPick, onHover } = props;
   const camera = useThree((s) => s.camera);
   const element = useThree((s) => s.gl.domElement);
 
@@ -147,8 +159,7 @@ function Pointer({ data }: { data: SceneData }) {
     const onUp = (event: PointerEvent) => {
       if (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > CLICK_SLOP_PX) return;
       down = null;
-      const hit = at(event);
-      useStore.getState().select(hit && { kind: hit.kind, id: hit.id });
+      onPick(at(event));
     };
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
@@ -156,12 +167,12 @@ function Pointer({ data }: { data: SceneData }) {
       queued = requestAnimationFrame(() => {
         const hit = at(event);
         element.style.cursor = hit ? 'pointer' : 'grab';
-        useStore.getState().setHover(hit && { kind: hit.kind, id: hit.id });
+        onHover?.(hit);
       });
     };
     const onLeave = () => {
       cancelAnimationFrame(queued);
-      useStore.getState().setHover(null);
+      onHover?.(null);
     };
     element.addEventListener('pointerdown', onDown);
     element.addEventListener('pointerup', onUp);
@@ -174,12 +185,15 @@ function Pointer({ data }: { data: SceneData }) {
       element.removeEventListener('pointermove', onMove);
       element.removeEventListener('pointerleave', onLeave);
     };
-  }, [camera, element, data]);
+  }, [camera, element, data, onPick, onHover]);
   return null;
 }
 
+const selectHit = (hit: Pick | null) => useStore.getState().select(hit && { kind: hit.kind, id: hit.id });
+const hoverHit = (hit: Pick | null) => useStore.getState().setHover(hit && { kind: hit.kind, id: hit.id });
+
 /** Lets browser tests find a port on the screen. Not part of production builds. */
-function TestHook({ data }: { data: SceneData }) {
+export function TestHook({ data }: { data: SceneData }) {
   const camera = useThree((s) => s.camera);
   const element = useThree((s) => s.gl.domElement);
   useEffect(() => {
@@ -239,7 +253,7 @@ function SceneCanvas(props: {
       <Floor data={data} />
       <Racks data={data} onVisible={onVisible} />
       <CameraRig data={data} />
-      <Pointer data={data} />
+      <Pointer data={data} onPick={selectHit} onHover={hoverHit} />
       <SceneLabels data={data} layer={layer} />
       {import.meta.env.DEV && <TestHook data={data} />}
     </Canvas>

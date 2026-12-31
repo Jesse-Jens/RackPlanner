@@ -8,13 +8,26 @@ import {
   type UpdateCustomer,
   zCreateCustomer,
 } from '@rackplanner/schema';
-import { asc, count, eq, isNull, max, sql } from 'drizzle-orm';
+import { asc, count, desc, eq, isNull, max, sql } from 'drizzle-orm';
 import { writeAudit } from './audit.ts';
 import type { Db } from './client.ts';
 import * as t from './schema.ts';
 
+/** The current drawing, then the designs, then the archive. */
+const currentFirst = [
+  sql`${t.drawings.archivedAt} is not null`,
+  desc(t.drawings.kind),
+  desc(t.drawings.archivedAt),
+  asc(sql`rowid`),
+];
+
 export function listCustomers(db: Db): CustomerSummary[] {
-  const drawings: Drawing[] = db.select().from(t.drawings).where(isNull(t.drawings.archivedAt)).all();
+  const drawings: Drawing[] = db
+    .select()
+    .from(t.drawings)
+    .where(isNull(t.drawings.archivedAt))
+    .orderBy(...currentFirst)
+    .all();
   const counts = (table: typeof t.racks | typeof t.devices) =>
     new Map(
       db
@@ -55,7 +68,13 @@ export function findCustomer(db: Db, id: string): CustomerDetails | undefined {
   const row = db.select().from(t.customers).where(eq(t.customers.id, id)).get();
   if (!row) return undefined;
   const { createdAt: _, ...details } = row;
-  return details;
+  const drawings = db
+    .select()
+    .from(t.drawings)
+    .where(eq(t.drawings.customerId, id))
+    .orderBy(...currentFirst)
+    .all();
+  return { ...details, drawings };
 }
 
 const codeTaken = (db: Db, shortCode: string, exceptId?: string) =>

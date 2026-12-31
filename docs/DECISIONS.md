@@ -138,3 +138,17 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **An endpoint loses power when it gets PoE**, which is known from its recorded demand.
 - **Something that only concerns one endpoint is not in the list of single points of failure**, except the connection to the provider. Nearly every patch cable would be in it otherwise. Panels are in it, although they rarely fail.
 - **The analysis can be shown as a filter** in the 3D view, the elevation and the table of cables. The largest test drawing takes about 160 ms for the whole list, which only runs when the list is open.
+
+## 2026-12-31: part 8, designs, differences and materials
+
+- **A design is a full copy with ids of its own**, and every record remembers the very first record it came from, also in a copy of a copy. Two drawings of a customer can always be compared, however many designs were carried out in between.
+- **A customer has one current drawing.** The database enforces that. Everything else is a design or in the archive. A design is always made from the current drawing, also when that is still empty.
+- **The drawing a design was made from is stored with it**, compressed. Only that shows what changed in the current drawing afterwards. It is removed when the design is carried out.
+- **Differences are shown as people see things**: settings and transceivers count as a change of the port, a cable that was replugged has moved, and the ports of a new device are not listed one by one. Something that moved and also changed counts as moved, with the changes written below it.
+- **Nothing is merged.** When the current drawing changed after the design was made, the screen lists what is not in the design. Carrying out is only possible after ticking that this was seen, and the server refuses when either drawing is not the version that was on the screen.
+- **After carrying out, the old drawing is in the archive and cannot be changed**, not by a waiting change from another browser either. That person sees what was not saved. It cannot be undone, because changes made after it would be lost without a word.
+- **The date on which a rack was last checked goes along**, because that is about the rack itself. Accepted findings go along too: their key uses the first id. The list of solved findings stays with the old drawing.
+- **New cables in a design get the status "planned"**, and so does a cable that is plugged in somewhere else. Carrying out sets them to "connected", unless the box is cleared.
+- **In 3D everything that stays the same is grey.** Added is green, removed red, moved blue and changed amber, always with a sign and a word in the label and the list. What was removed is shown in the current situation, so nothing is drawn through each other.
+- **The materials list compares object by object.** A cable that is replugged is not on it. What is left over is counted separately and not subtracted, because the tool cannot know whether it is good enough to use again. Calculated lengths are rounded up to a common size; cabling of the building is a group of its own.
+- **The audit log is ordered by the order in which rows were added**, not by id, because ids within one millisecond have no fixed order.

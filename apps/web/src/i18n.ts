@@ -1,10 +1,11 @@
-import type { FindingSeverity, UnknownKind } from '@rackplanner/core';
+import type { ComparedType, FindingSeverity, MaterialGroup, UnknownKind } from '@rackplanner/core';
 import type {
   AllowedVlanMode,
   CableKind,
   CableStatus,
   DepthSource,
   DeviceCategory,
+  DrawingKind,
   EndpointKind,
   LayoutStatus,
   LengthSource,
@@ -248,6 +249,31 @@ const ROLE_NAMES: Names<Role> = {
   customer: ['Klant', 'Customer'],
 };
 
+const COMPARED_NAMES: Names<ComparedType> = {
+  sites: ['Locaties', 'Sites'],
+  rooms: ['Ruimtes', 'Rooms'],
+  rackRows: ['Rijen', 'Rows'],
+  racks: ['Racks', 'Racks'],
+  devices: ['Apparaten', 'Devices'],
+  cables: ['Kabels', 'Cables'],
+  ports: ['Poorten', 'Ports'],
+  endpoints: ['Endpoints', 'Endpoints'],
+  vlans: ['VLANs', 'VLANs'],
+};
+const MATERIAL_NAMES: Names<MaterialGroup> = {
+  racks: ['Racks', 'Racks'],
+  devices: ['Apparaten', 'Devices'],
+  modules: ['Modules', 'Modules'],
+  panels: ['Panelen en legborden', 'Panels and shelves'],
+  transceivers: ['Transceivers', 'Transceivers'],
+  cables: ['Patchkabels en stroomkabels', 'Patch and power cables'],
+  fixed: ['Vaste bekabeling', 'Fixed cabling'],
+};
+const DRAWING_NAMES: Names<DrawingKind> = {
+  existing: ['Bestaand', 'Current'],
+  design: ['Ontwerp', 'Design'],
+};
+
 /** Written by the server as short words; a word without a name here is shown as it is. */
 const AUDIT_ACTIONS: Record<string, readonly [string, string]> = {
   create: ['toegevoegd', 'added'],
@@ -346,6 +372,9 @@ const FIELDS: Record<string, readonly [string, string]> = {
   lengthSource: ['bron van de lengte', 'source of the length'],
   status: ['status', 'status'],
   portId: ['poort', 'port'],
+  transceiver: ['transceiver', 'transceiver'],
+  basedOn: ['kopie van', 'copy of'],
+  archivedAt: ['gearchiveerd op', 'archived on'],
   from: ['van', 'from'],
   to: ['naar', 'to'],
   poeWatts: ['PoE-behoefte in W', 'PoE demand in W'],
@@ -394,6 +423,9 @@ export const NAMES = {
   rackType: RACK_TYPE_NAMES,
   numbering: NUMBERING_NAMES,
   transceiver: TRANSCEIVER_NAMES,
+  drawingKind: DRAWING_NAMES,
+  compared: COMPARED_NAMES,
+  material: MATERIAL_NAMES,
 };
 
 export function nameOf<K extends string>(names: Names<K>, key: K, language: Language): string {

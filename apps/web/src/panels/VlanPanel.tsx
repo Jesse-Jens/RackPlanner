@@ -3,8 +3,7 @@ import type { Dossier, Port, Vlan } from '@rackplanner/schema';
 import { useMemo, useState } from 'react';
 import { portLabel, vlanText } from '../describe.ts';
 import { NAMES, nameOf, optionsOf } from '../i18n.ts';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import {
   Dialog,
   EditForm,
@@ -92,7 +91,7 @@ export function AddVlanDialog({ dossier, onClose }: { dossier: Dossier; onClose:
 
 export function VlanPanel({ net, vlan }: { net: NetworkIndex; vlan: Vlan }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, edit, select } = useStore();
   const [editing, setEditing] = useState(false);
   const { untagged, tagged } = useMemo(() => vlanPorts(net, vlan.id), [net, vlan.id]);

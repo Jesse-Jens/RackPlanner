@@ -5,8 +5,7 @@ import { useMemo, useState } from 'react';
 import { collator, portLabel } from '../describe.ts';
 import { findingsOf } from '../findings.ts';
 import { countList, countOf, NAMES, nameOf } from '../i18n.ts';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { EditForm, Facts, Link, NoteField, RemoveButton, TextField } from '../ui.tsx';
 import { checksUrl, openRack, useView } from '../workspace/view.ts';
 import { UprightSection } from './ModelPanels.tsx';
@@ -41,7 +40,7 @@ const LISTS = { site: 'sites', room: 'rooms', row: 'rackRows' } as const;
 
 function PlacePanel({ net, dossier, at }: { net: NetworkIndex; dossier: Dossier; at: PlaceSelection }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, edit, select } = useStore();
   const [mode, setMode] = useState<'edit' | 'add' | 'rack' | null>(null);
   const place = dossier[LISTS[at.kind]].find((p) => p.id === at.id);
@@ -192,7 +191,7 @@ function ChecksSummary(props: { net: NetworkIndex; dossier: Dossier; rackId?: st
 
 export function RackPanel({ net, dossier, rack }: { net: NetworkIndex; dossier: Dossier; rack: Rack }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, edit, select, rackId } = useStore();
   const open = useView() === 'rack' && rackId === rack.id;
   const [editing, setEditing] = useState(false);
@@ -331,7 +330,7 @@ function LinkPanel({ net, id }: { net: NetworkIndex; id: string }) {
 /** Everything in the drawing as a list: the same as the map, for those who prefer or need text. */
 function PlaceTree({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { edit, select } = useStore();
   const [adding, setAdding] = useState<'site' | 'rack' | null>(null);
   const button = (kind: 'site' | 'room' | 'rack', item: { id: string; name: string }) => (

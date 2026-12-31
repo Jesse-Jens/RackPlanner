@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { Customer, Drawing } from './entities.ts';
-import { zCustomer } from './entities.ts';
+import type { Customer, Dossier, Drawing } from './entities.ts';
+import { zCustomer, zId } from './entities.ts';
 
 /** What the customer view shows. Sensitive details start switched off. */
 export const zViewSettings = z.strictObject({
@@ -36,6 +36,33 @@ export interface CustomerSummary extends Customer {
 }
 export interface CustomerDetails extends Customer, ViewSettings {
   internalNotes: string;
+  /** All of them, also what is in the archive. The current drawing first. */
+  drawings: Drawing[];
 }
+
+const drawingName = z.string().trim().min(1).max(120);
+export const zCreateDesign = z.strictObject({ name: drawingName });
+export const zUpdateDrawing = z.strictObject({
+  name: drawingName.optional(),
+  /** Only for designs. The archive of the current drawing is filled by carrying out a design. */
+  archived: z.boolean().optional(),
+});
+/** Which versions the person looked at before deciding, so nothing is replaced unseen. */
+export const zCarryOut = z.strictObject({
+  designRevision: z.number().int().min(0),
+  existingId: zId,
+  existingRevision: z.number().int().min(0),
+  /** The person saw what changed in the current drawing after the design was made, if anything. */
+  changesSeen: z.boolean(),
+  /** Cables that are still planned count as connected from now on. */
+  connectPlanned: z.boolean(),
+});
+/** The current drawing, and what that was when the design was made. Null when nothing changed since. */
+export interface DesignContext {
+  existing: Dossier;
+  base: Dossier | null;
+}
+export type UpdateDrawing = z.infer<typeof zUpdateDrawing>;
+export type CarryOut = z.infer<typeof zCarryOut>;
 export type CreateCustomer = z.input<typeof zCreateCustomer>;
 export type UpdateCustomer = z.input<typeof zUpdateCustomer>;

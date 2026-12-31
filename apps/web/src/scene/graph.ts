@@ -130,7 +130,8 @@ export class SceneGraph {
     });
   }
 
-  setHighlight(highlight: Highlight | null): void {
+  /** `mark` is the colour of the frames around ports. */
+  setHighlight(highlight: Highlight | null, mark = ACCENT): void {
     const { portIds, cableIds, deviceIds } = highlight ?? {};
     for (const { state, owners } of this.#stateful) {
       for (const [i, owner] of owners.entries()) {
@@ -151,6 +152,7 @@ export class SceneGraph {
     for (const text of this.#texts) text.opacity = highlight ? 0.55 : 1;
     this.#clearMarks();
     if (!highlight) return;
+    this.#markMaterial.color.set(mark);
     this.#markPorts([...highlight.portIds]);
     // A whole device can have dozens of cables; an edge around each of them only adds clutter.
     if (highlight.portIds.size > 0) this.#outline(highlight.cableIds);

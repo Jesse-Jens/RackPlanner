@@ -28,7 +28,9 @@ export const zDrawing = z.object({
   customerId: zId,
   name,
   kind: z.enum(e.DRAWING_KINDS),
+  /** For a design: the drawing it was copied from, and which version of that. */
   basedOnId: zId.nullable(),
+  basedOnRevision: z.number().int().min(0).nullable(),
   archivedAt: z.string().nullable(),
   revision: z.number().int().min(0),
   changedAt: z.string(),

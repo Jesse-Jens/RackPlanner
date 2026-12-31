@@ -2,12 +2,10 @@ import type { CustomerSummary } from '@rackplanner/schema';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { type ApiFailure, api, request } from '../api.ts';
 import type { MessageKey } from '../i18n.ts';
-import { navigate } from '../router.ts';
+import { drawingUrl, navigate } from '../router.ts';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Dialog, Link, NoteField, Page, Problem, TextField } from '../ui.tsx';
-
-export const drawingUrl = (customerId: string, drawingId: string) => `/c/${customerId}/d/${drawingId}`;
 
 export function customerProblem(failure: ApiFailure | null): MessageKey | null {
   if (!failure) return null;

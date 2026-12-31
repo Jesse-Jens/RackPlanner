@@ -38,6 +38,19 @@ export function ConflictDialog() {
     return { theirs: text(confirmed, theirs), mine: text(theirs, mine) };
   }, [theirs, confirmed, pending, language, t]);
   if (!lines) return null;
+  if (theirs?.drawing.archivedAt) {
+    return (
+      <Dialog title={t('archivedTitle')} wide>
+        <p>{t('archivedChanges')}</p>
+        <Lines title={t('conflictMine')} lines={lines.mine} empty={t('conflictNothing')} />
+        <div className="actions">
+          <button type="button" className="danger" onClick={() => resolveConflict(false)}>
+            {t('dropMine')}
+          </button>
+        </div>
+      </Dialog>
+    );
+  }
   return (
     <Dialog title={t('conflictTitle')} wide>
       <p>{t('conflictText')}</p>

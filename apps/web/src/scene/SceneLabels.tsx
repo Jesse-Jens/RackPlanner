@@ -1,4 +1,4 @@
-import type { Vec3 } from '@rackplanner/core';
+import type { DifferenceStatus, Vec3 } from '@rackplanner/core';
 import { useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -8,20 +8,17 @@ import { useStore } from '../store.ts';
 import { type Anchor, arrangeLabels, LABEL_HEIGHT, type Placement } from './arrange.ts';
 import type { SceneData } from './build.ts';
 
-interface Label {
+export interface Label {
   key: string;
   text: string;
   at: Vec3;
-  tone: 'end' | 'exit' | 'hover';
+  tone: 'end' | 'exit' | 'hover' | DifferenceStatus;
   portId: string | null;
 }
 
 /** Names at the ends of the selected path and at the thing under the pointer, as ordinary HTML. */
 export function SceneLabels({ data, layer }: { data: SceneData; layer: RefObject<HTMLDivElement | null> }) {
   const { net, dossier, trace, highlight, hover, language } = useStore();
-  const camera = useThree((s) => s.camera);
-  const size = useThree((s) => s.size);
-  const invalidate = useThree((s) => s.invalidate);
 
   const labels = useMemo((): Label[] => {
     if (!net || !dossier) return [];
@@ -51,6 +48,15 @@ export function SceneLabels({ data, layer }: { data: SceneData; layer: RefObject
     }
     return list;
   }, [net, dossier, trace, highlight, hover, language, data]);
+  return <LabelLayer labels={labels} layer={layer} />;
+}
+
+/** Keeps labels next to the points in the scene they belong to, without overlap. */
+export function LabelLayer(props: { labels: readonly Label[]; layer: RefObject<HTMLDivElement | null> }) {
+  const { labels, layer } = props;
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const invalidate = useThree((s) => s.invalidate);
 
   const widths = useRef<number[]>([]);
   useEffect(() => {

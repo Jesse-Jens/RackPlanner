@@ -50,6 +50,18 @@ export function placeOf(net: NetworkIndex, dossier: Dossier, portId: string | nu
   return room ? `${endpoint.name} · ${room}` : portLabel(net, portId);
 }
 
+/** "SR-02, U36, voorkant": where a device is. */
+export function devicePlace(net: NetworkIndex, deviceId: string, language: Language): string {
+  const device = net.devices.get(deviceId);
+  const rack = net.racks.get(device?.rackId ?? '');
+  if (!device || !rack) return '?';
+  const shelf = net.devices.get(device.shelfDeviceId ?? '');
+  const spot = shelf ? shelf.name : device.positionU === null ? '' : `U${displayU(rack, device.positionU)}`;
+  return [rack.name, spot, nameOf(NAMES.mount, device.mount, language).toLowerCase()]
+    .filter(Boolean)
+    .join(', ');
+}
+
 /** "P-014: SW1 · Port 3 – PP1 · Port 03" */
 export function cableText(net: NetworkIndex, cableId: string): string {
   const ends = (net.endsByCable.get(cableId) ?? []).toSorted((a, b) => a.side.localeCompare(b.side));
@@ -210,12 +222,32 @@ export function problemText(problem: ChangeProblem, net: NetworkIndex, t: Transl
   }
 }
 
+/** Fields with a fixed set of values, and what those are called. A kind can be of several things. */
+const WORDS: Record<string, readonly Record<string, readonly [string, string]>[]> = {
+  status: [NAMES.cableStatus],
+  adminState: [NAMES.triState],
+  poe: [NAMES.triState],
+  dot1x: [NAMES.triState],
+  mode: [NAMES.portMode],
+  allowedVlanMode: [NAMES.allowedVlans],
+  purpose: [NAMES.vlanPurpose],
+  mount: [NAMES.mount],
+  numbering: [NAMES.numbering],
+  type: [NAMES.rackType],
+  lengthSource: [NAMES.lengthSource],
+  transceiver: [NAMES.transceiver],
+  kind: [NAMES.cableKind, NAMES.endpointKind, NAMES.transceiver, NAMES.drawingKind],
+};
+
 /** Value of a field as a person would write it. */
 export function plainValue(field: string, value: unknown, language: Language): string {
   if (value === null || value === undefined || value === '') return '–';
   if (typeof value === 'boolean') return language === 'nl' ? (value ? 'ja' : 'nee') : value ? 'yes' : 'no';
   if (field === 'color') return colorName(String(value), language);
   if (field === 'lengthMm') return formatLength(Number(value), language);
+  const word = typeof value === 'string' && (WORDS[field] ?? []).find((names) => value in names)?.[value];
+  if (word) return word[language === 'nl' ? 0 : 1].toLowerCase();
+  if (/At$/.test(field)) return new Date(String(value)).toLocaleString(language);
   if (field === 'model') {
     const { vendor, model } = value as { vendor: string; model: string };
     return `${vendor} ${model}`.trim();

@@ -10,6 +10,7 @@ import {
   enterPatchPoints,
   matchHeader,
   type NetworkIndex,
+  newCableStatus,
   parseTable,
 } from '@rackplanner/core';
 import { type CableKind, type CableStatus, type Dossier, ENDPOINT_KINDS } from '@rackplanner/schema';
@@ -100,7 +101,7 @@ export function EntryTable({ net, dossier }: { net: NetworkIndex; dossier: Dossi
   const { language, edit, notify, rackId } = useStore();
   const [rows, setRows] = useState<readonly EntryRow[]>(() => emptyRows(START));
   const [kind, setKind] = useState<CableKind | 'auto'>('auto');
-  const [status, setStatus] = useState<CableStatus>('connected');
+  const [status, setStatus] = useState<CableStatus>(newCableStatus(dossier.drawing));
   const body = useRef<HTMLTableSectionElement>(null);
   const cell = useRef<{ index: number; column: EntryColumn }>({ index: 0, column: 'panel' });
 

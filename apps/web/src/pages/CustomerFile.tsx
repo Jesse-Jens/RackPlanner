@@ -4,13 +4,13 @@ import { type ApiFailure, api, request } from '../api.ts';
 import { navigate } from '../router.ts';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
-import { Dialog, Link, NoteField, Page, Problem, TextField } from '../ui.tsx';
-import { customerProblem, drawingUrl } from './Customers.tsx';
+import { Dialog, NoteField, Page, Problem, TextField } from '../ui.tsx';
+import { Drawings } from '../views/Drawings.tsx';
+import { customerProblem } from './Customers.tsx';
 
 /** Name, notes and drawings of one customer. */
 export function CustomerFile({ id }: { id: string }) {
   const t = useTranslate();
-  const language = useStore((s) => s.language);
   const { isAdmin, canEdit } = useRole();
   const [customer, setCustomer] = useState<CustomerDetails | null>(null);
   const [summary, setSummary] = useState<CustomerSummary | null>(null);
@@ -47,21 +47,7 @@ export function CustomerFile({ id }: { id: string }) {
     <Page title={summary?.name ?? customer.name}>
       <section className="stack">
         <h3>{t('drawings')}</h3>
-        <ul className="rows">
-          {summary?.drawings.map((drawing) => (
-            <li key={drawing.id}>
-              <span>
-                <Link to={drawingUrl(id, drawing.id)} className="list-link">
-                  {drawing.name}
-                </Link>
-                <small>
-                  {t(`drawing_${drawing.kind}`)}, {t('lastChanged').toLowerCase()}{' '}
-                  {new Date(drawing.changedAt).toLocaleString(language)}
-                </small>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <Drawings customerId={id} drawings={customer.drawings} changed={() => void load()} />
       </section>
       <form className="form form--page" onSubmit={(e) => void save(e)}>
         <h3 className="field--wide">{t('details')}</h3>

@@ -25,6 +25,8 @@ data.
   accepted with a reason, or solved; and a list of everything that is still unknown
 - Power per UPS and power strip with a warning from a limit you choose, and an outage analysis: what loses its
   power or its connection to the gateway when something fails, with a list of all single points of failure
+- Designs: a copy of the current drawing to work out an extension, with all differences in a list and in
+  colour in 3D, a list of materials, and an archive of older drawings
 - Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
   audit log

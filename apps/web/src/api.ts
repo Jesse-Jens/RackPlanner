@@ -1,5 +1,14 @@
 import type { ApplyFailure } from '@rackplanner/core';
-import type { Command, CustomerDetails, CustomerSummary, Dossier } from '@rackplanner/schema';
+import type {
+  CarryOut,
+  Command,
+  CustomerDetails,
+  CustomerSummary,
+  DesignContext,
+  Dossier,
+  Drawing,
+  UpdateDrawing,
+} from '@rackplanner/schema';
 
 export type ApiFailure =
   | ApplyFailure
@@ -50,9 +59,17 @@ async function reasonOf(response: Response): Promise<string> {
   return data?.error ?? 'unauthorized';
 }
 
+type DrawingRef = Pick<Drawing, 'customerId' | 'id'>;
+const pathOf = ({ customerId, id }: DrawingRef) => `/customers/${customerId}/drawings/${id}`;
+
 export const api = {
   customers: () => request<CustomerSummary[]>('GET', '/customers'),
   customer: (id: string) => request<CustomerDetails>('GET', `/customers/${id}`),
   dossier: (drawing: string) => request<Dossier>('GET', drawing),
+  createDesign: (customerId: string, name: string) =>
+    request<{ id: string }>('POST', `/customers/${customerId}/drawings`, { name }),
+  updateDrawing: (drawing: DrawingRef, change: UpdateDrawing) => request('PATCH', pathOf(drawing), change),
+  designContext: (drawing: DrawingRef) => request<DesignContext>('GET', `${pathOf(drawing)}/context`),
+  carryOut: (drawing: DrawingRef, seen: CarryOut) => request('POST', `${pathOf(drawing)}/carry-out`, seen),
   command: (drawing: string, command: Command) => request('POST', `${drawing}/commands`, command),
 };

@@ -1,7 +1,6 @@
 import type { NetworkIndex } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { useView } from '../workspace/view.ts';
 import { ConnectPanel } from './ConnectPanel.tsx';
 import { DevicePanel } from './DevicePanel.tsx';
@@ -17,7 +16,7 @@ import { VlanPanel } from './VlanPanel.tsx';
 export function Inspector({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const view = useView();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { selection, draft, rackId } = useStore();
   const shown = rackId ? net.racks.get(rackId) : undefined;
   if (draft) {

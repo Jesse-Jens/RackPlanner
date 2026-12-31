@@ -4,6 +4,7 @@ import {
   defaultColor,
   Edit,
   type NetworkIndex,
+  newCableStatus,
   type PatchStyle,
   patchPorts,
 } from '@rackplanner/core';
@@ -76,7 +77,7 @@ export function BulkPatch({ net, dossier }: { net: NetworkIndex; dossier: Dossie
   const [kind, setKind] = useState<CableKind | 'auto'>('auto');
   const [color, setColor] = useState<string | null>(null);
   const [firstLabel, setFirstLabel] = useState('');
-  const [status, setStatus] = useState<CableStatus>('connected');
+  const [status, setStatus] = useState<CableStatus>(newCableStatus(dossier.drawing));
   const [metres, setMetres] = useState<number | null>(null);
 
   const run = (deviceId: string, first: string, last?: string): string[] => {

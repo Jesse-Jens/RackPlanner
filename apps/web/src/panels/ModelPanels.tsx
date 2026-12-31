@@ -29,8 +29,7 @@ import { useEffect, useState } from 'react';
 import { portCounts } from '../describe.ts';
 import { NAMES, nameOf } from '../i18n.ts';
 import { useLibrary, useModel } from '../library.ts';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { Dialog, SelectField } from '../ui.tsx';
 import { Issues } from './Issues.tsx';
 import { ModelPicker } from './ModelPicker.tsx';
@@ -142,7 +141,7 @@ function useModelChange(net: NetworkIndex, device: Device) {
 /** Offers a newer version of the model from the library. Never changes a placed device by itself. */
 export function ModelUpdate({ net, rack, device }: { net: NetworkIndex; rack: Rack; device: Device }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const library = useModel(device.modelId);
   const { change, dialog } = useModelChange(net, device);
   if (!library || !hasNewerModel(device.model, library.definition)) return null;
@@ -172,7 +171,7 @@ const moduleName = (m: ModuleDefinition) => `${m.vendor} ${m.model}`.trim();
 /** The slots of a device with what is in them. */
 export function ModulesSection({ net, device }: { net: NetworkIndex; device: Device }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language } = useStore();
   const { change, dialog } = useModelChange(net, device);
   const [filling, setFilling] = useState<ModuleBay | null>(null);
@@ -301,7 +300,7 @@ function ModuleDialog(props: {
 /** What stands on a shelf, and room for more. */
 export function ShelfSection({ net, rack, device }: { net: NetworkIndex; rack: Rack; device: Device }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { edit, select } = useStore();
   const [adding, setAdding] = useState(false);
   if (device.model.category !== 'shelf') return null;

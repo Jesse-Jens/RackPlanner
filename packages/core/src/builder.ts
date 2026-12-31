@@ -55,6 +55,7 @@ export class DossierBuilder {
         name: drawingName,
         kind: 'existing',
         basedOnId: null,
+        basedOnRevision: null,
         archivedAt: null,
         revision: 0,
         changedAt: '2026-01-01T00:00:00.000Z',

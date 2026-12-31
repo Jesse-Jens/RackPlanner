@@ -6,8 +6,7 @@ import { NAMES, nameOf } from '../i18n.ts';
 import { PortSettingsDialog, usePasteSettings, vlansText } from '../panels/PortSettingsForm.tsx';
 import { AddVlanDialog, vlanPorts } from '../panels/VlanPanel.tsx';
 import { useQuery } from '../router.ts';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { Link } from '../ui.tsx';
 import { openPortTable, viewUrl } from '../workspace/view.ts';
 import { DeviceSelect } from './DeviceSelect.tsx';
@@ -39,7 +38,7 @@ export function VlanView({ net, dossier }: { net: NetworkIndex; dossier: Dossier
 
 function VlanTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, selection, select } = useStore();
   const [adding, setAdding] = useState(false);
   const rows = useMemo(
@@ -110,7 +109,7 @@ function farText(net: NetworkIndex, wire: Wire | undefined): string {
 
 function PortTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, selection, select, picked, pick, copied } = useStore();
   const paste = usePasteSettings();
   const [configuring, setConfiguring] = useState(false);

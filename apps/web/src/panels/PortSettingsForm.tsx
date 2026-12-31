@@ -9,8 +9,7 @@ import type { AllowedVlanMode, Dossier, Port, PortMode, TriState } from '@rackpl
 import { useState } from 'react';
 import { portLabel, speedText, vlanText } from '../describe.ts';
 import { type Language, NAMES, nameOf, optionsOf, type Translate } from '../i18n.ts';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, EditForm, Facts, SelectField, TextField } from '../ui.tsx';
 
 /** What is recorded about how ports are set up: showing it, and changing it for one or many at once. */
@@ -281,7 +280,7 @@ function settingFacts(
 export function PortSettingsSection(props: { net: NetworkIndex; dossier: Dossier; port: Port }) {
   const { net, dossier, port } = props;
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, copied, copySettings } = useStore();
   const paste = usePasteSettings();
   const [editing, setEditing] = useState(false);

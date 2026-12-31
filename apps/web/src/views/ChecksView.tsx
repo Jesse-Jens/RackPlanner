@@ -14,8 +14,8 @@ import { findingsOf, findingText } from '../findings.ts';
 import { NAMES, nameOf } from '../i18n.ts';
 import { byName } from '../panels/PlacePanels.tsx';
 import { navigate, useQuery } from '../router.ts';
-import { useRole, useSession } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useSession } from '../session.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { EditForm, Link, NoteField, SelectField } from '../ui.tsx';
 import { CHECK_TABS, checksUrl, openPortTable } from '../workspace/view.ts';
 import { OutageTab } from './OutageTab.tsx';
@@ -81,7 +81,7 @@ function FindingItem(props: {
 }) {
   const { net, finding, currentKeys, solved } = props;
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const user = useSession((s) => s.info?.user?.name) ?? '';
   const { language, edit } = useStore();
   const [accepting, setAccepting] = useState(false);

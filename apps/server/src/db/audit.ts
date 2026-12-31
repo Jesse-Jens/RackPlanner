@@ -1,6 +1,6 @@
 import { randomUUIDv7 } from 'node:crypto';
 import type { AuditEntry, SessionUser } from '@rackplanner/schema';
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Db } from './client.ts';
 import { auditEvents, customers } from './schema.ts';
 
@@ -36,7 +36,10 @@ export function writeAudit(db: Db, actor: Actor, record: AuditRecord): void {
 
 const PAGE = 100;
 
-/** Newest first. Ids are time ordered, so the id of the last row is the cursor for the next page. */
+/**
+ * Newest first; the id of the last row is the cursor for the next page. Rows are only ever added, so
+ * their order in the table is the order in which things happened, also within one millisecond.
+ */
 export function readAudit(db: Db, filter: { customerId?: string; before?: string }): AuditEntry[] {
   const { customerId, before } = filter;
   return db
@@ -57,10 +60,12 @@ export function readAudit(db: Db, filter: { customerId?: string; before?: string
     .where(
       and(
         customerId ? eq(auditEvents.customerId, customerId) : undefined,
-        before ? lt(auditEvents.id, before) : undefined,
+        before
+          ? sql`${auditEvents}.rowid < (select rowid from audit_events where id = ${before})`
+          : undefined,
       ),
     )
-    .orderBy(desc(auditEvents.id))
+    .orderBy(sql`${auditEvents}.rowid desc`)
     .limit(PAGE)
     .all();
 }

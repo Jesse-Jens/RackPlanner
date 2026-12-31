@@ -14,6 +14,7 @@ import { matchPath, usePath } from './router.ts';
 import { useRole, useSession } from './session.ts';
 import { useStore, useTranslate } from './store.ts';
 import { Link } from './ui.tsx';
+import { DrawingTag } from './views/Drawings.tsx';
 import { Workspace } from './workspace/Workspace.tsx';
 
 function Header() {
@@ -39,6 +40,7 @@ function Header() {
         <h1>
           <Link to={`/c/${dossier.customer.id}`}>{dossier.customer.name}</Link>{' '}
           <span>{dossier.drawing.name}</span>
+          <DrawingTag drawing={dossier.drawing} />
         </h1>
       )}
       <nav aria-label={t('mainMenu')}>

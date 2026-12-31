@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { collator, portLabel, roomName } from '../describe.ts';
 import { formatLength, NAMES, nameOf } from '../i18n.ts';
 import { EndpointFields } from '../panels/PathPanels.tsx';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, EditForm, NumberField } from '../ui.tsx';
 import { FilterBar } from './FilterBar.tsx';
 
@@ -136,7 +135,7 @@ export function CableTable() {
 
 export function EndpointTable() {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { dossier, selection, language, select } = useStore();
   const [query, setQuery] = useState('');
   const [outlets, setOutlets] = useState(false);

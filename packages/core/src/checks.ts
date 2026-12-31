@@ -5,6 +5,7 @@ import {
   type Settings,
   type Vlan,
 } from '@rackplanner/schema';
+import { originalIds } from './copy.ts';
 import { portLabel } from './names.ts';
 import type { NetworkIndex } from './network.ts';
 import { checkRack } from './placement.ts';
@@ -154,7 +155,9 @@ export function checkDossier(
     endpoint: (id: string): Place => ({ kind: 'endpoint', id, name: net.endpoints.get(id)?.name ?? '?' }),
     vlan: (v: Vlan): Place => ({ kind: 'vlan', id: v.id, name: `${v.vid} ${v.name}` }),
   };
-  const context: Context = { net, dossier, vlans, at };
+  const originals = originalIds(dossier);
+  const first = <T>(id: T) => originals.get(id as string) ?? id;
+  const context: Context = { net, dossier, vlans, at, first };
   const found = [
     ...checkPlaces(context),
     ...checkAddresses(context),
@@ -171,7 +174,7 @@ export function checkDossier(
       return {
         ...rest,
         values,
-        key: [rest.code, ...parts].join('|'),
+        key: [rest.code, ...parts.map(first)].join('|'),
         group: SECURITY.has(rest.code) ? 'security' : 'technical',
         rackIds: rackIdsOf(net, rest.places),
       };
@@ -183,12 +186,17 @@ interface Context {
   net: NetworkIndex;
   dossier: Dossier;
   vlans: Map<string, Vlan>;
+  /**
+   * Keys are made of the ids of the first records, so a decision about a finding still counts in a copy of
+   * the drawing. Anything that is no id of a copied record stays what it is.
+   */
+  first: <T>(id: T) => T | string;
   at: Record<Exclude<PlaceKind, 'vlan'>, (id: string) => Place> & { vlan: (v: Vlan) => Place };
 }
 
 /** One finding per device for something that concerns several of its ports. */
 function perDevice(
-  { at }: Context,
+  { at, first }: Context,
   wires: readonly Wire[],
   finding: Pick<Found, 'code' | 'severity'>,
   options: { anyPorts?: boolean; values?: (wires: readonly Wire[]) => Found['values'] } = {},
@@ -196,14 +204,14 @@ function perDevice(
   return [...Map.groupBy(wires, (w) => w.device.id)].map(([deviceId, own]) => ({
     ...finding,
     places: [at.device(deviceId), ...own.map((w) => at.port(w.port.id))],
-    key: options.anyPorts ? [deviceId] : [deviceId, fingerprint(own.map((w) => w.port.id))],
+    key: options.anyPorts ? [deviceId] : [deviceId, fingerprint(own.map((w) => first(w.port.id)))],
     values: { device: at.device(deviceId).name, n: own.length, ...options.values?.(own) },
   }));
 }
 
 // Technical
 
-function checkPlaces({ net, dossier, at }: Context): Found[] {
+function checkPlaces({ net, dossier, at, first }: Context): Found[] {
   const found: Found[] = [];
   for (const rack of dossier.racks) {
     for (const issue of checkRack(rack, net.devicesByRack.get(rack.id) ?? [])) {
@@ -218,7 +226,7 @@ function checkPlaces({ net, dossier, at }: Context): Found[] {
         code: 'placement',
         severity,
         places: [...places, at.rack(rack.id)],
-        key: [code, ...places.map((p) => p.id).toSorted(), more.neededMm ?? more.depthMm ?? ''],
+        key: [code, ...places.map((p) => first(p.id)).toSorted(), more.neededMm ?? more.depthMm ?? ''],
         values: {
           issue: code,
           rack: rack.name,
@@ -270,7 +278,7 @@ const PANELS = new Set(['patch_panel', 'fiber_panel']);
 const isRear = (modelKey: string) => modelKey.endsWith(':back');
 
 function checkCabling(context: Context): Found[] {
-  const { net, dossier, at } = context;
+  const { net, dossier, at, first } = context;
   const found: Found[] = [];
   for (const cable of dossier.cables) {
     for (const issue of checkCable(net, cable)) {
@@ -308,7 +316,7 @@ function checkCabling(context: Context): Found[] {
       code: 'panel_rear_missing',
       severity: 'warning',
       places: [at.device(device.id), ...halfway.map(at.port)],
-      key: [device.id, fingerprint(halfway)],
+      key: [device.id, fingerprint(halfway.map(first))],
       values: { device: device.name, n: halfway.length },
     });
   }

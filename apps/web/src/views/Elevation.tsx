@@ -11,8 +11,7 @@ import {
 } from '@rackplanner/core';
 import type { Device, Face, Rack } from '@rackplanner/schema';
 import { memo, useEffect, useRef, useState } from 'react';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { startDrag, useDrag } from '../workspace/drag.ts';
 import { DeviceFace } from './DeviceFace.tsx';
 
@@ -114,7 +113,7 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selectedPort, side]);
 
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const item = useDrag((s) => s.item);
   const target = useDrag((s) => (s.target?.rackId === rack.id && s.target.side === side ? s.target : null));
   const drop =

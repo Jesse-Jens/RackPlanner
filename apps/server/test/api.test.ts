@@ -37,6 +37,10 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none' }> = {
   'GET /api/customers/:customerId/drawings/:drawingId': { ids: 'own-customer' },
   'GET /api/customers/:customerId/drawings/:drawingId/solved': { ids: 'own-customer' },
   'POST /api/customers/:customerId/drawings/:drawingId/commands': { ids: 'own-customer' },
+  'POST /api/customers/:customerId/drawings': { ids: 'none' },
+  'PATCH /api/customers/:customerId/drawings/:drawingId': { ids: 'own-customer' },
+  'GET /api/customers/:customerId/drawings/:drawingId/context': { ids: 'own-customer' },
+  'POST /api/customers/:customerId/drawings/:drawingId/carry-out': { ids: 'own-customer' },
 };
 
 describe('isolation between customers', () => {

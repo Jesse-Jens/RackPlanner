@@ -17,8 +17,7 @@ import { useState } from 'react';
 import { feedText, wattsText } from '../describe.ts';
 import { NAMES, nameOf, type Translate } from '../i18n.ts';
 import { navigate } from '../router.ts';
-import { useRole } from '../session.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import {
   EditForm,
   Facts,
@@ -171,7 +170,7 @@ function powerFacts(net: NetworkIndex, device: Device, t: Translate): [string, R
 export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: Rack; device: Device }) {
   const { net, dossier, rack, device } = props;
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, edit, select, notify } = useStore();
   const [editing, setEditing] = useState(false);
   const { model } = device;

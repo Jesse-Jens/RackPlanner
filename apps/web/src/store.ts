@@ -19,12 +19,12 @@ import {
 } from '@rackplanner/core';
 import type { Change, Command, Dossier, Face } from '@rackplanner/schema';
 import { create } from 'zustand';
-import { api } from './api.ts';
+import { type ApiFailure, api } from './api.ts';
 import { portLabel, problemText } from './describe.ts';
 import { openFindings } from './findings.ts';
 import { type Language, type MessageKey, type Translate, translator } from './i18n.ts';
 import { loadQueue, saveQueue } from './queue-db.ts';
-import { useSession } from './session.ts';
+import { useRole, useSession } from './session.ts';
 
 export type Selection =
   | { kind: 'port' | 'cable' | 'endpoint' | 'device' | 'vlan'; id: string }
@@ -105,6 +105,8 @@ interface State {
   redo(): void;
   resolveConflict(keepMine: boolean): void;
   flush(): Promise<void>;
+  /** Sends what is waiting. False when the server does not have everything after that. */
+  settle(): Promise<boolean>;
   close(): void;
 
   showRack(rackId: string): void;
@@ -208,6 +210,9 @@ function rackOf(
   return shown && racks.includes(shown) ? null : (racks[0] ?? null);
 }
 
+/** A design took the place of the drawing while changes were still waiting. */
+const isArchived = (failure: ApiFailure) => failure.error === 'other' && failure.reason === 'archived';
+
 export const newId = () => crypto.randomUUID();
 let serial = 0;
 
@@ -300,7 +305,7 @@ export const useStore = create<State>()((set, get) => {
         if (next) set({ confirmed: next });
         else await get().reload();
         persist();
-      } else if (result.failure.error === 'conflict') {
+      } else if (result.failure.error === 'conflict' || isArchived(result.failure)) {
         return startConflict(get().pending);
       } else if (result.failure.error === 'invalid' || [400, 403, 404, 413].includes(result.failure.status)) {
         // The server will never accept this one. Take it back and keep the rest.
@@ -359,7 +364,10 @@ export const useStore = create<State>()((set, get) => {
       while (waiting[0] && !clash) {
         const result = await api.command(url, waiting[0]);
         if (result.ok) waiting = waiting.slice(1);
-        else if (result.failure.error === 'other' && ![400, 403, 404, 413].includes(result.failure.status))
+        else if (
+          result.failure.error === 'other' &&
+          ![400, 403, 404, 409, 413].includes(result.failure.status)
+        )
           break;
         else clash = true;
       }
@@ -390,7 +398,7 @@ export const useStore = create<State>()((set, get) => {
 
     edit(change, done) {
       const { dossier, net, undoable } = get();
-      if (!dossier || !net) return false;
+      if (!dossier || !net || dossier.drawing.archivedAt) return false;
       const edit = new Edit(dossier, net, newId);
       change(edit);
       const { changes } = edit;
@@ -441,6 +449,11 @@ export const useStore = create<State>()((set, get) => {
         if (get().sync === 'saving') void get().flush();
       });
       return sending;
+    },
+
+    async settle() {
+      await get().flush();
+      return get().pending.length === 0 && get().sync !== 'conflict';
     },
 
     close() {
@@ -523,4 +536,10 @@ window.addEventListener('beforeunload', (event) => {
 
 export function useTranslate(): Translate {
   return translator(useStore((s) => s.language));
+}
+
+/** May this person change the drawing that is open? Nobody can change what is in the archive. */
+export function useCanEdit(): boolean {
+  const { canEdit } = useRole();
+  return useStore((s) => !s.dossier?.drawing.archivedAt) && canEdit;
 }

@@ -453,3 +453,38 @@ export function buildModelScene(model: DeviceModelDefinition): SceneData {
     bounds: { min: { x: -half, y: 0, z: -depthMm }, max: { x: half, y: heightMm, z: 0 } },
   };
 }
+
+/** The same scene with some devices and cables in another colour. Their ports keep their own. */
+export function tintScene(
+  data: SceneData,
+  tints: { devices: ReadonlyMap<string, string>; cables: ReadonlyMap<string, string> },
+): SceneData {
+  const body = (box: SolidBox): SolidBox => {
+    const color = tints.devices.get(box.deviceId ?? '');
+    return color ? { ...box, color: box.metal ? shade(color, 0.82) : color } : box;
+  };
+  const plugs = (groups: Map<string, PartGroup>) =>
+    new Map(
+      [...groups].map(([key, { part, items }]) => {
+        const tinted = items.map((item) => {
+          const color = tints.cables.get(item.cableId ?? '');
+          return color ? { ...item, color } : item;
+        });
+        return [key, { part, items: tinted }];
+      }),
+    );
+  return {
+    ...data,
+    racks: data.racks.map((r) => ({
+      ...r,
+      boxes: r.boxes.map(body),
+      near: plugs(r.near),
+      // The text on a device is black or white, depending on what is behind it.
+      labels: r.labels.map((label) => {
+        const color = tints.devices.get(label.deviceId);
+        return color ? { ...label, model: { ...label.model, color } } : label;
+      }),
+    })),
+    cables: data.cables.map((c) => ({ ...c, color: tints.cables.get(c.cableId) ?? c.color })),
+  };
+}

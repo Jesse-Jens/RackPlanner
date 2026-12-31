@@ -6,6 +6,7 @@ import {
   connectionEnd,
   defaultColor,
   type NetworkIndex,
+  newCableStatus,
   possibleCableKinds,
 } from '@rackplanner/core';
 import { CABLE_KINDS, type CableKind, type CableStatus, type Dossier, type Port } from '@rackplanner/schema';
@@ -135,7 +136,7 @@ export function ConnectPanel(props: { net: NetworkIndex; dossier: Dossier; draft
   const [chosenColor, setColor] = useState<string | null>(null);
   const [label, setLabel] = useState('');
   const [metres, setMetres] = useState<number | null>(null);
-  const [status, setStatus] = useState<CableStatus>('connected');
+  const [status, setStatus] = useState<CableStatus>(newCableStatus(dossier.drawing));
   if (!a || !from) return null;
 
   const possible = possibleCableKinds(a, b ? [b] : []);

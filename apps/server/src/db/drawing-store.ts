@@ -33,7 +33,8 @@ export interface Applied {
   /** Of the racks that changed. */
   revisions: Record<string, number>;
 }
-export type CommandResult = ({ ok: true } & Applied) | ({ ok: false } & ApplyFailure);
+export type CommandResult =
+  ({ ok: true } & Applied) | ({ ok: false } & (ApplyFailure | { error: 'archived' }));
 
 const INSERT_CHUNK = 500;
 /** Longer than a device can reasonably stay without a connection. */
@@ -141,6 +142,7 @@ export class DrawingStore {
         if (known) return { ok: true, ...known.result };
 
         const dossier = this.dossier();
+        if (dossier.drawing.archivedAt) return { ok: false, error: 'archived' };
         const before = indexNetwork(dossier);
         const settings = readSettings(this.#db);
         const findings = checkDossier(before, dossier, settings);
@@ -353,13 +355,20 @@ function insertRows<T extends SQLiteTable>(db: Db, table: T, rows: readonly obje
   }
 }
 
-/** Stores a complete dossier in one transaction, for the demo data and later for imports. */
+/** Stores a new customer with its drawing, for the demo data and later for imports. */
 export function insertDossier(db: Db, dossier: Dossier): void {
+  db.transaction(() => {
+    db.insert(t.customers).values(dossier.customer).run();
+    insertDrawing(db, dossier);
+  });
+}
+
+/** Stores a complete drawing of a customer that exists already. */
+export function insertDrawing(db: Db, dossier: Dossier): void {
   const insert = <T extends SQLiteTable>(table: T, rows: readonly object[]) => insertRows(db, table, rows);
   db.transaction(() => {
     // Paired ports refer to each other, also across insert batches; checked at commit instead.
     db.run(sql`pragma defer_foreign_keys = on`);
-    insert(t.customers, [dossier.customer]);
     insert(t.drawings, [dossier.drawing]);
     insert(t.sites, dossier.sites);
     insert(t.rooms, dossier.rooms);

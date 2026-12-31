@@ -1,10 +1,12 @@
 import {
   type Cable,
   type CableEnd,
+  type CableStatus,
   type Change,
   type Device,
   type DeviceModelDefinition,
   type Dossier,
+  type Drawing,
   type Endpoint,
   type Entity,
   type EntityType,
@@ -48,6 +50,10 @@ export type CableStyle = Pick<Cable, 'kind' | 'color'> &
  * Collects the changes for one step that a person takes, such as removing a rack with everything in
  * it. Later calls see the result of earlier ones. Nothing happens until the changes are applied.
  */
+/** A cable that is drawn in a design still has to be put in. */
+export const newCableStatus = ({ kind }: Drawing): CableStatus =>
+  kind === 'design' ? 'planned' : 'connected';
+
 /** Per port key: remove its cable, keep the cable with a loose end, or plug it in somewhere else. */
 export type Rescue = Record<string, 'remove' | 'loose' | { moveTo: string }>;
 
@@ -136,6 +142,10 @@ export class Edit {
       set: { ...(earlier?.op === 'update' && earlier.set), ...values },
     };
     this.#changes.set(`${type}|${key}`, merged as unknown as Change);
+    // In a design, a cable that goes to another port still has to be plugged in there.
+    if (type === 'cableEnds' && 'portId' in values && this.#dossier.drawing.kind === 'design') {
+      this.update('cables', current.cableId as string, { status: 'planned' });
+    }
   }
 
   #delete(type: EntityType, key: string): void {
@@ -436,7 +446,7 @@ export class Edit {
       label: '',
       lengthMm: null,
       lengthSource: 'unknown',
-      status: 'connected',
+      status: newCableStatus(this.#dossier.drawing),
       note: '',
       ...style,
       ...this.#base(),

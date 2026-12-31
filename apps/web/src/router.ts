@@ -61,3 +61,5 @@ export function followLink(event: MouseEvent<HTMLAnchorElement>): void {
   event.preventDefault();
   navigate(event.currentTarget.getAttribute('href') ?? '/');
 }
+
+export const drawingUrl = (customerId: string, drawingId: string) => `/c/${customerId}/d/${drawingId}`;

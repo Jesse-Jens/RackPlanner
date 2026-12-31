@@ -20,8 +20,7 @@ import { useState } from 'react';
 import { portLabel, roomName } from '../describe.ts';
 import { formatLength, NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { navigate } from '../router.ts';
-import { useRole } from '../session.ts';
-import { newId, useStore, useTranslate } from '../store.ts';
+import { newId, useCanEdit, useStore, useTranslate } from '../store.ts';
 import {
   EditForm,
   Facts,
@@ -74,7 +73,7 @@ const SPEEDS: Partial<Record<Port['portType'], number>> = {
 
 export function PortHead({ net, port }: { net: NetworkIndex; port: Port }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { edit, setDraft, select } = useStore();
   const end = net.endByPort.get(port.id);
   const paired = port.pairedPortId ? net.ports.get(port.pairedPortId) : undefined;
@@ -117,7 +116,7 @@ export function PortHead({ net, port }: { net: NetworkIndex; port: Port }) {
 /** Name and transceiver of a port, below its path. */
 export function PortSection({ net, port }: { net: NetworkIndex; port: Port }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, edit } = useStore();
   const [editing, setEditing] = useState(false);
   const module = net.transceivers.get(port.id);
@@ -218,7 +217,7 @@ export function PortSection({ net, port }: { net: NetworkIndex; port: Port }) {
 
 export function CableHead({ net, cable }: { net: NetworkIndex; cable: Cable }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, edit, select, setDraft } = useStore();
   const [editing, setEditing] = useState(false);
   const ends = net.endsByCable.get(cable.id) ?? [];
@@ -437,7 +436,7 @@ export function EndpointHead({
   endpoint: Endpoint;
 }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
+  const canEdit = useCanEdit();
   const { language, edit, select, setDraft } = useStore();
   const [editing, setEditing] = useState(false);
   const ports = net.portsByOwner.get(endpoint.id) ?? [];
