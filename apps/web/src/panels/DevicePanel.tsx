@@ -1,15 +1,17 @@
 import {
   checkPlacement,
+  dataPorts,
   displayU,
-  freeOnShelf,
   isPlaceable,
   isVertical,
   type NetworkIndex,
+  spotForCopy,
   uRange,
 } from '@rackplanner/core';
 import type { Device, Dossier, Mount, Rack } from '@rackplanner/schema';
 import { useState } from 'react';
 import { NAMES, nameOf } from '../i18n.ts';
+import { navigate } from '../router.ts';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import {
@@ -23,7 +25,7 @@ import {
   SelectField,
   TextField,
 } from '../ui.tsx';
-import { openRack } from '../workspace/view.ts';
+import { openRack, viewUrl } from '../workspace/view.ts';
 import { Issues, modelName } from './Issues.tsx';
 import { ModelUpdate, ModulesSection, ShelfSection } from './ModelPanels.tsx';
 import { byName, freeName } from './PlacePanels.tsx';
@@ -132,30 +134,6 @@ function MoveForm(props: { net: NetworkIndex; dossier: Dossier; rack: Rack; devi
   );
 }
 
-/** The closest place where another one of these fits: below first, then above. */
-function placeForCopy(
-  net: NetworkIndex,
-  rack: Rack,
-  device: Device,
-): Partial<Pick<Device, 'positionU' | 'xMm'>> | null {
-  const devices = net.devicesByRack.get(rack.id) ?? [];
-  const fits = (spot: Partial<Device>) =>
-    isPlaceable(checkPlacement(rack, devices, { ...device, ...spot, id: 'copy' }));
-  if (device.mount === 'shelf') {
-    const shelf = devices.find((d) => d.id === device.shelfDeviceId);
-    const xMm = shelf ? freeOnShelf(shelf, devices, device.model.widthMm) : null;
-    return xMm === null ? null : { xMm };
-  }
-  if (device.mount === 'vertical_rear') return [-1, 1].map((xMm) => ({ xMm })).find(fits) ?? null;
-  const from = device.positionU ?? 1;
-  return (
-    Array.from({ length: rack.heightU }, (_, i) => i + 1)
-      .toSorted((a, b) => Math.abs(a - from) - Math.abs(b - from) || a - b)
-      .map((positionU) => ({ positionU }))
-      .find(fits) ?? null
-  );
-}
-
 export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: Rack; device: Device }) {
   const { net, dossier, rack, device } = props;
   const t = useTranslate();
@@ -167,6 +145,7 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
   const ports = net.portsByOwner.get(device.id) ?? [];
   const ends = ports.flatMap((p) => net.endByPort.get(p.id) ?? []);
   const cables = new Set(ends.map((e) => e.cableId)).size;
+  const patchable = dataPorts(device, ports).length > 1;
   const range = uRange(device);
   const shown = range && [displayU(rack, range.low), displayU(rack, range.high)].toSorted((a, b) => a - b);
 
@@ -190,7 +169,7 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
   if (device.notes) facts.push([t('notes'), device.notes]);
 
   const duplicate = () => {
-    const spot = placeForCopy(net, rack, device);
+    const spot = spotForCopy(rack, devices, device);
     if (!spot) return notify('problem', t('duplicateNoRoom'));
     const name = freeName(
       t('copyName', { name: device.name }),
@@ -290,17 +269,27 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
         />
       )}
       <div className="actions">
-        <button type="button" onClick={() => openRack(rack.id, { view: 'selection' })}>
+        <button type="button" aria-keyshortcuts="Z" onClick={() => openRack(rack.id, { view: 'selection' })}>
           {t('zoomSelection')}
         </button>
         {canEdit && (
           <>
-            <button type="button" onClick={() => setEditing(true)}>
+            <button type="button" aria-keyshortcuts="E" onClick={() => setEditing(true)}>
               {t('edit')}
             </button>
-            <button type="button" onClick={duplicate}>
+            <button type="button" aria-keyshortcuts="D" onClick={duplicate}>
               {t('duplicate')}
             </button>
+            {patchable && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(`${viewUrl('entry')}&tab=patch&from=${encodeURIComponent(device.id)}`)
+                }
+              >
+                {t('bulkPatch')}
+              </button>
+            )}
             <RemoveButton
               warning={cables === 0 ? null : cables === 1 ? t('hasCablesOne') : t('hasCables', { n: cables })}
               confirmLabel={cables === 1 ? t('removeWithCablesOne') : t('removeWithCables', { n: cables })}

@@ -352,26 +352,15 @@ export function ShelfSection({ net, rack, device }: { net: NetworkIndex; rack: R
   );
 }
 
-/** Upright power strips do not take rack units, so they are added to the rack as a whole. */
+/** Upright power strips do not take rack units, so an empty position in the elevation cannot show them. */
 export function UprightSection({ net, rack }: { net: NetworkIndex; rack: Rack }) {
   const t = useTranslate();
-  const { canEdit } = useRole();
-  const { edit, select } = useStore();
-  const [adding, setAdding] = useState(false);
-  const devices = net.devicesByRack.get(rack.id) ?? [];
-  const strips = devices.filter((d) => d.mount === 'vertical_rear');
-  const spotOn = (xMm: number) =>
-    ({ mount: 'vertical_rear', shelfDeviceId: null, positionU: 1, xMm }) as const;
-  /** The left side, unless that is taken and the right side is not. */
-  const spotFor = (model: DeviceModelDefinition) => {
-    const fits = (xMm: number) =>
-      isPlaceable(checkPlacement(rack, devices, { ...spotOn(xMm), id: 'new-device', model }));
-    return spotOn(!fits(-1) && fits(1) ? 1 : -1);
-  };
+  const select = useStore((s) => s.select);
+  const strips = (net.devicesByRack.get(rack.id) ?? []).filter((d) => d.mount === 'vertical_rear');
+  if (strips.length === 0) return null;
   return (
     <section>
       <h3>{t('uprightStrips')}</h3>
-      {strips.length === 0 && !adding && <p>{t('noUprightStrips')}</p>}
       <ul className="rows">
         {strips.map((d) => (
           <li key={d.id}>
@@ -381,28 +370,6 @@ export function UprightSection({ net, rack }: { net: NetworkIndex; rack: Rack })
           </li>
         ))}
       </ul>
-      {canEdit && !adding && (
-        <button type="button" onClick={() => setAdding(true)}>
-          {t('addUprightStrip')}
-        </button>
-      )}
-      {adding && (
-        <ModelPicker
-          net={net}
-          rack={rack}
-          accepts={(m) => fittingsOf(m).includes('upright')}
-          check={(model) => checkPlacement(rack, devices, { ...spotFor(model), id: 'new-device', model })}
-          place={(model, name) => {
-            const { definition } = model;
-            const spot = { ...spotFor(definition), rackId: rack.id, modelId: model.id };
-            const done = edit(
-              (e) => e.addDevice({ ...spot, name, model: definition }),
-              t('placed', { name }),
-            );
-            if (done) setAdding(false);
-          }}
-        />
-      )}
     </section>
   );
 }

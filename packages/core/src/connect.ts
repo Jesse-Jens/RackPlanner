@@ -178,6 +178,10 @@ export function possibleCableKinds(a: ConnectionEnd, bs: readonly ConnectionEnd[
     .map(([kind]) => kind);
 }
 
+/** The kind to choose when nobody did. Null when only something out of the ordinary would fit. */
+export const likelyCableKind = (a: ConnectionEnd, bs: readonly ConnectionEnd[]): CableKind | null =>
+  possibleCableKinds(a, bs).find((kind) => kind !== 'other') ?? null;
+
 /** Checks that only make sense over the whole path, such as transceivers on both sides of a fibre panel. */
 export function checkPath(net: NetworkIndex, path: TracePath): ConnectionIssue[] {
   const kinds = new Set(

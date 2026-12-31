@@ -6,10 +6,22 @@ import { useTranslate } from './store.ts';
 
 /** Small building blocks that several screens share. */
 
-export function Link(props: { to: string; className?: string; current?: boolean; children: ReactNode }) {
-  const { to, className, current, children } = props;
+export function Link(props: {
+  to: string;
+  className?: string;
+  current?: boolean;
+  shortcut?: string;
+  children: ReactNode;
+}) {
+  const { to, className, current, shortcut, children } = props;
   return (
-    <a href={to} className={className} onClick={followLink} aria-current={current ? 'page' : undefined}>
+    <a
+      href={to}
+      className={className}
+      onClick={followLink}
+      aria-current={current ? 'page' : undefined}
+      aria-keyshortcuts={shortcut}
+    >
       {children}
     </a>
   );
@@ -73,6 +85,7 @@ export function Dialog(props: { title: string; wide?: boolean; onClose?: () => v
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    dialog?.querySelector<HTMLElement>('[data-focus]')?.focus();
     return () => dialog?.close();
   }, []);
   return (
@@ -236,8 +249,12 @@ export function EditForm<T extends object>(props: {
   const { initial, save, onClose, saveLabel, children } = props;
   const t = useTranslate();
   const [value, setValue] = useState(initial);
+  const form = useRef<HTMLFormElement>(null);
+  // The button that opened the form is gone, so the keyboard continues in the first field.
+  useEffect(() => form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus(), []);
   return (
     <form
+      ref={form}
       className="form"
       onSubmit={(event) => {
         event.preventDefault();
@@ -269,7 +286,12 @@ export function RemoveButton(props: {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <button type="button" className="danger" onClick={() => (warning ? setAsking(true) : onRemove())}>
+      <button
+        type="button"
+        className="danger"
+        aria-keyshortcuts="Delete"
+        onClick={() => (warning ? setAsking(true) : onRemove())}
+      >
         {label ?? t('remove')}
       </button>
     );
@@ -277,7 +299,8 @@ export function RemoveButton(props: {
   return (
     <div className="confirm" role="alert">
       <p>{warning}</p>
-      <button type="button" className="danger" onClick={onRemove}>
+      {/* biome-ignore lint/a11y/noAutofocus: the button that had the focus was replaced by this question */}
+      <button type="button" className="danger" autoFocus onClick={onRemove}>
         {confirmLabel ?? t('removeAnyway')}
       </button>
       <button type="button" onClick={() => setAsking(false)}>

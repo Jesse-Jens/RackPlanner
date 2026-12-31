@@ -3,6 +3,7 @@ import {
   devicePose,
   displayU,
   HALF_FRONT_MM,
+  isPlaceable,
   type PlacedItem,
   sideOf,
   U_MM,
@@ -10,7 +11,9 @@ import {
 } from '@rackplanner/core';
 import type { Device, Face, Rack } from '@rackplanner/schema';
 import { memo, useEffect, useRef, useState } from 'react';
+import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
+import { startDrag, useDrag } from '../workspace/drag.ts';
 import { DeviceFace } from './DeviceFace.tsx';
 
 const NUMBERS_MM = 34;
@@ -111,6 +114,17 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selectedPort, side]);
 
+  const { canEdit } = useRole();
+  const item = useDrag((s) => s.item);
+  const target = useDrag((s) => (s.target?.rackId === rack.id && s.target.side === side ? s.target : null));
+  const drop =
+    item && target
+      ? {
+          pose: devicePose(rack, { id: item.id, model: item.model, ...target.spot }, items),
+          fits: isPlaceable(target.issues),
+        }
+      : null;
+
   const width = NUMBERS_MM + 2 * frame + NAMES_MM;
   return (
     <div className="elevation">
@@ -139,6 +153,8 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
           role="group"
           aria-label={`${rack.name}, ${t(side)}`}
           className={highlight ? 'has-highlight' : undefined}
+          data-rack={rack.id}
+          data-height={height}
         >
           <rect x={-frame} y={-6} width={2 * frame} height={height + 12} rx={3} className="rack-frame" />
           <rect x={-225} y={0} width={450} height={height} className="rack-opening" />
@@ -157,9 +173,15 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
                 tabIndex={0}
                 aria-label={device.name}
                 transform={`translate(${leftOf(pose)} ${topOf(pose)})`}
-                className={`device ${here ? '' : 'device--behind'} ${active ? 'device--selected' : ''}`}
+                className={`device ${here ? '' : 'device--behind'} ${active ? 'device--selected' : ''} ${item?.id === device.id ? 'device--dragged' : ''}`}
                 data-device={device.id}
                 onClick={() => select({ kind: 'device', id: device.id })}
+                onPointerDown={(e) => {
+                  // With a finger the drawing scrolls, until the device is selected.
+                  const ready = e.pointerType === 'mouse' || active;
+                  if (!canEdit || !here || !ready || useStore.getState().draft) return;
+                  startDrag(e, { kind: 'device', id: device.id, name: device.name, model: device.model });
+                }}
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter' && e.key !== ' ') return;
                   e.preventDefault();
@@ -170,6 +192,17 @@ export function Elevation({ rack, devices }: { rack: Rack; devices: readonly Dev
               </g>
             );
           })}
+          {drop && (
+            <g
+              transform={`translate(${leftOf(drop.pose)} ${topOf(drop.pose)})`}
+              className={`drop ${drop.fits ? '' : 'drop--wrong'}`}
+            >
+              <rect width={drop.pose.widthMm} height={drop.pose.heightMm} rx={2} />
+              <text x={drop.pose.widthMm / 2} y={drop.pose.heightMm / 2}>
+                {drop.fits ? '✓' : '✕'}
+              </text>
+            </g>
+          )}
           {mounted.filter(nameOnSide).map((m) => (
             <text
               key={m.device.id}

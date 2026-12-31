@@ -8,12 +8,12 @@ test('refuses a UPS that is too deep, accepts a shorter one, moves and removes i
   await page.getByRole('button', { name: 'U34, Achterkant' }).click({ position: { x: 8, y: 8 } });
   const panel = details(page);
   await expect(panel).toContainText('Vrije diepte: 355 mm');
-  await expect(panel.getByRole('button', { name: /UPS 2U, 480 mm/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /^UPS 2U, 480 mm/ })).toHaveCount(0);
   await panel.getByLabel('Toon ook wat niet past').check();
-  await expect(panel.getByRole('button', { name: /UPS 2U, 480 mm/ })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: /^UPS 2U, 480 mm/ })).toBeDisabled();
   await expect(panel).toContainText('Te diep samen met GW1');
 
-  await panel.getByRole('button', { name: /UPS 2U, 300 mm/ }).click();
+  await panel.getByRole('button', { name: /^UPS 2U, 300 mm/ }).click();
   await panel.getByLabel('Naam van het apparaat').fill('UPS-TEST');
   await panel.getByRole('button', { name: 'Plaats', exact: true }).click();
   await expect(notice(page)).toContainText('UPS-TEST is geplaatst');

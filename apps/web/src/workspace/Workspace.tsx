@@ -1,6 +1,6 @@
 import type { NetworkIndex } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { MessageKey } from '../i18n.ts';
 import { Inspector } from '../panels/Inspector.tsx';
@@ -12,9 +12,13 @@ import { useStore, useTranslate } from '../store.ts';
 import { Link } from '../ui.tsx';
 import { Elevation } from '../views/Elevation.tsx';
 import { OverviewMap } from '../views/OverviewMap.tsx';
+import { QuickEntry } from '../views/QuickEntry.tsx';
 import { SideView } from '../views/SideView.tsx';
 import { CableTable, EndpointTable } from '../views/Tables.tsx';
 import { ConflictDialog } from './ConflictDialog.tsx';
+import { DragGhost } from './DragGhost.tsx';
+import { SearchDialog } from './SearchDialog.tsx';
+import { ShortcutsDialog, useShortcuts } from './shortcuts.tsx';
 import { openRack, useView, VIEWS, type View, viewUrl } from './view.ts';
 
 const VIEW_NAMES: Record<View, MessageKey> = {
@@ -22,6 +26,7 @@ const VIEW_NAMES: Record<View, MessageKey> = {
   rack: 'rack',
   cables: 'connections',
   endpoints: 'endpoints',
+  entry: 'entry',
 };
 
 /** Keeps the shown rack and the address the same, whichever of the two changes. */
@@ -96,33 +101,75 @@ function SaveStatus() {
   );
 }
 
-function WorkspaceBar({ dossier, view }: { dossier: Dossier; view: View }) {
+function WorkspaceBar({ net, dossier, view }: { net: NetworkIndex; dossier: Dossier; view: View }) {
   const t = useTranslate();
   const { canEdit } = useRole();
   const { undoable, redoable, undo, redo } = useStore();
+  const [dialog, setDialog] = useState<'search' | 'keys' | null>(null);
+  const sections = useRef<HTMLElement>(null);
+  // On a phone the sections are one row that scrolls.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the open section is marked in the page
+  useEffect(() => {
+    const open = sections.current?.querySelector('[aria-current]');
+    open?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [view]);
+  const shown = VIEWS.filter(
+    (v) =>
+      (v !== 'rack' || dossier.racks.length > 0) && (v !== 'entry' || (canEdit && dossier.racks.length > 0)),
+  );
   return (
     <div className="workspace-bar">
-      <nav aria-label={t('sections')}>
-        {VIEWS.filter((v) => v !== 'rack' || dossier.racks.length > 0).map((v) => (
-          <Link key={v} to={viewUrl(v)} current={view === v}>
+      <nav aria-label={t('sections')} ref={sections}>
+        {shown.map((v, i) => (
+          <Link key={v} to={viewUrl(v)} current={view === v} shortcut={String(i + 1)}>
             {t(VIEW_NAMES[v])}
           </Link>
         ))}
       </nav>
       <RackSwitcher dossier={dossier} />
+      <button
+        type="button"
+        className="search-button"
+        aria-keyshortcuts="/ Control+K"
+        onClick={() => setDialog('search')}
+      >
+        {t('search')} <kbd>/</kbd>
+      </button>
       <div className="workspace-bar-end">
         {canEdit && (
           <>
-            <button type="button" disabled={undoable.length === 0} onClick={undo}>
+            <button
+              type="button"
+              aria-keyshortcuts="Control+Z"
+              disabled={undoable.length === 0}
+              onClick={undo}
+            >
               {t('undo')}
             </button>
-            <button type="button" disabled={redoable.length === 0} onClick={redo}>
+            <button
+              type="button"
+              aria-keyshortcuts="Control+Y Control+Shift+Z"
+              disabled={redoable.length === 0}
+              onClick={redo}
+            >
               {t('redo')}
             </button>
           </>
         )}
         <SaveStatus />
+        <button
+          type="button"
+          className="icon wide-only"
+          aria-label={t('shortcuts')}
+          title={t('shortcuts')}
+          aria-keyshortcuts="?"
+          onClick={() => setDialog('keys')}
+        >
+          ?
+        </button>
       </div>
+      {dialog === 'search' && <SearchDialog net={net} dossier={dossier} onClose={() => setDialog(null)} />}
+      {dialog === 'keys' && <ShortcutsDialog onClose={() => setDialog(null)} />}
     </div>
   );
 }
@@ -167,11 +214,12 @@ function RackSection({ net }: { net: NetworkIndex }) {
           <button
             type="button"
             className="primary"
+            aria-keyshortcuts="F"
             onClick={() => setSide(side === 'front' ? 'rear' : 'front')}
           >
             {t('flip')}
           </button>
-          <button type="button" onClick={() => requestCamera({ view: 'fit' })}>
+          <button type="button" aria-keyshortcuts="H" onClick={() => requestCamera({ view: 'fit' })}>
             {t('fit')}
           </button>
           {neighbours > 1 && (
@@ -189,35 +237,22 @@ function RackSection({ net }: { net: NetworkIndex }) {
   );
 }
 
-const typing = (target: EventTarget | null) =>
-  target instanceof HTMLElement && target.closest('input, textarea, select, dialog') !== null;
-
 export function Workspace({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
-  const view = useView();
+  const { canEdit } = useRole();
+  const wanted = useView();
+  const view = wanted === 'entry' && !canEdit ? 'map' : wanted;
   const conflict = useStore((s) => s.sync === 'conflict');
   useRackInAddress();
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const { draft, select, setDraft, undo, redo } = useStore.getState();
-      if (typing(event.target)) return;
-      if (event.key === 'Escape') return draft ? setDraft(null) : select(null);
-      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-      const key = event.key.toLowerCase();
-      if (key !== 'z' && key !== 'y') return;
-      event.preventDefault();
-      if (key === 'y' || event.shiftKey) redo();
-      else undo();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useShortcuts(canEdit);
 
   return (
     <div className="workspace-page">
-      <WorkspaceBar dossier={dossier} view={view} />
-      <main className={view === 'rack' ? 'workspace' : 'workspace workspace--wide'}>
+      <WorkspaceBar net={net} dossier={dossier} view={view} />
+      <main
+        className={`workspace ${view === 'rack' ? '' : `workspace--${view === 'entry' ? 'full' : 'wide'}`}`}
+      >
         {view === 'rack' ? (
           <RackSection net={net} />
         ) : (
@@ -225,12 +260,16 @@ export function Workspace({ net, dossier }: { net: NetworkIndex; dossier: Dossie
             {view === 'map' && <OverviewMap net={net} dossier={dossier} />}
             {view === 'cables' && <CableTable />}
             {view === 'endpoints' && <EndpointTable />}
+            {view === 'entry' && <QuickEntry net={net} dossier={dossier} />}
           </section>
         )}
-        <aside className="pane pane--details" aria-label={t('details')}>
-          <Inspector net={net} dossier={dossier} />
-        </aside>
+        {view !== 'entry' && (
+          <aside className="pane pane--details" aria-label={t('details')}>
+            <Inspector net={net} dossier={dossier} />
+          </aside>
+        )}
       </main>
+      <DragGhost net={net} />
       {conflict && <ConflictDialog />}
     </div>
   );

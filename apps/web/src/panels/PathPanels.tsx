@@ -37,7 +37,7 @@ function CommonActions({ children }: { children?: React.ReactNode }) {
   return (
     <div className="actions">
       {children}
-      <button type="button" onClick={() => openRack(null, { view: 'selection' })}>
+      <button type="button" aria-keyshortcuts="Z" onClick={() => openRack(null, { view: 'selection' })}>
         {t('zoomSelection')}
       </button>
       <button type="button" onClick={() => select(null)}>
@@ -69,6 +69,7 @@ export function PortHead({ net, port }: { net: NetworkIndex; port: Port }) {
           <button
             type="button"
             className="primary"
+            aria-keyshortcuts="C"
             onClick={() => setDraft({ fromPortId: port.id, toPortId: null, endId: null })}
           >
             {t('connect')}
@@ -183,7 +184,7 @@ export function PortSettings({ net, port }: { net: NetworkIndex; port: Port }) {
           <Facts items={facts} />
           {canEdit && (
             <div className="actions">
-              <button type="button" onClick={() => setEditing(true)}>
+              <button type="button" aria-keyshortcuts="E" onClick={() => setEditing(true)}>
                 {t('editPort')}
               </button>
             </div>
@@ -300,7 +301,7 @@ export function CableHead({ net, cable }: { net: NetworkIndex; cable: Cable }) {
       <ConnectionIssues issues={issues} net={net} />
       <CommonActions>
         {canEdit && (
-          <button type="button" onClick={() => setEditing(true)}>
+          <button type="button" aria-keyshortcuts="E" onClick={() => setEditing(true)}>
             {t('edit')}
           </button>
         )}
@@ -457,6 +458,7 @@ export function EndpointHead({
               key={port.id}
               type="button"
               className="primary"
+              aria-keyshortcuts="C"
               onClick={() => setDraft({ fromPortId: port.id, toPortId: null, endId: null })}
             >
               {t('connect')}
@@ -466,7 +468,7 @@ export function EndpointHead({
           ))}
         {canEdit && (
           <>
-            <button type="button" onClick={() => setEditing(true)}>
+            <button type="button" aria-keyshortcuts="E" onClick={() => setEditing(true)}>
               {t('edit')}
             </button>
             <RemoveButton

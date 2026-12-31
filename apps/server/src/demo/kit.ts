@@ -1,5 +1,5 @@
-import { type DossierBuilder, indexNetwork, orderLengthMm, routeCables } from '@rackplanner/core';
-import type { Device, Dossier, EndpointKind, Vlan } from '@rackplanner/schema';
+import { calculatedLengths, type DossierBuilder, indexNetwork } from '@rackplanner/core';
+import type { Cable, Device, Dossier, EndpointKind, Vlan } from '@rackplanner/schema';
 
 /**
  * Shared by the demo customers. All names, addresses and numbers are made up; IP addresses come from
@@ -109,14 +109,8 @@ export const spread = (groups: readonly Group[]) =>
 /** Fills in the length of cables inside a row of racks from their route. Fixed cabling stays "unknown". */
 export function withCalculatedLengths(dossier: Dossier): Dossier {
   const net = indexNetwork(dossier);
-  for (const row of dossier.rackRows) {
-    const racks = dossier.racks.filter((r) => r.rowId === row.id);
-    for (const route of routeCables(net, racks, dossier.cables)) {
-      const cable = net.cables.get(route.cableId);
-      if (!cable || route.lengthMm === null) continue;
-      cable.lengthMm = orderLengthMm(route.lengthMm);
-      cable.lengthSource = 'calculated';
-    }
+  for (const [cableId, lengthMm] of calculatedLengths(net, dossier)) {
+    Object.assign(net.cables.get(cableId) as Cable, { lengthMm, lengthSource: 'calculated' });
   }
   return dossier;
 }

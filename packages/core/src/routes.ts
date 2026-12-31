@@ -1,4 +1,5 @@
-import type { Cable, CableKind, Rack } from '@rackplanner/schema';
+import type { Cable, CableKind, Dossier, Rack } from '@rackplanner/schema';
+import { orderLengthMm } from './length.ts';
 import type { NetworkIndex } from './network.ts';
 import { type PlacedItem, uRange } from './placement.ts';
 import { type DevicePose, devicePose, type PortAnchor, portAnchor, rowOffsets, type Vec3 } from './space.ts';
@@ -327,6 +328,32 @@ export function routeCables(
     }
   }
   return routes;
+}
+
+/** Length to order for cables that run inside one row of racks. Others are missing from the result. */
+export function calculatedLengths(
+  net: NetworkIndex,
+  dossier: Pick<Dossier, 'racks' | 'rackRows' | 'cables'>,
+  wanted?: ReadonlySet<string>,
+  slackMm?: number,
+): Map<string, number> {
+  const rackAt = (portId: string | null) =>
+    net.devices.get(net.ports.get(portId ?? '')?.deviceId ?? '')?.rackId;
+  const rows = new Set(
+    [...(wanted ?? net.cables.keys())].flatMap((id) =>
+      (net.endsByCable.get(id) ?? []).flatMap((e) => net.racks.get(rackAt(e.portId) ?? '')?.rowId ?? []),
+    ),
+  );
+  const lengths = new Map<string, number>();
+  for (const rowId of rows) {
+    const racks = dossier.racks.filter((r) => r.rowId === rowId);
+    for (const { cableId, lengthMm } of routeCables(net, racks, dossier.cables)) {
+      if (lengthMm === null || (wanted && !wanted.has(cableId))) continue;
+      const length = orderLengthMm(lengthMm, slackMm);
+      lengths.set(cableId, Math.max(length, lengths.get(cableId) ?? 0));
+    }
+  }
+  return lengths;
 }
 
 /**

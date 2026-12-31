@@ -173,11 +173,12 @@ test('hangs a power strip beside the rails and puts a small switch on a shelf', 
   await openApp(page, { code: 'ZEROU' });
   const panel = details(page);
   for (const name of ['PDU-A', 'PDU-B']) {
-    await panel.getByRole('button', { name: 'Verticale PDU toevoegen' }).click();
-    await place(page, 'pdu', /0U|mm/, name);
+    await place(page, 'vertical pdu', /^Vertical PDU 16x/, name);
+    await page.keyboard.press('Escape');
+    await expect(panel.getByRole('button', { name, exact: true })).toBeVisible();
   }
   // Both sides are taken now.
-  await panel.getByRole('button', { name: 'Verticale PDU toevoegen' }).click();
+  await panel.getByRole('searchbox').fill('vertical pdu 16x');
   await expect(panel).toContainText('Geen enkel model');
   await page.getByRole('button', { name: 'Draai kast' }).click();
   await expect(page.locator('.device[aria-label="PDU-A"]')).toBeVisible();

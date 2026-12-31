@@ -1,3 +1,5 @@
+import type { CableKind } from '@rackplanner/schema';
+
 /** Jacket colours to choose from. The name goes along everywhere, because colour is never the only sign. */
 export const CABLE_COLORS: readonly { hex: string; nl: string; en: string }[] = [
   { hex: '#2f6fd0', nl: 'blauw', en: 'blue' },
@@ -12,6 +14,19 @@ export const CABLE_COLORS: readonly { hex: string; nl: string; en: string }[] = 
   { hex: '#24282e', nl: 'zwart', en: 'black' },
   { hex: '#e8eaed', nl: 'wit', en: 'white' },
 ];
+
+const DEFAULT_COLORS: Partial<Record<CableKind, string>> = {
+  dac: '#24282e',
+  'dac-breakout': '#24282e',
+  'fiber-om3': '#25a9a9',
+  'fiber-om4': '#25a9a9',
+  'fiber-os2': '#e0b020',
+  'power-c13-c14': '#24282e',
+  'power-c19-c20': '#24282e',
+  'power-schuko-c13': '#24282e',
+};
+/** The usual colour of a kind of cable, for when nobody chose one. */
+export const defaultColor = (kind: CableKind): string => DEFAULT_COLORS[kind] ?? '#9aa1ab';
 
 const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 

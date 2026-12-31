@@ -96,3 +96,18 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 ### Database
 
 - **Triggers are in `rules.sql` and are made again at every start.** SQLite can only change a CHECK by building the table again, which would drop its triggers without a word. Foreign keys are off during a migration and checked afterwards.
+
+## 2026-12-31: part 5, fast entry
+
+- **Quick entry is a section of its own** with an endpoint table and bulk patching. Both need the width of the screen, and both are one step for undo.
+- **The preview runs the real code.** The table and bulk patching carry out the change on a throw-away copy and show the result, so the preview cannot promise something else than what happens.
+- **A line with a mistake is skipped as a whole and stays in the table.** The other lines are saved. Half a line would leave cables that nobody knows are incomplete.
+- **Pasting recognises headings in Dutch and English.** Without headings the cells go in from the chosen cell. An empty panel or switch means the one on the line above, as people write it in a spreadsheet.
+- **The length of a new cable inside a row is calculated from its route** when it is left empty, and marked as calculated. Fixed cabling to a room stays unknown, because the building is not drawn.
+- **Dragging uses pointer events**, because drag and drop of the browser does not work on touch screens. On a touch screen the grip starts dragging, so the list can still scroll. Everything that can be dragged can also be done with a form.
+- **New devices get a short name such as SW2.** These names are typed in tables and printed on labels.
+- **Favourites and recently used models are kept in the browser**, per device and not per user. They are a convenience and hold no customer data; nothing breaks when they are gone.
+- **A shortcut presses the button that names it** (`aria-keyshortcuts`). It therefore does exactly what the button does and nothing when the button is not there. Shortcuts of one character can be turned off, for people who use speech input (WCAG 2.1.4).
+- **Searching covers the open drawing**, with all sites, racks, ports, endpoints and cables of that customer. Existing network and design are separate drawings; one list with both would show everything twice.
+- **Signing out with Cloudflare Access also removes waiting changes** and warns when there are any.
+- **Configuring several ports at once and copying a configuration is part of part 6**, where the configuration itself is made.

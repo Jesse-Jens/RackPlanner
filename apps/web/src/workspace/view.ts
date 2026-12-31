@@ -2,7 +2,7 @@ import { navigate, useQuery } from '../router.ts';
 import { type CameraRequest, useStore } from '../store.ts';
 
 /** The part of the workspace that is open lives in the address, so it can be shared and "back" works. */
-export const VIEWS = ['map', 'rack', 'cables', 'endpoints'] as const;
+export const VIEWS = ['map', 'rack', 'cables', 'endpoints', 'entry'] as const;
 export type View = (typeof VIEWS)[number];
 
 export function useView(): View {

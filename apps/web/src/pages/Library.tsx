@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { depthText, heightText, portCounts } from '../describe.ts';
 import { NAMES, nameOf } from '../i18n.ts';
 import { useModels } from '../library.ts';
+import { Favourite } from '../panels/ModelPicker.tsx';
 import { navigate, useQuery } from '../router.ts';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
@@ -102,6 +103,9 @@ export function Library() {
               <thead>
                 <tr>
                   <th scope="col">{t('model')}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t('favourites')}</span>
+                  </th>
                   <th scope="col">{t('category')}</th>
                   <th scope="col">{t('height')}</th>
                   <th scope="col">{t('depth')}</th>
@@ -138,6 +142,9 @@ function Row({ model }: { model: ModelSummary }) {
           {`${model.vendor} ${model.model}`.trim()}
         </Link>
         {model.partNumber && <small>{model.partNumber}</small>}
+      </td>
+      <td>
+        <Favourite id={model.id} name={`${model.vendor} ${model.model}`.trim()} />
       </td>
       <td>{nameOf(NAMES.category, model.category, language)}</td>
       <td className="nowrap">{heightText(model)}</td>

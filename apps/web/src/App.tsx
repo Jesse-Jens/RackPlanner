@@ -8,6 +8,7 @@ import { Library } from './pages/Library.tsx';
 import { ModelPage } from './pages/ModelBuilder.tsx';
 import { SetUp, SignIn } from './pages/SignIn.tsx';
 import { Users } from './pages/Users.tsx';
+import { allQueues } from './queue-db.ts';
 import { matchPath, usePath } from './router.ts';
 import { useRole, useSession } from './session.ts';
 import { useStore, useTranslate } from './store.ts';
@@ -22,6 +23,10 @@ function Header() {
   const { dossier, language, setLanguage } = useStore(
     useShallow(({ dossier, language, setLanguage }) => ({ dossier, language, setLanguage })),
   );
+  const leave = async () => {
+    const waiting = (await allQueues().catch(() => [])).reduce((sum, q) => sum + q.commands.length, 0);
+    if (waiting === 0 || window.confirm(t('signOutUnsent', { n: waiting }))) await signOut();
+  };
   const here = path.startsWith('/c/');
   const inDrawing = matchPath('/c/:customerId/d/:drawingId', path) !== null;
   return (
@@ -73,12 +78,11 @@ function Header() {
         <a href={info?.sourceUrl} rel="noreferrer" target="_blank">
           {t('source')}
         </a>
-        {info?.authMode === 'local' && (
-          <button type="button" className="link" onClick={() => void signOut()}>
+        {info && info.authMode !== 'development' && (
+          <button type="button" className="link" onClick={() => void leave()}>
             {t('signOut')}
           </button>
         )}
-        {info?.authMode === 'cloudflare-access' && <a href="/cdn-cgi/access/logout">{t('signOut')}</a>}
       </div>
     </header>
   );

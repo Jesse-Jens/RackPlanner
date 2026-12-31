@@ -17,9 +17,12 @@ import {
   type Site,
   type Transceiver,
 } from '@rackplanner/schema';
+import { applyChanges } from './apply.ts';
+import type { ConnectionEnd } from './connect.ts';
 import { portsForDevice } from './layout.ts';
 import { lostPorts } from './models.ts';
-import type { NetworkIndex } from './network.ts';
+import { indexNetwork, type NetworkIndex } from './network.ts';
+import { calculatedLengths } from './routes.ts';
 
 type NewDevice = Pick<Device, 'rackId' | 'name' | 'mount' | 'positionU' | 'model'> &
   Partial<Omit<Device, 'id' | 'customerId' | 'drawingId'>>;
@@ -153,6 +156,13 @@ export class Edit {
     const stored = this.#net.endByPort.get(portId);
     const now = stored && this.get('cableEnds', stored.id);
     return now?.portId === portId ? now : undefined;
+  }
+
+  /** A port as the connection check wants it, after the changes so far. */
+  plug(portId: string): ConnectionEnd | null {
+    const port = this.get('ports', portId);
+    if (!port) return null;
+    return { port, transceiver: this.#moduleIn(portId) ?? null, inUse: this.endAt(portId) !== undefined };
   }
 
   endsOf(cableId: string): CableEnd[] {
@@ -448,6 +458,14 @@ export class Edit {
     else this.update('cableEnds', end.id, { portId: null });
   }
 
+  /** Fills in what these cables should measure along their route. Cables that leave the row stay as they are. */
+  calculateLengths(cableIds: readonly string[]): void {
+    const { dossier } = applyChanges(this.#dossier, this.changes);
+    for (const [id, lengthMm] of calculatedLengths(indexNetwork(dossier), dossier, new Set(cableIds))) {
+      this.update('cables', id, { lengthMm, lengthSource: 'calculated' });
+    }
+  }
+
   removeCable(id: string): void {
     for (const end of this.endsOf(id)) this.#delete('cableEnds', end.id);
     this.#delete('cables', id);
@@ -483,33 +501,36 @@ export class Edit {
       ...this.#base(),
     });
     const ports: Port[] = [];
-    for (let n = 1; n <= count; n++) {
-      const front: Port = {
-        ...this.#base(),
-        deviceId: null,
-        endpointId: endpoint.id,
-        modelKey: `port:${n}`,
-        name: String(n),
-        portType,
-        function: input.kind === 'mains' ? 'power_out' : 'network',
-        pairedPortId: null,
-      };
-      if (input.kind === 'wall_outlet') {
-        const back: Port = {
-          ...front,
-          ...this.#base(),
-          modelKey: `port:${n}:back`,
-          portType: 'idc',
-          function: 'passthrough',
-          pairedPortId: front.id,
-        };
-        ports.push({ ...front, function: 'passthrough', pairedPortId: back.id }, back);
-      } else {
-        ports.push(front);
-      }
-    }
-    for (const port of ports) this.insert('ports', port);
+    for (let n = 0; n < count; n++) ports.push(...this.addEndpointPort(endpoint, portType));
     return { endpoint, ports };
+  }
+
+  /** One more connection on an endpoint. A wall outlet gets a front and a rear, so two ports. */
+  addEndpointPort(endpoint: Endpoint, portType: PortType = 'rj45'): Port[] {
+    const n = this.portsOf(endpoint.id).filter((p) => !p.modelKey.endsWith(':back')).length + 1;
+    const front: Port = {
+      ...this.#base(),
+      deviceId: null,
+      endpointId: endpoint.id,
+      modelKey: `port:${n}`,
+      name: String(n),
+      portType,
+      function: endpoint.kind === 'mains' ? 'power_out' : 'network',
+      pairedPortId: null,
+    };
+    if (endpoint.kind !== 'wall_outlet') return [this.insert('ports', front)];
+    const back: Port = {
+      ...front,
+      ...this.#base(),
+      modelKey: `port:${n}:back`,
+      portType: 'idc',
+      function: 'passthrough',
+      pairedPortId: front.id,
+    };
+    return [
+      this.insert('ports', { ...front, function: 'passthrough', pairedPortId: back.id }),
+      this.insert('ports', back),
+    ];
   }
 
   // Removing, with everything that cannot exist without it

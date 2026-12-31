@@ -4,6 +4,7 @@ import {
   checkConnection,
   colorName,
   connectionEnd,
+  defaultColor,
   type NetworkIndex,
   possibleCableKinds,
 } from '@rackplanner/core';
@@ -118,18 +119,6 @@ function PortPicker(props: {
   );
 }
 
-const DEFAULT_COLORS: Partial<Record<CableKind, string>> = {
-  dac: '#24282e',
-  'dac-breakout': '#24282e',
-  'fiber-om3': '#25a9a9',
-  'fiber-om4': '#25a9a9',
-  'fiber-os2': '#e0b020',
-  'power-c13-c14': '#24282e',
-  'power-c19-c20': '#24282e',
-  'power-schuko-c13': '#24282e',
-};
-const defaultColor = (kind: CableKind) => DEFAULT_COLORS[kind] ?? '#9aa1ab';
-
 export function ConnectPanel(props: { net: NetworkIndex; dossier: Dossier; draft: CableDraft }) {
   const { net, dossier, draft } = props;
   const t = useTranslate();
@@ -158,7 +147,7 @@ export function ConnectPanel(props: { net: NetworkIndex; dossier: Dossier; draft
     const { endId, toPortId } = draft;
     const done = edit((e) => {
       if (endId) return e.update('cableEnds', endId, { portId: toPortId });
-      e.connect(draft.fromPortId, toPortId, {
+      const cable = e.connect(draft.fromPortId, toPortId, {
         kind,
         color: chosenColor ?? defaultColor(kind),
         label: label.trim(),
@@ -166,6 +155,7 @@ export function ConnectPanel(props: { net: NetworkIndex; dossier: Dossier; draft
         lengthSource: metres ? 'measured' : 'unknown',
         status: toPortId ? status : 'unknown',
       });
+      if (!metres) e.calculateLengths([cable.id]);
     }, t('connected'));
     if (!done) return;
     setDraft(null);
@@ -219,7 +209,7 @@ export function ConnectPanel(props: { net: NetworkIndex; dossier: Dossier; draft
               <NumberField
                 label={t('length')}
                 unit="m"
-                hint={t('lengthEmpty')}
+                hint={t('lengthRoute')}
                 value={metres}
                 min={0.01}
                 max={2000}

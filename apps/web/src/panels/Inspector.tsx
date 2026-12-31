@@ -1,9 +1,11 @@
 import type { NetworkIndex } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
+import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { useView } from '../workspace/view.ts';
 import { ConnectPanel } from './ConnectPanel.tsx';
 import { DevicePanel } from './DevicePanel.tsx';
+import { LibrarySection } from './LibrarySection.tsx';
 import { CableHead, EndpointHead, PortHead, PortSettings } from './PathPanels.tsx';
 import { MapPanel, RackPanel } from './PlacePanels.tsx';
 import { SlotPanel } from './SlotPanel.tsx';
@@ -13,6 +15,7 @@ import { TracePanel } from './TracePanel.tsx';
 export function Inspector({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const view = useView();
+  const { canEdit } = useRole();
   const { selection, draft, rackId } = useStore();
   const shown = rackId ? net.racks.get(rackId) : undefined;
   if (draft) {
@@ -78,7 +81,10 @@ export function Inspector({ net, dossier }: { net: NetworkIndex; dossier: Dossie
       return (
         <>
           <p className="empty-state">{t('nothingSelected')}</p>
-          {view === 'rack' && shown && <RackPanel key={shown.id} net={net} dossier={dossier} rack={shown} />}
+          {view === 'rack' && shown && canEdit && <LibrarySection key={shown.id} net={net} rack={shown} />}
+          {view === 'rack' && shown && (
+            <RackPanel key={`rack|${shown.id}`} net={net} dossier={dossier} rack={shown} />
+          )}
         </>
       );
     default:

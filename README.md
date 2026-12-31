@@ -13,10 +13,12 @@ data.
 - Customers with sites, rooms and racks, and a map of the cables between racks
 - Front and rear of a rack in 3D and 2D, and a side view with depths
 - Click a port, cable or endpoint to see the whole path, up to the gateway
-- See what fits in a position, including devices on the opposite rails; place, move and remove devices
+- See what fits in a position, including devices on the opposite rails; place, move, copy and remove devices
 - A library with templates and about 2,900 models converted from NetBox, a model builder with a live 3D
   preview, and modules in slots, such as the uplinks of a Cisco C9300
 - Connect cables between ports, also in another rack; the app only offers cables that fit
+- Fast entry: drag models into the rack, patch a range of ports at once, and paste patch points from a
+  spreadsheet; favourites, search over the whole drawing and keyboard shortcuts (press `?`)
 - Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
   audit log

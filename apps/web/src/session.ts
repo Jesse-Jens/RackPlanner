@@ -23,6 +23,7 @@ export const useSession = create<Session>()((set, get) => ({
   async signOut() {
     // Nothing of a customer stays behind on this device.
     await clearQueues().catch(() => {});
+    if (get().info?.authMode === 'cloudflare-access') return window.location.assign('/cdn-cgi/access/logout');
     await request('POST', '/auth/sign-out');
     await get().refresh();
   },
