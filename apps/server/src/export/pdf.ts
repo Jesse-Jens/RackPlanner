@@ -8,7 +8,7 @@ export type Pdf = PDFKit.PDFDocument;
 export const PT_PER_MM = 72 / 25.4;
 export const INK = '#14181d';
 export const SOFT = '#56616d';
-export const LINE = '#cfd5dc';
+const LINE = '#cfd5dc';
 const MARGIN = 40;
 const FOOTER = 26;
 

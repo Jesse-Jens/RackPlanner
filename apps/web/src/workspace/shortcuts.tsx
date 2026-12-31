@@ -9,7 +9,7 @@ import { openRack } from './view.ts';
  * Most shortcuts press a button that is on the screen: the button names its key in `aria-keyshortcuts`.
  * So a key does exactly what the button does, and does nothing when the button is not there.
  */
-export const SHORTCUTS: readonly (readonly [keys: readonly string[], text: MessageKey])[] = [
+const SHORTCUTS: readonly (readonly [keys: readonly string[], text: MessageKey])[] = [
   [['/', 'Ctrl K'], 'search'],
   [['Ctrl Z'], 'undo'],
   [['Ctrl Y'], 'redo'],

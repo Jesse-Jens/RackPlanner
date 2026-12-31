@@ -5,7 +5,7 @@ import { type ApiFailure, download, pathOf } from '../api.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Check, Problem, SelectField } from '../ui.tsx';
 
-export function downloadProblem(failure: ApiFailure): MessageKey {
+function downloadProblem(failure: ApiFailure): MessageKey {
   if (failure.error !== 'other') return 'requestFailed';
   return failure.reason === 'too_many_requests' || failure.status === 429
     ? 'tooManyFiles'

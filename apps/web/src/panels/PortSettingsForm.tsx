@@ -86,7 +86,7 @@ const suppliesPoe = (net: NetworkIndex, port: Port) => {
 
 const byVid = (dossier: Dossier) => dossier.vlans.toSorted((a, b) => a.vid - b.vid);
 
-export function PortSettingsForm(props: {
+function PortSettingsForm(props: {
   net: NetworkIndex;
   dossier: Dossier;
   portIds: readonly string[];

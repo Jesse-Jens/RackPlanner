@@ -1,4 +1,4 @@
-import { layoutModel, outlineOf, type PlacementIssue } from '@rackplanner/core';
+import { outlineOf, type PlacementIssue } from '@rackplanner/core';
 import type { LibraryModel, LibraryModule, ModelChange, ModelInput, ModelSummary } from '@rackplanner/schema';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
@@ -19,8 +19,6 @@ interface Library {
   save(id: string | null, input: ModelInput, version: number): Promise<ApiResult<LibraryModel>>;
   remove(id: string): Promise<ApiResult<unknown>>;
 }
-
-const isDraft = (model: LibraryModel) => layoutModel(model.definition).issues.length > 0;
 
 export const useLibrary = create<Library>()((set, get) => {
   let loading: Promise<void> | null = null;
@@ -121,5 +119,3 @@ export function checkSummary(
   }
   return check(outlineOf(summary));
 }
-
-export { isDraft };

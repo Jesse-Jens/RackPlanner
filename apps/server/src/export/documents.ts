@@ -45,7 +45,7 @@ export interface PrintSource extends TableSource {
   current: Dossier | null;
 }
 
-export const dateText = (at: string | Date, language: Language) =>
+const dateText = (at: string | Date, language: Language) =>
   new Date(at).toLocaleDateString(language, { dateStyle: 'long' });
 
 /** What it is about and of when, at the top of every document. */

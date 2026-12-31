@@ -9,8 +9,11 @@ import { type Accounts, SESSION_MAX_MS, type UserRow } from './accounts.ts';
 /** Decides who is making a request, or null when nobody is signed in. */
 export type Authenticate = (request: FastifyRequest) => Promise<SessionUser | null> | SessionUser | null;
 
-export const DEV_USER: SessionUser = { id: 'dev-user', name: 'Testgebruiker', role: 'admin' };
+const DEV_USER: SessionUser = { id: 'dev-user', name: 'Testgebruiker', role: 'admin' };
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
+/** A page on another site can resolve its own name to 127.0.0.1, so in development the name has to match too. */
+export const onLoopback = (request: Pick<FastifyRequest, 'hostname'>): boolean =>
+  LOOPBACK.has(request.hostname);
 /** Cookies are shared between ports, so each entrance has a name of its own. */
 const COOKIE: Record<Entrance, string> = { staff: 'rp_staff', customer: 'rp_customer' };
 
@@ -102,9 +105,8 @@ export function createAuthenticator(options: {
       if (config.mode !== 'development') {
         throw new Error('Refusing to start: no sign-in method is configured.');
       }
-      // A page on another site can resolve its own name to 127.0.0.1, so the Host header has to match too.
       return (request) => {
-        if (!LOOPBACK.has(request.hostname)) return null;
+        if (!onLoopback(request)) return null;
         return entrance === 'staff' ? DEV_USER : cookies.read(request);
       };
   }

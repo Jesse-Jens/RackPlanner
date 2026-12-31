@@ -23,7 +23,7 @@ export type DragItem =
   | { kind: 'model'; id: string; name: string; model: DeviceModelDefinition }
   | { kind: 'device'; id: string; name: string; model: DeviceModelDefinition };
 
-export interface DropTarget {
+interface DropTarget {
   rackId: string;
   side: Face;
   spot: Spot;

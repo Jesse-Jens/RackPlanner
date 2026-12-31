@@ -111,7 +111,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     webDir: resolve(import.meta.dirname, '../../web/dist'),
     authMode,
     publicUrls,
-    trustProxy: parsed.TRUST_PROXY,
+    // In development the name in the address decides who gets in, so nobody may make up another one.
+    trustProxy: parsed.TRUST_PROXY && authMode !== 'development',
     access,
     initialAdminEmails: parsed.INITIAL_ADMIN_EMAILS.split(',')
       .map((address) => address.trim().toLowerCase())

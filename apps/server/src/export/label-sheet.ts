@@ -79,7 +79,7 @@ function drawLabel(
   });
 }
 
-export function drawQr(doc: Pdf, text: string, x: number, y: number, size: number): void {
+function drawQr(doc: Pdf, text: string, x: number, y: number, size: number): void {
   const { data, size: cells } = encode(text, { ecc: 'M', border: 0 });
   const cell = size / cells;
   data.forEach((row, i) => {

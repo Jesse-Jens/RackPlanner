@@ -168,7 +168,8 @@ test('presents on a projector and closes again', async ({ browser, problems }) =
   expect(Number.parseFloat(await size())).toBeGreaterThan(Number.parseFloat(before));
   await page.getByRole('button', { name: 'Presentatie sluiten' }).click();
   await expect(page.locator('.topbar')).toBeVisible();
-  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+  // The browser takes a moment to leave the full screen.
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(false);
 });
 
 for (const [name, size] of [

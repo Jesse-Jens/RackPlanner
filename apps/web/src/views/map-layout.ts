@@ -14,16 +14,16 @@ export interface RackBox extends Box {
   rack: Rack;
   devices: readonly Device[];
 }
-export interface RowBox extends Box {
+interface RowBox extends Box {
   row: RackRow;
   racks: RackBox[];
 }
-export interface RoomBox extends Box {
+interface RoomBox extends Box {
   room: Room;
   rows: RowBox[];
   endpoints: number;
 }
-export interface SiteBox extends Box {
+interface SiteBox extends Box {
   site: Site;
   rooms: RoomBox[];
 }
@@ -42,7 +42,7 @@ export interface MapLayout {
 }
 
 export const PX_PER_U = 4.2;
-export const RACK_W = 92;
+const RACK_W = 92;
 export const RACK_HEAD = 24;
 const GAP = 14;
 const ROOM_HEAD = 50;

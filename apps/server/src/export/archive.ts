@@ -22,16 +22,20 @@ import {
   zId,
   zViewSettings,
 } from '@rackplanner/schema';
-import { eq, inArray } from 'drizzle-orm';
 import { type Entry, openPromise, type ZipFile } from 'yauzl';
 import yazl from 'yazl';
 import { z } from 'zod';
-import { writeAudit } from '../db/audit.ts';
 import type { Db } from '../db/client.ts';
-import { baseOf, contents, insertDesign } from '../db/designs.ts';
-import { DrawingStore, insertDrawing } from '../db/drawing-store.ts';
+import {
+  type DrawingFile,
+  type Imported,
+  isTaken,
+  type PhotoRow,
+  readCustomerFile,
+  saveCustomerFile,
+  Unusable,
+} from '../db/customer-file.ts';
 import { type Photos, redraw } from '../db/photos.ts';
-import * as t from '../db/schema.ts';
 
 /**
  * A complete customer in one ZIP file: to keep, or to take to another installation. It has everything
@@ -80,7 +84,6 @@ const zDrawingFile = z.strictObject({
   base: zDossier.nullable(),
   solved: z.array(zSolved).max(100_000),
 });
-type DrawingFile = z.output<typeof zDrawingFile>;
 const zPhotoFile = z.strictObject({
   file: z.string().regex(/^photos\/\d{1,5}\.jpg$/),
   rackId: zId,
@@ -99,24 +102,13 @@ export function writeArchive(
 ): { stream: Readable; shortCode: string } | null {
   const zip = new yazl.ZipFile();
   const json = (name: string, value: unknown) => zip.addBuffer(Buffer.from(JSON.stringify(value)), name);
-  const found = db.transaction(() => {
-    const row = db.select().from(t.customers).where(eq(t.customers.id, customerId)).get();
-    if (!row) return null;
-    const { createdAt: _, viewPausedAt: __, ...customer } = row;
-    json('manifest.json', { format: FORMAT, version: VERSION, exportedAt: new Date().toISOString() });
-    json('customer.json', customer);
-    const drawings = db.select().from(t.drawings).where(eq(t.drawings.customerId, customerId)).all();
-    drawings.forEach((drawing, i) => {
-      const file: DrawingFile = {
-        dossier: contents(db, drawing),
-        base: baseOf(db, drawing),
-        solved: DrawingStore.open(db, customerId, drawing.id)?.solved(100_000) ?? [],
-      };
-      json(`drawings/${i + 1}.json`, file);
-    });
-    return { shortCode: row.shortCode, photos: photosOf(db, customerId) };
-  });
+  const found = readCustomerFile(db, customerId);
   if (!found) return null;
+  json('manifest.json', { format: FORMAT, version: VERSION, exportedAt: new Date().toISOString() });
+  json('customer.json', found.customer);
+  found.drawings.forEach((drawing, i) => {
+    json(`drawings/${i + 1}.json`, drawing);
+  });
   const listed: z.input<typeof zPhotoFile>[] = [];
   for (const { id, customerId: _, ...photo } of found.photos) {
     const path = photos.file(customerId, id, 'large');
@@ -130,11 +122,8 @@ export function writeArchive(
   zip.end();
   // A photo that disappears while it is being read must not take the server down.
   zip.on('error', (error: Error) => (zip.outputStream as Readable).destroy(error));
-  return { stream: zip.outputStream as Readable, shortCode: found.shortCode };
+  return { stream: zip.outputStream as Readable, shortCode: found.customer.shortCode };
 }
-
-const photosOf = (db: Db, customerId: string) =>
-  db.select().from(t.photos).where(eq(t.photos.customerId, customerId)).all();
 
 const MAX_FILES = 3000;
 const MAX_JSON_BYTES = 64 * 1024 * 1024;
@@ -239,12 +228,6 @@ class Archive {
   }
 }
 
-export interface Imported {
-  id: string;
-  name: string;
-  shortCode: string;
-}
-
 /**
  * Makes a new customer out of an archive. Nothing is stored before everything has been checked; what
  * comes in follows the same rules as what somebody enters in the application.
@@ -282,7 +265,7 @@ export async function readArchive(
     const idOf = newIds(db, customer.id, files);
     const customerId = idOf(customer.id);
     const drawings = files.map(([name, file]) => [name, moved(file, idOf)] as const);
-    const rows: (typeof t.photos.$inferInsert)[] = [];
+    const rows: PhotoRow[] = [];
     try {
       for (const { file, ...photo } of listed) {
         const images = await redraw(await archive.read(file, PHOTO_MAX_BYTES));
@@ -291,12 +274,10 @@ export async function readArchive(
         await photos.store(customerId, row.id, images);
         rows.push(row);
       }
-      return db.transaction(() => save(db, { ...customer, id: customerId }, drawings, rows, actor), {
-        behavior: 'immediate',
-      });
+      return saveCustomerFile(db, { ...customer, id: customerId }, drawings, rows, actor);
     } catch (error) {
       await photos.removeAll(customerId);
-      throw error;
+      throw error instanceof Unusable ? new ArchiveError('archive_invalid', error.file) : error;
     }
   } finally {
     archive.close();
@@ -327,9 +308,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
  */
 function newIds(db: Db, customerId: string, files: readonly [string, DrawingFile][]): (id: string) => string {
   const drawingIds = files.map(([, { dossier }]) => dossier.drawing.id);
-  const taken =
-    db.select({ id: t.customers.id }).from(t.customers).where(eq(t.customers.id, customerId)).get() ??
-    db.select({ id: t.drawings.id }).from(t.drawings).where(inArray(t.drawings.id, drawingIds)).get();
+  const taken = isTaken(db, customerId, drawingIds);
   const real = [customerId, ...drawingIds].every((id) => UUID.test(id));
   if (!taken && real) return (id) => id;
   const ids = new Map<string, string>();
@@ -371,78 +350,3 @@ const moved = ({ dossier, base, solved }: DrawingFile, idOf: (id: string) => str
     },
   })),
 });
-
-function save(
-  db: Db,
-  customer: z.output<typeof zCustomerFile>,
-  drawings: readonly (readonly [string, DrawingFile])[],
-  photos: readonly (typeof t.photos.$inferInsert)[],
-  actor: SessionUser,
-): Imported {
-  const { id, name } = customer;
-  const shortCode = freeCode(db, customer.shortCode);
-  db.insert(t.customers)
-    .values({ ...customer, shortCode })
-    .run();
-  const models = new Set(
-    db
-      .select({ id: t.deviceModels.id })
-      .from(t.deviceModels)
-      .all()
-      .map((m) => m.id),
-  );
-  // A device has its own copy of its model, so a model that is not in the library here is no problem.
-  const known = (dossier: Dossier): Dossier => ({
-    ...dossier,
-    devices: dossier.devices.map((d) => (d.modelId && models.has(d.modelId) ? d : { ...d, modelId: null })),
-  });
-  // What a drawing is based on has to be there first.
-  const left = [...drawings];
-  const stored = new Set<string>();
-  while (left.length > 0) {
-    const i = left.findIndex(([, { dossier }]) => {
-      const { basedOnId } = dossier.drawing;
-      return !basedOnId || stored.has(basedOnId);
-    });
-    const [next] = left.splice(i, 1);
-    if (i < 0 || !next) throw new ArchiveError('archive_invalid');
-    const [file, { dossier, base, solved }] = next;
-    try {
-      if (base) insertDesign(db, known(dossier), base);
-      else insertDrawing(db, known(dossier));
-      const scope = { customerId: id, drawingId: dossier.drawing.id };
-      for (const row of solved)
-        db.insert(t.solvedFindings)
-          .values({ ...row, ...scope })
-          .run();
-    } catch {
-      throw new ArchiveError('archive_invalid', file);
-    }
-    stored.add(dossier.drawing.id);
-  }
-  for (const row of photos) db.insert(t.photos).values(row).run();
-  writeAudit(db, actor, {
-    customerId: id,
-    action: 'import',
-    objectType: 'customers',
-    objectId: id,
-    after: { name, shortCode },
-  });
-  return { id, name, shortCode };
-}
-
-/** The code of the archive, or that code with a number when it is in use. */
-function freeCode(db: Db, wanted: string): string {
-  const used = new Set(
-    db
-      .select({ code: t.customers.shortCode })
-      .from(t.customers)
-      .all()
-      .map((c) => c.code.toLowerCase()),
-  );
-  for (let n = 1; ; n++) {
-    const suffix = n === 1 ? '' : `-${n}`;
-    const code = `${wanted.slice(0, 12 - suffix.length)}${suffix}`;
-    if (!used.has(code.toLowerCase())) return code;
-  }
-}

@@ -11,7 +11,7 @@ import { cableBounds, type Pick, pick } from './picking.ts';
 import { SceneLabels } from './SceneLabels.tsx';
 import { loadLabelFonts } from './text.ts';
 
-export const FOV = 30;
+const FOV = 30;
 
 /** Shared with the benchmark, so that it measures the same thing users see. */
 export const CANVAS_OPTIONS = {
@@ -194,7 +194,7 @@ const selectHit = (hit: Pick | null) => useStore.getState().select(hit && { kind
 const hoverHit = (hit: Pick | null) => useStore.getState().setHover(hit && { kind: hit.kind, id: hit.id });
 
 /** Lets browser tests find a port on the screen. Not part of production builds. */
-export function TestHook({ data }: { data: SceneData }) {
+function TestHook({ data }: { data: SceneData }) {
   const camera = useThree((s) => s.camera);
   const element = useThree((s) => s.gl.domElement);
   useEffect(() => {

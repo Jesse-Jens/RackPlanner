@@ -205,3 +205,13 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **`invite` on the server makes a new link for an administrator who is locked out.** Whoever can run it can already read the database.
 - **Packages with a known vulnerability are replaced with `overrides`** when the package that asks for them has no new version yet. That was needed for `glob` (through `@fastify/static`) and `esbuild` (through `drizzle-kit`, only for development).
 - **Actions in CI are fixed by commit**, not by tag. Dependabot proposes new versions.
+
+## 2026-12-31: part 12, final test, security check and cleaning up
+
+- **A test reads the source code and fails when a table with customer data is used outside `src/db`**, when something makes an outgoing connection other than fetching the Access keys, or when a page puts in HTML from a string. The two exceptions, the accounts and the demo content, are named in the test.
+- **The database part of a customer file moved to `src/db/customer-file.ts`** for that reason. `src/export/archive.ts` only reads and writes the ZIP.
+- **In development `TRUST_PROXY` is ignored and the sign-in page for demo customers only answers on a loopback name.** Otherwise another website that points its name at 127.0.0.1 could open the development data in the browser of whoever is developing.
+- **The running container was tried from outside, on a network without internet**: other host names, the other entrance, paths outside the web folder, no session, a made-up Access header, a foreign origin, a body that is too large and repeated attempts to sign in. All were refused. That was done once by hand; the automatic tests cover the same rules without a container.
+- **What only a person can confirm is in `docs/ACCEPTANCE.md`**, with the steps. Points 1, 4 and 8 of chapter 19.2 are open until somebody did them.
+- **The browser tests run in three parts in CI, with more time to wait there.** The first run on GitHub showed that its computers draw 3D several times slower. The limits that belong to a requirement, such as five seconds for the customer view, are the same everywhere.
+- **The automatic test of the benchmark draws on a small canvas.** It only shows that the measurement works; a person measures the speed at 1080p.

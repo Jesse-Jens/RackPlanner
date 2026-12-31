@@ -35,7 +35,7 @@ export interface BenchmarkResult {
   memory: { switches: number; before: MemorySample; after: MemorySample };
 }
 
-export const TARGETS = { fps: 45, selectMs: 100, firstRenderMs: 3000 } as const;
+const TARGETS = { fps: 45, selectMs: 100, firstRenderMs: 3000 } as const;
 
 export function percentile(values: readonly number[], p: number): number {
   const sorted = values.toSorted((a, b) => a - b);

@@ -17,9 +17,9 @@ import * as t from '../db/schema.ts';
 import type { Events } from '../events.ts';
 
 const HOUR = 3_600_000;
-export const SESSION_IDLE_MS = 12 * HOUR;
+const SESSION_IDLE_MS = 12 * HOUR;
 export const SESSION_MAX_MS = 7 * 24 * HOUR;
-export const INVITE_MS = 72 * HOUR;
+const INVITE_MS = 72 * HOUR;
 
 /** Tokens are 256 random bits, so a plain hash is enough to make a stolen database useless for signing in. */
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');

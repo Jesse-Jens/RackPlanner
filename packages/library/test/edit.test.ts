@@ -134,6 +134,12 @@ describe('commands', () => {
     const name = editor(dossier);
     name.edit.update('racks', r2.rack.id, { name: 'r1' });
     expect(name.run()).toMatchObject({ problems: [{ code: 'rack_name_taken' }] });
+    const vlan = { vid: 20, name: 'Kantoor', purpose: 'users', color: '#112233', subnet: null } as const;
+    const numbers = editor(dossier);
+    numbers.edit.addVlan(vlan);
+    expect(numbers.run().ok).toBe(true);
+    numbers.edit.addVlan({ ...vlan, name: 'Ander' });
+    expect(numbers.run()).toMatchObject({ problems: [{ code: 'vlan_taken', vid: 20 }] });
   });
 
   it('refuse references to things that are not there', () => {

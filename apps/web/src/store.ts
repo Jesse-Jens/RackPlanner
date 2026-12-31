@@ -49,7 +49,7 @@ export interface Highlight {
 
 export type CameraRequest = { view: 'fit' | 'row' | 'side' | 'selection' } | { view: 'port'; portId: string };
 
-export interface Notice {
+interface Notice {
   id: number;
   tone: 'ok' | 'problem';
   text: string;
@@ -64,7 +64,7 @@ export interface CableDraft {
 }
 
 /** Settings that were taken from a port, to put on others. */
-export interface CopiedSettings {
+interface CopiedSettings {
   /** Which port they came from. */
   from: string;
   settings: Omit<PortSettings, 'description'>;
@@ -91,7 +91,7 @@ const EVERYTHING: Shows = {
 export type RackPhoto = CustomerView['photos'][number] & Partial<Pick<Photo, 'addedBy' | 'shownAt'>>;
 
 /** "offline" also covers a server that does not answer; the changes wait in the browser. */
-export type Sync = 'saved' | 'saving' | 'offline' | 'conflict';
+type Sync = 'saved' | 'saving' | 'offline' | 'conflict';
 
 interface State {
   status: 'idle' | 'loading' | 'ready' | 'missing' | 'failed';

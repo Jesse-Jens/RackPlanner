@@ -27,7 +27,7 @@ import type { Db } from './client.ts';
 import * as t from './schema.ts';
 import { readSettings } from './settings.ts';
 
-export interface Applied {
+interface Applied {
   /** Of the drawing. */
   revision: number;
   /** Of the racks that changed. */
@@ -407,7 +407,7 @@ export function insertDrawing(db: Db, dossier: Dossier): void {
 }
 
 /** SQLite cannot demand "exactly one A and at least one B end", so this runs before committing. */
-export function assertCablesComplete(db: Db, drawingId: string): void {
+function assertCablesComplete(db: Db, drawingId: string): void {
   const bad = db.all<{ id: string }>(sql`
     select c.id from cables c left join cable_ends e on e.cable_id = c.id
     where c.drawing_id = ${drawingId}

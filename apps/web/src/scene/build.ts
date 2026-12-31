@@ -43,7 +43,7 @@ export interface PartInstance extends Vec3, OwnerRef {
   color?: string;
 }
 
-export interface PartGroup {
+interface PartGroup {
   part: Part;
   items: PartInstance[];
 }

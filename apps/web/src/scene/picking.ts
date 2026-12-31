@@ -16,7 +16,7 @@ export type Pick = { kind: 'port' | 'cable' | 'device'; id: string; distance: nu
 const CABLE_MARGIN_MM = 2.5;
 
 /** Distance along the ray to the box, or Infinity when it misses. */
-export function hitBox(ray: Ray, min: Vec3, max: Vec3): number {
+function hitBox(ray: Ray, min: Vec3, max: Vec3): number {
   let near = 0;
   let far = Number.POSITIVE_INFINITY;
   for (const axis of ['x', 'y', 'z'] as const) {

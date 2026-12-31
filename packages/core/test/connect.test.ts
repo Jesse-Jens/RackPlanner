@@ -89,4 +89,20 @@ describe('checkPath', () => {
     b.transceiver(b.port(s2, 'sfp:1'), 'lr', 'lc-duplex', 10_000);
     expect(check()).toEqual(['transceiver_mismatch']);
   });
+
+  it('refuses a path with multimode and single-mode fibre', () => {
+    const { b, rack } = builder();
+    const [s1, s2] = [b.device(rack, 'S1', switchModel, 1), b.device(rack, 'S2', switchModel, 2)];
+    const panel = b.device(rack, 'FP', fiberPanelModel, 3);
+    b.cable('fiber-om3', b.port(s1, 'sfp:1'), b.port(panel, 'fiber:1'));
+    const second = b.cable('fiber-om4', b.port(panel, 'fiber:1:back'), b.port(s2, 'sfp:1'));
+    const codes = () => {
+      const net = indexNetwork(b.dossier);
+      const [path] = trace(net, { kind: 'port', id: b.port(s1, 'sfp:1').id });
+      return path ? checkPath(net, path).map((i) => i.code) : null;
+    };
+    expect(codes()).toEqual([]);
+    second.kind = 'fiber-os2';
+    expect(codes()).toEqual(['fiber_mix']);
+  });
 });

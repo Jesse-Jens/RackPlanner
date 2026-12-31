@@ -26,7 +26,7 @@ function reasonKey(failure: ApiFailure): MessageKey {
 
 type Options<T> = { challengeId: string; options: T };
 
-export function Gate({ title, children }: { title: string; children: ReactNode }) {
+function Gate({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="gate">
       <p className="gate-brand">

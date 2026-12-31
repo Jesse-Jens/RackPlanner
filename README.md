@@ -47,6 +47,8 @@ sizes of most device models are approximate and marked as such; check the depth 
 
 ![Map of the demo customer with three racks](docs/images/map.png)
 
+![One step of a patch instruction, with its cable in 3D](docs/images/patch.png)
+
 ![Model builder](docs/images/builder.png)
 
 ## Install
@@ -107,7 +109,7 @@ stored in `data/`; stop the server and delete that folder to start over.
 
 Open <http://127.0.0.1:5173/dev/benchmark> while `pnpm dev` is running. It draws three full 49U racks with
 120 devices and 1,500 cables and compares the result with the targets. This only says something on a
-computer with a graphics card.
+computer with a graphics card. `docs/ACCEPTANCE.md` (Dutch) describes this and the other tests that need a person.
 
 ## Device library
 

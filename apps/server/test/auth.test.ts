@@ -283,6 +283,19 @@ describe('starting the server', () => {
   it('only has a development user on a loopback name', async () => {
     const { apps } = await testApp({ config: { ...testConfig(), authMode: 'development' } });
     expect((await apps.staff.inject('/api/customers')).statusCode).toBe(200);
+    // Another site can point its own name at this computer.
+    const rebind = { host: 'rebind.example.com', origin: 'http://rebind.example.com' };
+    const accountsOf = (headers?: object) =>
+      apps.customer.inject({ url: '/api/dev/accounts', headers: { ...headers } });
+    expect((await accountsOf()).statusCode).toBe(200);
+    expect((await accountsOf(rebind)).statusCode).toBe(404);
+    const signIn = { method: 'POST', url: '/api/dev/sign-in', headers: rebind } as const;
+    expect((await apps.customer.inject({ ...signIn, payload: { email: 'a@example.com' } })).statusCode).toBe(
+      404,
+    );
+    // And a proxy header must not be able to make up the name.
+    const dev = { NODE_ENV: 'development', TRUST_PROXY: 'true' };
+    expect(loadConfig(dev)).toMatchObject({ authMode: 'development', trustProxy: false });
     const { createAuthenticator } = await import('../src/auth/authenticate.ts');
     const { db, accounts } = apps.services;
     const make = (mode: 'development' | 'production') =>

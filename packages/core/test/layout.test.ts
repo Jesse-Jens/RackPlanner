@@ -19,6 +19,14 @@ describe('layoutModel', () => {
     expect(rowNumbers(grid('even-top'), 0)).toEqual([2, 4, 6, 8]);
   });
 
+  it('only alternates numbers over two rows', () => {
+    const issues = (rows: number, numbering: 'sequential' | 'odd-top') =>
+      layoutModel(model({ blocks: [{ ...base, id: 'p', count: 6, rows, numbering }] })).issues;
+    expect(issues(2, 'odd-top')).toEqual([]);
+    expect(issues(1, 'sequential')).toEqual([]);
+    expect(issues(1, 'odd-top')).toEqual([{ code: 'numbering_needs_two_rows', key: 'p' }]);
+  });
+
   it('adds a gap between clusters', () => {
     const { ports } = layoutModel(
       model({

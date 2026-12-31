@@ -3,17 +3,21 @@ import { rmSync } from 'node:fs';
 import { type Browser, test as base, expect, type Page } from '@playwright/test';
 import type { CustomerSummary, Dossier } from '@rackplanner/schema';
 
-/** Every test fails on an error in the browser console. */
+/** Every test fails on an error in the browser console, and closes the browsers of others that it opened. */
 export const test = base.extend<{ problems: string[] }>({
   problems: [
-    async ({ page }, use) => {
+    async ({ page, browser }, use) => {
       const problems: string[] = [];
       page.on('pageerror', (error) => problems.push(error.message));
       page.on('console', (message) => {
         if (message.type() === 'error') problems.push(message.text());
       });
       await use(problems);
-      expect(problems).toEqual([]);
+      // A page that stays open follows the changes of later tests and takes up memory.
+      const others = browser.contexts().filter((context) => context !== page.context());
+      const found = [...problems];
+      await Promise.all(others.map((context) => context.close()));
+      expect(found).toEqual([]);
     },
     { auto: true },
   ],

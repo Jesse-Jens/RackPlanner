@@ -22,16 +22,18 @@ import {
   percentile,
 } from './measure.ts';
 
-const WIDTH = 1920;
-const HEIGHT = 1080;
 const WARM_UP_MS = 1000;
 /** Even, so the last sample shows the same racks as the first. */
 const SWITCHES = 10;
 const FRAMES_PER_SWITCH = 3;
 const CLICKS = 30;
 
-/** Short runs exist for the automatic test only; the result says how many frames were measured. */
+/**
+ * Short runs on a small canvas exist for the automatic test only, where the processor does the drawing. The
+ * result says how many frames were measured and how large they were.
+ */
 const isQuick = new URLSearchParams(window.location.search).has('quick');
+const [WIDTH, HEIGHT] = isQuick ? [960, 540] : [1920, 1080];
 const TURN_MS = isQuick ? 1000 : 8000;
 
 type SceneResult = Pick<BenchmarkResult, 'gpu' | 'firstRenderMs' | 'passes' | 'memory'>;
@@ -122,7 +124,7 @@ function Probe(props: {
   return null;
 }
 
-/** Rotation speed, first picture and memory, on a canvas of exactly 1080p. */
+/** Rotation speed, first picture and memory, on a canvas of a fixed size. */
 function SceneStage({ onDone }: { onDone: (result: SceneResult) => void }) {
   const [startedAt] = useState(() => performance.now());
   const [fontsReady, setFontsReady] = useState(false);

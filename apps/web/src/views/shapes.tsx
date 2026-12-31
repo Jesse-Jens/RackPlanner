@@ -78,7 +78,7 @@ export function PortShape({ port }: { port: PlacedPort }) {
   }
 }
 
-export function ElementShape({ element }: { element: ModelElement }) {
+function ElementShape({ element }: { element: ModelElement }) {
   const { kind, xMm: x, yMm: y, wMm: w, hMm: h } = element;
   switch (kind) {
     case 'display':
@@ -109,7 +109,7 @@ function slots(x: number, y: number, w: number, h: number): string {
 }
 
 /** Cover of an empty slot, or the front of the module that is in it. */
-export function BayShape({ bay }: { bay: ModuleBay }) {
+function BayShape({ bay }: { bay: ModuleBay }) {
   const { xMm: x, yMm: y, wMm: w, hMm: h, module } = bay;
   return (
     <>

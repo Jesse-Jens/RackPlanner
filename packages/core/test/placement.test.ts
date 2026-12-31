@@ -93,6 +93,26 @@ describe('U positions', () => {
     expect(codes(checkPlacement(rack, [], item('b', 0)))).toEqual(['outside_rack']);
   });
 
+  it('needs a position for a device on the rails', () => {
+    expect(codes(checkPlacement(rack, [], item('a', 1, { positionU: null })))).toEqual(['position_required']);
+    expect(codes(checkPlacement(rack, [], item('a', 1)))).toEqual([]);
+  });
+
+  it('says so when the size of something on a shelf is a guess', () => {
+    const shelf = item('shelf', 5, { model: model({ category: 'shelf', depthMm: 300 }) });
+    const box = (over: object) =>
+      item('box', 5, {
+        mount: 'shelf',
+        shelfDeviceId: 'shelf',
+        xMm: 0,
+        model: model({ widthMm: 100, depthMm: 100, ears: false, ...over }),
+      });
+    expect(codes(checkPlacement(rack, [shelf], box({})))).toEqual([]);
+    expect(codes(checkPlacement(rack, [shelf], box({ approximateSizes: ['width'] })))).toEqual([
+      'size_unknown',
+    ]);
+  });
+
   it('does not count a device as its own neighbour when it moves', () => {
     const a = item('a', 10);
     expect(checkPlacement(rack, [a], { ...a, positionU: 11 })).toEqual([]);
