@@ -2,7 +2,7 @@ import { type NetworkIndex, type RackLink, sideOf, uRange } from '@rackplanner/c
 import type { Dossier } from '@rackplanner/schema';
 import { type KeyboardEvent, useMemo } from 'react';
 import { countOf, NAMES, nameOf } from '../i18n.ts';
-import { type Selection, useStore, useTranslate } from '../store.ts';
+import { type Selection, useShows, useStore, useTranslate } from '../store.ts';
 import { openRack } from '../workspace/view.ts';
 import { type LinkLine, layoutMap, PX_PER_U, RACK_HEAD, type RackBox } from './map-layout.ts';
 
@@ -88,6 +88,7 @@ function Link({ line, selected }: { line: LinkLine; selected: boolean }) {
 /** All sites, rooms and racks of a drawing with the cables that run between racks. */
 export function OverviewMap({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
+  const { internal } = useShows();
   const { language, selection, select } = useStore();
   const layout = useMemo(() => {
     const textOf = (link: RackLink) =>
@@ -96,7 +97,8 @@ export function OverviewMap({ net, dossier }: { net: NetworkIndex; dossier: Doss
   }, [net, dossier, language]);
   const is = (kind: Selection['kind'], id: string) =>
     selection?.kind === kind && 'id' in selection && selection.id === id;
-  if (layout.sites.length === 0) return <p className="empty-state">{t('emptyDrawing')}</p>;
+  if (layout.sites.length === 0)
+    return <p className="empty-state">{t(internal ? 'emptyDrawing' : 'emptyView')}</p>;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking beside everything clears the selection
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same

@@ -2,16 +2,14 @@ import type { Edit, NetworkIndex, NewRack } from '@rackplanner/core';
 import { listUnknowns, rackLinks } from '@rackplanner/core';
 import type { Dossier, Rack } from '@rackplanner/schema';
 import { useMemo, useState } from 'react';
-import { collator, portLabel } from '../describe.ts';
+import { byName, portLabel } from '../describe.ts';
 import { findingsOf } from '../findings.ts';
 import { countList, countOf, NAMES, nameOf } from '../i18n.ts';
-import { useCanEdit, useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { EditForm, Facts, Link, NoteField, RemoveButton, TextField } from '../ui.tsx';
 import { checksUrl, openRack, useView } from '../workspace/view.ts';
 import { UprightSection } from './ModelPanels.tsx';
 import { AddRackDialog, type RackDraft, RackFields, rackSizes } from './RackForm.tsx';
-
-export const byName = (a: { name: string }, b: { name: string }) => collator.compare(a.name, b.name);
 
 /** Name that is not in use yet: "SR-01 kopie", "SR-01 kopie 2" and so on. */
 export function freeName(wanted: string, taken: readonly string[]): string {
@@ -41,6 +39,7 @@ const LISTS = { site: 'sites', room: 'rooms', row: 'rackRows' } as const;
 function PlacePanel({ net, dossier, at }: { net: NetworkIndex; dossier: Dossier; at: PlaceSelection }) {
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { showEndpoints } = useShows();
   const { language, edit, select } = useStore();
   const [mode, setMode] = useState<'edit' | 'add' | 'rack' | null>(null);
   const place = dossier[LISTS[at.kind]].find((p) => p.id === at.id);
@@ -70,7 +69,8 @@ function PlacePanel({ net, dossier, at }: { net: NetworkIndex; dossier: Dossier;
   if (at.kind === 'site') facts.push([t('room'), countOf('room', rooms.length, language)]);
   facts.push([t('racks'), countOf('rack', racks.length, language)]);
   const endpoints = dossier.endpoints.filter((e) => e.roomId === at.id).length;
-  if (at.kind === 'room') facts.push([t('endpoints'), countOf('endpoint', endpoints, language)]);
+  if (at.kind === 'room' && showEndpoints)
+    facts.push([t('endpoints'), countOf('endpoint', endpoints, language)]);
 
   return (
     <section>
@@ -192,6 +192,7 @@ function ChecksSummary(props: { net: NetworkIndex; dossier: Dossier; rackId?: st
 export function RackPanel({ net, dossier, rack }: { net: NetworkIndex; dossier: Dossier; rack: Rack }) {
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { internal } = useShows();
   const { language, edit, select, rackId } = useStore();
   const open = useView() === 'rack' && rackId === rack.id;
   const [editing, setEditing] = useState(false);
@@ -238,11 +239,15 @@ export function RackPanel({ net, dossier, rack }: { net: NetworkIndex; dossier: 
             [t('rackType'), nameOf(NAMES.rackType, rack.type, language)],
             [t('width'), mm(rack.widthMm)],
             [t('outerDepth'), mm(rack.outerDepthMm)],
-            [t('railDistanceField'), mm(rack.railDistanceMm)],
-            [t('frontDoor'), mm(rack.frontRailToDoorMm)],
-            [t('rearDoor'), mm(rack.rearRailToDoorMm)],
-            [t('clearanceField'), mm(rack.cableClearanceMm)],
-            [t('numbering'), nameOf(NAMES.numbering, rack.numbering, language)],
+            ...(internal
+              ? ([
+                  [t('railDistanceField'), mm(rack.railDistanceMm)],
+                  [t('frontDoor'), mm(rack.frontRailToDoorMm)],
+                  [t('rearDoor'), mm(rack.rearRailToDoorMm)],
+                  [t('clearanceField'), mm(rack.cableClearanceMm)],
+                  [t('numbering'), nameOf(NAMES.numbering, rack.numbering, language)],
+                ] as const)
+              : []),
           ]}
         />
       )}
@@ -289,7 +294,7 @@ export function RackPanel({ net, dossier, rack }: { net: NetworkIndex; dossier: 
           )}
         </div>
       )}
-      {!editing && <ChecksSummary net={net} dossier={dossier} rackId={rack.id} />}
+      {!editing && internal && <ChecksSummary net={net} dossier={dossier} rackId={rack.id} />}
       {!editing && <UprightSection net={net} rack={rack} />}
     </section>
   );
@@ -331,6 +336,7 @@ function LinkPanel({ net, id }: { net: NetworkIndex; id: string }) {
 function PlaceTree({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { internal } = useShows();
   const { edit, select } = useStore();
   const [adding, setAdding] = useState<'site' | 'rack' | null>(null);
   const button = (kind: 'site' | 'room' | 'rack', item: { id: string; name: string }) => (
@@ -340,8 +346,8 @@ function PlaceTree({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   );
   return (
     <section>
-      <h2>{dossier.drawing.name}</h2>
-      {dossier.sites.length === 0 && <p>{t('emptyDrawing')}</p>}
+      <h2>{internal || dossier.drawing.kind === 'design' ? dossier.drawing.name : t('currentNetwork')}</h2>
+      {dossier.sites.length === 0 && <p>{t(internal ? 'emptyDrawing' : 'emptyView')}</p>}
       <ul className="tree">
         {dossier.sites.toSorted(byName).map((site) => (
           <li key={site.id}>
@@ -370,7 +376,7 @@ function PlaceTree({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
           </li>
         ))}
       </ul>
-      {dossier.racks.length > 0 && <ChecksSummary net={net} dossier={dossier} />}
+      {internal && dossier.racks.length > 0 && <ChecksSummary net={net} dossier={dossier} />}
       {canEdit && adding !== 'site' && (
         <div className="actions">
           <button type="button" className="primary" onClick={() => setAdding('rack')}>

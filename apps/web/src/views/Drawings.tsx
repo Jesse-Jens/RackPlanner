@@ -45,6 +45,7 @@ export function Drawings(props: {
       canEdit={canEdit}
       rename={() => setAsking({ what: 'rename', drawing })}
       archive={(archived) => void update(drawing, { archived })}
+      share={(shared) => void update(drawing, { shared })}
     />
   );
   return (
@@ -87,12 +88,15 @@ function DrawingRow(props: {
   canEdit: boolean;
   rename: () => void;
   archive: (archived: boolean) => void;
+  share: (shared: boolean) => void;
 }) {
-  const { drawing, canEdit, rename, archive } = props;
+  const { drawing, canEdit, rename, archive, share } = props;
   const t = useTranslate();
   const language = useStore((s) => s.language);
   const time = (at: string) => new Date(at).toLocaleString(language);
   const { archivedAt } = drawing;
+  // What was carried out stays shared in name only: the current drawing is always visible.
+  const sharedAt = drawing.kind === 'design' ? drawing.sharedAt : null;
   return (
     <li>
       <span>
@@ -104,6 +108,7 @@ function DrawingRow(props: {
           {archivedAt
             ? t('archivedOn', { at: time(archivedAt) })
             : t('changedOn', { at: time(drawing.changedAt) })}
+          {sharedAt && `, ${t('sharedOn', { at: time(sharedAt) })}`}
         </small>
       </span>
       {canEdit && (
@@ -111,6 +116,15 @@ function DrawingRow(props: {
           <button type="button" aria-label={t('renameOf', { name: drawing.name })} onClick={rename}>
             {t('rename')}
           </button>
+          {drawing.kind === 'design' && !archivedAt && (
+            <button
+              type="button"
+              aria-label={t(sharedAt ? 'unshareOf' : 'shareOf', { name: drawing.name })}
+              onClick={() => share(!sharedAt)}
+            >
+              {t(sharedAt ? 'unshare' : 'share')}
+            </button>
+          )}
           {drawing.kind === 'design' && (
             <button
               type="button"

@@ -7,6 +7,7 @@ import { type Authenticate, createAuthenticator, SessionCookies } from './auth/a
 import { localAuthRoutes } from './auth/local.ts';
 import type { Config } from './config.ts';
 import type { Db } from './db/client.ts';
+import { CustomerViews } from './db/customer-views.ts';
 import { readSettings } from './db/settings.ts';
 import { Events } from './events.ts';
 import { createServer } from './http.ts';
@@ -16,6 +17,7 @@ import { developmentRoutes } from './routes/development.ts';
 import { drawingRoutes } from './routes/drawings.ts';
 import { libraryRoutes } from './routes/library.ts';
 import { settingsRoutes } from './routes/settings.ts';
+import { viewRoutes } from './routes/view.ts';
 
 /** Everything the routes share. */
 export interface Services {
@@ -23,6 +25,7 @@ export interface Services {
   db: Db;
   accounts: Accounts;
   events: Events;
+  views: CustomerViews;
 }
 
 export interface AppOptions {
@@ -32,6 +35,8 @@ export interface AppOptions {
   /** For tests: a fixed user instead of signing in, or the keys of a made-up identity provider. */
   authenticate?: Partial<Record<Entrance, Authenticate>>;
   accessKeys?: JWTVerifyGetKey;
+  /** For tests, which cannot wait for the usual 25 seconds. */
+  heartbeatMs?: number;
 }
 
 export interface App {
@@ -45,7 +50,8 @@ export async function buildApp(options: AppOptions): Promise<App> {
   const { config, db, logger = false } = options;
   const events = new Events();
   const accounts = new Accounts(db, events);
-  const services: Services = { config, db, accounts, events };
+  const views = new CustomerViews(db, events);
+  const services: Services = { config, db, accounts, events, views };
   const access = config.access && new AccessVerifier(config.access, options.accessKeys);
   const healthy = () => {
     try {
@@ -55,7 +61,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
     }
   };
 
-  const listener = (entrance: Entrance, routes: (api: FastifyInstance) => Promise<void>) => {
+  const listener = (entrance: Entrance, routes: (api: FastifyInstance) => void) => {
     const cookies = new SessionCookies(accounts, entrance, config.publicUrls[entrance]);
     const authenticate =
       options.authenticate?.[entrance] ??
@@ -73,20 +79,22 @@ export async function buildApp(options: AppOptions): Promise<App> {
           await localAuthRoutes(api, { db, accounts, cookies, entrance, appName: config.appName, publicUrl });
         }
         if (config.authMode === 'development') developmentRoutes(api, services, entrance, cookies);
-        await routes(api);
+        // The same routes on both sides: "view as customer" shows exactly what a customer gets.
+        viewRoutes(api, services, { entrance, authenticate, heartbeatMs: options.heartbeatMs });
+        routes(api);
       },
     });
   };
 
   return {
-    staff: await listener('staff', async (api) => {
+    staff: await listener('staff', (api) => {
       accountRoutes(api, services);
       customerRoutes(api, services);
       drawingRoutes(api, services);
       libraryRoutes(api, services);
       settingsRoutes(api, services);
     }),
-    customer: await listener('customer', async () => {}),
+    customer: await listener('customer', () => {}),
     services,
   };
 }

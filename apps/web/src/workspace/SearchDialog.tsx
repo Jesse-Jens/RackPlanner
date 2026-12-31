@@ -4,7 +4,7 @@ import { useDeferredValue, useId, useMemo, useState } from 'react';
 import { placeOf, portLabel, roomName } from '../describe.ts';
 import { type MessageKey, NAMES, nameOf } from '../i18n.ts';
 import { navigate } from '../router.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useShows, useStore, useTranslate } from '../store.ts';
 import { Dialog } from '../ui.tsx';
 import { openRack, viewUrl } from './view.ts';
 
@@ -92,6 +92,7 @@ function useHitText(net: NetworkIndex, dossier: Dossier) {
 export function SearchDialog(props: { net: NetworkIndex; dossier: Dossier; onClose: () => void }) {
   const { net, dossier, onClose } = props;
   const t = useTranslate();
+  const { internal } = useShows();
   const textOf = useHitText(net, dossier);
   const listId = useId();
   const [query, setQuery] = useState('');
@@ -115,7 +116,7 @@ export function SearchDialog(props: { net: NetworkIndex; dossier: Dossier; onClo
         aria-expanded={shown.length > 0}
         aria-controls={listId}
         aria-activedescendant={shown[active] ? `${listId}-${active}` : undefined}
-        placeholder={t('searchHint')}
+        placeholder={t(internal ? 'searchHint' : 'searchHintView')}
         value={query}
         data-focus
         onChange={(e) => {
@@ -135,7 +136,7 @@ export function SearchDialog(props: { net: NetworkIndex; dossier: Dossier; onClo
       />
       <p role="status" className="hint">
         {wanted.trim() === ''
-          ? t('searchExamples')
+          ? t(internal ? 'searchExamples' : 'searchExamplesView')
           : hits.length === 0
             ? t('nothingFound')
             : t('hitCount', { n: hits.length })}

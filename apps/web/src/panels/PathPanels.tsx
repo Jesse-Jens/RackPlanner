@@ -17,10 +17,10 @@ import {
   type TransceiverKind,
 } from '@rackplanner/schema';
 import { useState } from 'react';
-import { portLabel, roomName } from '../describe.ts';
+import { byName, portLabel, roomName } from '../describe.ts';
 import { formatLength, NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { navigate } from '../router.ts';
-import { newId, useCanEdit, useStore, useTranslate } from '../store.ts';
+import { newId, useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import {
   EditForm,
   Facts,
@@ -34,7 +34,6 @@ import {
 } from '../ui.tsx';
 import { openRack, outageUrl } from '../workspace/view.ts';
 import { ColorField, ConnectionIssues } from './ConnectPanel.tsx';
-import { byName } from './PlacePanels.tsx';
 
 /** Buttons and forms for whatever the shown path was started from. The path itself is drawn below it. */
 
@@ -56,6 +55,8 @@ function CommonActions({ children }: { children?: React.ReactNode }) {
 
 export function OutageButton({ cause }: { cause: OutageCause }) {
   const t = useTranslate();
+  const { internal } = useShows();
+  if (!internal) return null;
   return (
     <button type="button" onClick={() => navigate(outageUrl(cause))}>
       {t('whatGoesDown')}
@@ -218,6 +219,7 @@ export function PortSection({ net, port }: { net: NetworkIndex; port: Port }) {
 export function CableHead({ net, cable }: { net: NetworkIndex; cable: Cable }) {
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { internal } = useShows();
   const { language, edit, select, setDraft } = useStore();
   const [editing, setEditing] = useState(false);
   const ends = net.endsByCable.get(cable.id) ?? [];
@@ -318,7 +320,7 @@ export function CableHead({ net, cable }: { net: NetworkIndex; cable: Cable }) {
           ...(cable.note ? [[t('note'), cable.note] as const] : []),
         ]}
       />
-      <ConnectionIssues issues={issues} net={net} />
+      {internal && <ConnectionIssues issues={issues} net={net} />}
       <CommonActions>
         {canEdit && (
           <button type="button" aria-keyshortcuts="E" onClick={() => setEditing(true)}>

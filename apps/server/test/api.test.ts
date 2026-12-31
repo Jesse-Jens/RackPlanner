@@ -41,6 +41,12 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none' }> = {
   'PATCH /api/customers/:customerId/drawings/:drawingId': { ids: 'own-customer' },
   'GET /api/customers/:customerId/drawings/:drawingId/context': { ids: 'own-customer' },
   'POST /api/customers/:customerId/drawings/:drawingId/carry-out': { ids: 'own-customer' },
+  'PUT /api/customers/:customerId/pause': { ids: 'none' },
+  // "View as customer". The same routes are on the customer entrance, see view.test.ts.
+  'GET /api/view/:customerId': { ids: 'none' },
+  'GET /api/view/:customerId/live': { ids: 'none' },
+  'GET /api/view/:customerId/designs/:drawingId': { ids: 'own-customer' },
+  'GET /api/view/:customerId/designs/:drawingId/live': { ids: 'own-customer' },
 };
 
 describe('isolation between customers', () => {

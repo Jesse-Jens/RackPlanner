@@ -9,7 +9,7 @@ import type { AllowedVlanMode, Dossier, Port, PortMode, TriState } from '@rackpl
 import { useState } from 'react';
 import { portLabel, speedText, vlanText } from '../describe.ts';
 import { type Language, NAMES, nameOf, optionsOf, type Translate } from '../i18n.ts';
-import { useCanEdit, useStore, useTranslate } from '../store.ts';
+import { type Shows, useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, EditForm, Facts, SelectField, TextField } from '../ui.tsx';
 
 /** What is recorded about how ports are set up: showing it, and changing it for one or many at once. */
@@ -245,21 +245,21 @@ function settingFacts(
   port: Port,
   t: Translate,
   language: Language,
+  { showVlans, showPortConfig }: Shows,
 ): [string, string][] {
   const s = settingsOf(net, port.id);
   const state = (value: TriState) => nameOf(NAMES.triState, value, language);
-  const facts: [string, string][] = [
-    [t('adminState'), state(s.adminState)],
-    [t('mode'), nameOf(NAMES.portMode, s.mode, language)],
-  ];
-  if (s.mode !== 'routed') {
+  const facts: [string, string][] = [];
+  if (showPortConfig) facts.push([t('adminState'), state(s.adminState)]);
+  facts.push([t('mode'), nameOf(NAMES.portMode, s.mode, language)]);
+  if (showVlans && s.mode !== 'routed') {
     const native = dossier.vlans.find((v) => v.id === s.nativeVlanId);
     facts.push([
       t(s.mode === 'trunk' ? 'nativeVlan' : 'accessVlan'),
       native ? vlanText(native) : t('unknownValue'),
     ]);
   }
-  if (s.mode === 'trunk') {
+  if (showVlans && s.mode === 'trunk') {
     const list = byVid(dossier).filter((v) => s.allowedVlanIds.includes(v.id));
     facts.push([
       t('allowedVlans'),
@@ -268,6 +268,7 @@ function settingFacts(
         : nameOf(NAMES.allowedVlans, s.allowedVlanMode, language),
     ]);
   }
+  if (!showPortConfig) return facts;
   facts.push([t('speed'), s.speedMbps ? speedText(s.speedMbps) : t('unknownValue')]);
   if (suppliesPoe(net, port)) facts.push([t('poe'), state(s.poe)]);
   facts.push([t('dot1x'), state(s.dot1x)]);
@@ -281,10 +282,11 @@ export function PortSettingsSection(props: { net: NetworkIndex; dossier: Dossier
   const { net, dossier, port } = props;
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const shows = useShows();
   const { language, copied, copySettings } = useStore();
   const paste = usePasteSettings();
   const [editing, setEditing] = useState(false);
-  if (!hasSettings(port)) return null;
+  if (!hasSettings(port) || !(shows.showVlans || shows.showPortConfig)) return null;
   const known = net.configs.has(port.id);
   const name = portLabel(net, port.id);
   if (editing) {
@@ -299,7 +301,7 @@ export function PortSettingsSection(props: { net: NetworkIndex; dossier: Dossier
     <section>
       <h3>{t('portSettings')}</h3>
       {known ? (
-        <Facts items={settingFacts(net, dossier, port, t, language)} />
+        <Facts items={settingFacts(net, dossier, port, t, language, shows)} />
       ) : (
         <p className="hint">{t('notRecorded')}</p>
       )}

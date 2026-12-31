@@ -19,6 +19,8 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
     viewport: { width: 1600, height: 960 },
+    // Shorter than a test, so a missing button is reported as that and not as a slow test.
+    actionTimeout: 15_000,
     launchOptions: {
       ...(executablePath && { executablePath }),
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],

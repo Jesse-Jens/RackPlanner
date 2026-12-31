@@ -47,6 +47,8 @@ export const customers = sqliteTable('customers', {
   showPortConfig: integer('show_port_config', { mode: 'boolean' }).notNull().default(true),
   showEndpoints: integer('show_endpoints', { mode: 'boolean' }).notNull().default(true),
   allowPdf: integer('allow_pdf', { mode: 'boolean' }).notNull().default(false),
+  /** While this is set the customer sees what is in released_drawings. */
+  viewPausedAt: text('view_paused_at'),
   createdAt: text('created_at').notNull().default(now),
 });
 
@@ -62,6 +64,7 @@ export const drawings = sqliteTable(
     basedOnId: text('based_on_id'),
     basedOnRevision: integer('based_on_revision'),
     archivedAt: text('archived_at'),
+    sharedAt: text('shared_at'),
     revision: integer('revision').notNull().default(0),
     changedAt: text('changed_at').notNull().default('1970-01-01T00:00:00.000Z'),
   },
@@ -502,6 +505,28 @@ export const designBases = sqliteTable(
     dossier: blob('dossier', { mode: 'buffer' }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.customerId, t.drawingId] }), inDrawing(t)],
+);
+
+/**
+ * What the customer keeps seeing while the view is paused: every visible drawing as it was then, complete
+ * and packed. What may be shown of it is decided when it is read, so hiding something works at once.
+ * No reference to the drawing itself: a design that is carried out in the meantime changes nothing here.
+ */
+export const releasedDrawings = sqliteTable(
+  'released_drawings',
+  {
+    customerId: text('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    drawingId: text('drawing_id').notNull(),
+    kind: text('kind', { enum: e.DRAWING_KINDS }).notNull(),
+    name: text('name').notNull(),
+    dossier: blob('dossier', { mode: 'buffer' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.customerId, t.drawingId] }),
+    check('released_drawings_kind', oneOf(t.kind, e.DRAWING_KINDS)),
+  ],
 );
 
 /** Commands that were carried out, so one that is sent twice counts once. */

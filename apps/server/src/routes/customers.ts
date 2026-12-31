@@ -1,7 +1,8 @@
-import { zCreateCustomer, zUpdateCustomer } from '@rackplanner/schema';
+import { zCreateCustomer, zPauseView, zUpdateCustomer } from '@rackplanner/schema';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Services } from '../app.ts';
+import { pauseView } from '../db/customer-views.ts';
 import {
   createCustomer,
   deleteCustomer,
@@ -42,6 +43,16 @@ export function customerRoutes(app: FastifyInstance, { db, events }: Services): 
     if (!result.ok) return sendError(reply, STATUS[result.error], result.error);
     events.emit('changed', customerId);
     return reply.send(result);
+  });
+
+  /** While paused the customer keeps seeing the last released version. */
+  app.put<OfCustomer>('/customers/:customerId/pause', write, (request, reply) => {
+    const { customerId } = request.params;
+    const body = parse(zPauseView, request, reply);
+    if (!body) return reply;
+    if (!pauseView(db, customerId, body.paused, request.user)) return sendError(reply, 404, 'not_found');
+    events.emit('changed', customerId);
+    return reply.send({ ok: true });
   });
 
   app.delete<OfCustomer>('/customers/:customerId', admin, (request, reply) => {

@@ -56,6 +56,7 @@ test('shows depths from the side', async ({ page }) => {
 
 test('works in English and remembers the choice', async ({ page }) => {
   await openApp(page);
+  await page.locator('.menu summary').click();
   await page.getByLabel('Taal').selectOption('en');
   await expect(page.getByRole('button', { name: 'Turn rack' })).toBeVisible();
   await page.reload();

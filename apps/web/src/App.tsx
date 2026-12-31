@@ -6,12 +6,14 @@ import { CustomerFile } from './pages/CustomerFile.tsx';
 import { Customers } from './pages/Customers.tsx';
 import { Library } from './pages/Library.tsx';
 import { ModelPage } from './pages/ModelBuilder.tsx';
+import { Preview, PreviewLink } from './pages/Preview.tsx';
 import { SettingsPage } from './pages/SettingsPage.tsx';
 import { SetUp, SignIn } from './pages/SignIn.tsx';
 import { Users } from './pages/Users.tsx';
 import { allQueues } from './queue-db.ts';
 import { matchPath, usePath } from './router.ts';
 import { useRole, useSession } from './session.ts';
+import { AccountMenu, Failed, Notice, useSessionStart } from './shell.tsx';
 import { useStore, useTranslate } from './store.ts';
 import { Link } from './ui.tsx';
 import { DrawingTag } from './views/Drawings.tsx';
@@ -22,9 +24,7 @@ function Header() {
   const path = usePath();
   const { info, signOut } = useSession();
   const { isAdmin } = useRole();
-  const { dossier, language, setLanguage } = useStore(
-    useShallow(({ dossier, language, setLanguage }) => ({ dossier, language, setLanguage })),
-  );
+  const dossier = useStore((s) => s.dossier);
   const leave = async () => {
     const waiting = (await allQueues().catch(() => [])).reduce((sum, q) => sum + q.commands.length, 0);
     if (waiting === 0 || window.confirm(t('signOutUnsent', { n: waiting }))) await signOut();
@@ -38,11 +38,12 @@ function Header() {
       </Link>
       {dossier && inDrawing && (
         <h1>
-          <Link to={`/c/${dossier.customer.id}`}>{dossier.customer.name}</Link>{' '}
+          <Link to={`/c/${dossier.customer.id}`}>{dossier.customer.name}</Link>
           <span>{dossier.drawing.name}</span>
           <DrawingTag drawing={dossier.drawing} />
         </h1>
       )}
+      {dossier && inDrawing && <PreviewLink dossier={dossier} />}
       <nav aria-label={t('mainMenu')}>
         <Link to="/" current={here || path === '/'}>
           {t('customers')}
@@ -65,48 +66,9 @@ function Header() {
         )}
       </nav>
       <div className="topbar-end">
-        {info?.authMode === 'local' ? (
-          <Link to="/account" current={path === '/account'}>
-            {info.user?.name}
-          </Link>
-        ) : (
-          <span className="user" title={info?.authMode === 'development' ? t('developmentUser') : undefined}>
-            {info?.user?.name}
-          </span>
-        )}
-        <label>
-          <span className="visually-hidden">{t('language')}</span>
-          <select value={language} onChange={(e) => setLanguage(e.target.value === 'en' ? 'en' : 'nl')}>
-            <option value="nl">Nederlands</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        <a href={info?.sourceUrl} rel="noreferrer" target="_blank">
-          {t('source')}
-        </a>
-        {info && info.authMode !== 'development' && (
-          <button type="button" className="link" onClick={() => void leave()}>
-            {t('signOut')}
-          </button>
-        )}
+        <AccountMenu leave={() => void leave()} />
       </div>
     </header>
-  );
-}
-
-function Notice() {
-  const notice = useStore((s) => s.notice);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => {
-      if (useStore.getState().notice?.id === notice.id) useStore.setState({ notice: null });
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [notice]);
-  return (
-    <div className="notices" role="status">
-      {notice && <p className={`notice notice--${notice.tone}`}>{notice.text}</p>}
-    </div>
   );
 }
 
@@ -125,18 +87,6 @@ function DrawingPage({ customerId, drawingId }: { customerId: string; drawingId:
   if (status === 'failed') return <Failed retry={load} />;
   if (!net || dossier?.drawing.id !== drawingId) return <p className="empty-state">{t('loading')}</p>;
   return <Workspace net={net} dossier={dossier} />;
-}
-
-function Failed({ retry }: { retry: () => void }) {
-  const t = useTranslate();
-  return (
-    <div className="empty-state">
-      <p>{t('loadFailed')}</p>
-      <button type="button" onClick={retry}>
-        {t('retry')}
-      </button>
-    </div>
-  );
 }
 
 function CurrentPage() {
@@ -164,20 +114,15 @@ function CurrentPage() {
 export function App() {
   const t = useTranslate();
   const path = usePath();
-  const { info, status, refresh } = useSession();
-  const language = useStore((s) => s.language);
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-  useEffect(() => {
-    if (info) document.title = info.appName;
-    document.documentElement.lang = language;
-  }, [info, language]);
-
+  const { info, status, refresh } = useSessionStart();
   if (status === 'failed') return <Failed retry={() => void refresh()} />;
   if (!info) return <p className="empty-state">{t('loading')}</p>;
   if (info.authMode === 'local' && path === '/setup') return <SetUp />;
   if (!info.user) return <SignIn />;
+  const preview =
+    matchPath<'customerId'>('/c/:customerId/preview', path) ??
+    matchPath<'customerId' | 'drawingId'>('/c/:customerId/preview/d/:drawingId', path);
+  if (preview) return <Preview {...preview} />;
   return (
     <div className="app">
       <Header />

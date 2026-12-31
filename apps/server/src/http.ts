@@ -137,6 +137,8 @@ export async function createServer(options: ServerOptions): Promise<FastifyInsta
         if (!route.config?.access) throw new Error(`Route ${route.url} does not say who may use it`);
       });
       scope.addHook('onRequest', async (request, reply) => {
+        // What is not here is not here for anybody, whether they are signed in or not.
+        if (request.is404) return;
         const { access } = request.routeOptions.config;
         const reads = request.method === 'GET' || request.method === 'HEAD';
         if (!reads && !fromOwnPage(request)) return sendError(reply, 403, 'forbidden');
@@ -161,7 +163,8 @@ export async function createServer(options: ServerOptions): Promise<FastifyInsta
 
   const page = entrance === 'staff' ? 'index.html' : 'customer.html';
   if (existsSync(join(config.webDir, page))) {
-    await app.register(fastifyStatic, { root: config.webDir, index: page });
+    const other = entrance === 'staff' ? '/customer.html' : '/index.html';
+    await app.register(fastifyStatic, { root: config.webDir, index: page, allowedPath: (p) => p !== other });
     app.setNotFoundHandler((request, reply) =>
       request.method === 'GET' && !request.url.startsWith('/api/')
         ? reply.sendFile(page)

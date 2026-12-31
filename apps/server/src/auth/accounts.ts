@@ -255,10 +255,13 @@ export class Accounts {
   }
 
   endSession(token: string): void {
-    this.#db
+    const ended = this.#db
       .delete(t.sessions)
       .where(eq(t.sessions.tokenHash, hashToken(token)))
-      .run();
+      .returning({ userId: t.sessions.userId })
+      .get();
+    // Live connections look again whether their own session is still there; the other ones stay open.
+    if (ended) this.#events.emit('revoked', ended.userId);
   }
 
   // Invitations

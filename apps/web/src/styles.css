@@ -201,13 +201,25 @@ textarea {
 }
 
 .topbar h1 {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
   padding-left: 20px;
   border-left: 1px solid #3a424c;
   font-size: 1rem;
   font-weight: 500;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A long name gives way before the tag behind it does. */
+.topbar h1 > :not(.tag) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar h1 > .tag {
+  flex: none;
 }
 
 .topbar h1 span {
@@ -239,17 +251,12 @@ textarea {
 
 @media (pointer: coarse) {
   .topbar a,
-  .topbar nav a,
-  .topbar button.link {
+  .topbar nav a {
     display: inline-flex;
     align-items: center;
     gap: 0.3em;
     min-height: var(--touch);
   }
-}
-
-.topbar button.link {
-  color: inherit;
 }
 
 .topbar-end {
@@ -2179,10 +2186,6 @@ button[aria-pressed="true"]:not(.row-button, .star) {
     border: 0;
   }
 
-  .user {
-    display: none;
-  }
-
   .topbar-end {
     flex-wrap: wrap;
     margin-left: 0;
@@ -2651,5 +2654,231 @@ input[type="color"] {
 @media (max-width: 720px) {
   .wide-only {
     display: none;
+  }
+}
+
+/* What a customer sees, also in "view as customer" */
+
+.topbar--view {
+  flex-wrap: wrap;
+}
+
+.topbar--view h1 {
+  flex: 0 1 auto;
+}
+
+.drawing-choice select {
+  max-width: 260px;
+}
+
+.freshness {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #f2c879;
+}
+
+.live::before {
+  width: 9px;
+  height: 9px;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+  content: "";
+}
+
+.live--on {
+  color: #8fd6ab;
+}
+
+.live--on::before {
+  background: currentcolor;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.menu summary::after {
+  content: "▾";
+}
+
+.menu-items {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 10px;
+  min-width: 200px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 8px 28px rgb(20 24 29 / 22%);
+  color: var(--ink);
+}
+
+.topbar .menu-items select {
+  width: 100%;
+  border-color: var(--line);
+  background: var(--control);
+  color: var(--ink);
+}
+
+.preview-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.preview-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 8px 16px;
+  background: #fff4d6;
+}
+
+.preview-banner a {
+  margin-left: auto;
+}
+
+.tag--paused,
+.topbar .tag--paused {
+  border-color: #8a5a00;
+  background: #ffe9b8;
+  color: #5c3c00;
+  text-decoration: none;
+}
+
+.slot--plain {
+  pointer-events: none;
+}
+
+.choices {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+
+.choices legend {
+  padding: 0 0 8px;
+  font-weight: 500;
+}
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 20px;
+}
+
+/* On a projector: only the drawing and the details, readable from the back of the room. */
+
+.presenting {
+  font-size: 20px;
+}
+
+.presenting .preview-banner,
+.presenting .pane--plan,
+.presenting .filter-bar,
+.presenting .workspace-bar kbd,
+.presenting .workspace-bar .icon {
+  display: none;
+}
+
+.presenting .workspace:not(.workspace--wide) {
+  grid-template-columns: minmax(0, 1fr) 460px;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.presenting .workspace--wide {
+  grid-template-columns: minmax(0, 1fr) 460px;
+}
+
+.presenting .pane--details {
+  grid-column: auto;
+  border-top: 0;
+}
+
+.presenting-title {
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .topbar--view .brand {
+    display: none;
+  }
+
+  .topbar--view h1 {
+    padding-left: 0;
+    border: 0;
+  }
+
+  .drawing-choice select {
+    max-width: 180px;
+  }
+}
+
+/* The menu next to the name, so the drawing starts as high as possible. */
+@media (max-width: 720px) {
+  .topbar--view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 14px;
+  }
+
+  .topbar--view .topbar-end {
+    display: contents;
+  }
+
+  .topbar--view .menu {
+    grid-area: 1 / 2;
+  }
+
+  .topbar--view .drawing-choice,
+  .topbar--view .freshness {
+    grid-column: 1 / -1;
+  }
+
+  .topbar--view .freshness {
+    padding: 6px 0 2px;
+  }
+
+  .drawing-choice select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .pane--scene .pane-bar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .pane--scene .pane-bar > * {
+    flex: none;
+  }
+
+  .presenting {
+    font-size: 17px;
+  }
+
+  .presenting .pane--scene {
+    height: 72dvh;
   }
 }

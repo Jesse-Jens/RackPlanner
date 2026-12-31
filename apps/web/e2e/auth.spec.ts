@@ -66,6 +66,7 @@ test('sets up the first administrator with a passkey, invites someone and signs 
   const menu = page.getByRole('navigation');
   await expect(menu.getByRole('link', { name: 'Gebruikers' })).toBeVisible();
 
+  await page.locator('.menu summary').click();
   await page.getByRole('button', { name: 'Uitloggen' }).click();
   await page.getByRole('button', { name: 'Inloggen met passkey' }).click();
   await menu.getByRole('link', { name: 'Gebruikers' }).click();
@@ -93,15 +94,16 @@ test('sets up the first administrator with a passkey, invites someone and signs 
   const epoch = Math.floor(Date.now() / 1000) - 30;
   await other.getByLabel(/Code van 6 cijfers/).fill(await generate({ secret, epoch }));
   await other.getByRole('button', { name: 'Account opslaan' }).click();
-  await expect(other.getByRole('link', { name: 'Tweede Technicus' })).toBeVisible();
+  await expect(other.locator('.menu summary')).toHaveText('Tweede Technicus');
   await expect(other.getByRole('link', { name: 'Gebruikers' })).toHaveCount(0);
 
+  await other.locator('.menu summary').click();
   await other.getByRole('button', { name: 'Uitloggen' }).click();
   await other.getByLabel('E-mailadres').fill('technicus@example.com');
   await other.getByLabel('Wachtwoord').fill('een lang wachtwoord');
   await other.getByLabel(/Code van 6 cijfers/).fill(await generate({ secret }));
   await other.getByRole('button', { name: 'Inloggen', exact: true }).click();
-  await expect(other.getByRole('link', { name: 'Tweede Technicus' })).toBeVisible();
+  await expect(other.locator('.menu summary')).toHaveText('Tweede Technicus');
 
   // Blocking the account ends the session that is open.
   await row.getByRole('button', { name: 'Bewerk' }).click();

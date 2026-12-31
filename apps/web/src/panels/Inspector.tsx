@@ -1,6 +1,6 @@
 import type { NetworkIndex } from '@rackplanner/core';
 import type { Dossier } from '@rackplanner/schema';
-import { useCanEdit, useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { useView } from '../workspace/view.ts';
 import { ConnectPanel } from './ConnectPanel.tsx';
 import { DevicePanel } from './DevicePanel.tsx';
@@ -17,6 +17,7 @@ export function Inspector({ net, dossier }: { net: NetworkIndex; dossier: Dossie
   const t = useTranslate();
   const view = useView();
   const canEdit = useCanEdit();
+  const { internal } = useShows();
   const { selection, draft, rackId } = useStore();
   const shown = rackId ? net.racks.get(rackId) : undefined;
   if (draft) {
@@ -86,7 +87,7 @@ export function Inspector({ net, dossier }: { net: NetworkIndex; dossier: Dossie
       if (view === 'map') return <MapPanel net={net} dossier={dossier} />;
       return (
         <>
-          <p className="empty-state">{t('nothingSelected')}</p>
+          <p className="empty-state">{t(internal ? 'nothingSelected' : 'nothingSelectedView')}</p>
           {view === 'rack' && shown && canEdit && <LibrarySection key={shown.id} net={net} rack={shown} />}
           {view === 'rack' && shown && (
             <RackPanel key={`rack|${shown.id}`} net={net} dossier={dossier} rack={shown} />

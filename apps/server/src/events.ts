@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 interface EventMap {
   /** Something in the dossier of this customer changed. */
   changed: [customerId: string];
-  /** These accounts lost access or got different rights; open connections have to close. */
+  /** The rights or a session of this account changed; open connections have to check whether they may stay. */
   revoked: [userId: string];
 }
 

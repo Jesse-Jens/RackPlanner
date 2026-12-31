@@ -8,7 +8,7 @@ other source. Build in the order of chapter 20. Small technical decisions go in 
 
 ```bash
 pnpm install
-pnpm dev          # demo data, API on 127.0.0.1:3000, web on http://127.0.0.1:5173
+pnpm dev          # demo data, API on 127.0.0.1:3000, web on http://127.0.0.1:5173, customers on 5174
 pnpm check        # lint, typecheck and unit tests
 pnpm build        # typecheck and build the web app; the server serves apps/web/dist
 pnpm test:e2e     # browser tests; stop `pnpm dev` first
@@ -30,6 +30,10 @@ pnpm run netbox   # convert the NetBox device library again (needs internet)
 | `tools/netbox`     | Converts the NetBox device library; corrections with a source go in `src/known.ts`                                                                                                |
 | `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/http.ts` protects every request  |
 | `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D, `src/library.ts` loads models                                                     |
+
+What a customer gets is made by `customerView` in `packages/core/src/customer-view.ts`, from a list of fields.
+A new field is hidden until it is on that list. `apps/web/src/customer` is the application for customers and is
+also "view as customer"; shared parts call `useShows()` to leave out what is not there or only for staff.
 
 A device in a rack has its own copy of its model, including the modules in its bays. Triggers of the database
 are in `apps/server/src/db/rules.sql` and are made again at every start, so migrations do not contain them.
@@ -62,7 +66,7 @@ component or a route.
 
 ## Working method
 
-- Code, commits and technical documentation in English. The interface is Dutch (default) and English; both languages in `apps/web/src/i18n.ts`.
+- Code, commits and technical documentation in English. The interface is Dutch (default) and English; both languages in `apps/web/src/messages.ts` and `i18n.ts`.
 - Only made-up data in examples, tests and screenshots. IP addresses from `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`.
 - Colour is never the only sign. Everything in 3D can also be reached in 2D or a table.
 - A part is done when the tests pass, the build works and it was looked at in a browser. Say honestly what does not work or was not tested. Acceptance points 1, 4 and 8 of chapter 19.2 need a person.

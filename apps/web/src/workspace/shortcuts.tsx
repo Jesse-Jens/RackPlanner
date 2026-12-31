@@ -1,8 +1,8 @@
 import { spotAbove } from '@rackplanner/core';
 import { useEffect, useState } from 'react';
+import { byName } from '../describe.ts';
 import { type MessageKey, translator } from '../i18n.ts';
-import { byName } from '../panels/PlacePanels.tsx';
-import { useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useStore, useTranslate } from '../store.ts';
 import { Check, Dialog } from '../ui.tsx';
 import { openRack } from './view.ts';
 
@@ -27,6 +27,17 @@ export const SHORTCUTS: readonly (readonly [keys: readonly string[], text: Messa
   [['Delete'], 'remove'],
   [['?'], 'shortcuts'],
 ];
+
+/** Left out for somebody who can only look. */
+const EDITING: ReadonlySet<MessageKey> = new Set([
+  'undo',
+  'redo',
+  'key_connect',
+  'key_edit',
+  'duplicate',
+  'key_move',
+  'remove',
+]);
 
 const SETTING = 'rackplanner.single-keys';
 /** People who use speech input have to be able to turn off shortcuts of a single character. */
@@ -121,11 +132,12 @@ export function useShortcuts(canEdit: boolean): void {
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const t = useTranslate();
+  const canEdit = useCanEdit();
   const [single, setSingle] = useState(singleKeys);
   return (
     <Dialog title={t('shortcuts')} onClose={onClose}>
       <dl className="keys">
-        {SHORTCUTS.map(([keys, text]) => (
+        {SHORTCUTS.filter(([, text]) => canEdit || !EDITING.has(text)).map(([keys, text]) => (
           <div key={text}>
             <dt>
               {keys.map((key, i) => (
@@ -147,7 +159,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
           setSingle(on);
         }}
       />
-      <p className="hint">{t('dragHelp')}</p>
+      {canEdit && <p className="hint">{t('dragHelp')}</p>}
     </Dialog>
   );
 }

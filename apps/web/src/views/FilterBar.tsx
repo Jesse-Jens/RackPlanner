@@ -3,7 +3,7 @@ import type { CableKind, CableStatus, Dossier, TriState } from '@rackplanner/sch
 import { useMemo, useState } from 'react';
 import { causeName, vlanText } from '../describe.ts';
 import { NAMES, nameOf, optionsOf } from '../i18n.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useShows, useStore, useTranslate } from '../store.ts';
 import { Check, SelectField } from '../ui.tsx';
 import { DeviceSelect } from './DeviceSelect.tsx';
 
@@ -29,6 +29,7 @@ function useFilterText(net: NetworkIndex, dossier: Dossier, filter: NetworkFilte
 export function FilterBar({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const { language, filter, filtered, highlight, setFilter } = useStore();
+  const { internal, showVlans, showPortConfig } = useShows();
   const [open, setOpen] = useState(false);
   const active = isFiltering(filter);
   const text = useFilterText(net, dossier, filter);
@@ -69,15 +70,17 @@ export function FilterBar({ net, dossier }: { net: NetworkIndex; dossier: Dossie
       </div>
       {open && (
         <fieldset className="filter-fields" aria-label={t('filterNetwork')}>
-          <SelectField
-            label={t('vlan')}
-            value={filter.vlanId ?? ''}
-            options={[
-              any,
-              ...dossier.vlans.toSorted((a, b) => a.vid - b.vid).map((v) => [v.id, vlanText(v)] as const),
-            ]}
-            onChange={(id) => set({ vlanId: id || null })}
-          />
+          {showVlans && (
+            <SelectField
+              label={t('vlan')}
+              value={filter.vlanId ?? ''}
+              options={[
+                any,
+                ...dossier.vlans.toSorted((a, b) => a.vid - b.vid).map((v) => [v.id, vlanText(v)] as const),
+              ]}
+              onChange={(id) => set({ vlanId: id || null })}
+            />
+          )}
           <SelectField<CableKind | ''>
             label={t('kind')}
             value={filter.cableKind ?? ''}
@@ -90,12 +93,14 @@ export function FilterBar({ net, dossier }: { net: NetworkIndex; dossier: Dossie
             options={[any, ...optionsOf(NAMES.cableStatus, language).filter(([k]) => used.statuses.has(k))]}
             onChange={(status) => set({ status: status || null })}
           />
-          <SelectField<TriState | ''>
-            label={t('poe')}
-            value={filter.poe ?? ''}
-            options={[any, ...optionsOf(NAMES.triState, language)]}
-            onChange={(poe) => set({ poe: poe || null })}
-          />
+          {showPortConfig && (
+            <SelectField<TriState | ''>
+              label={t('poe')}
+              value={filter.poe ?? ''}
+              options={[any, ...optionsOf(NAMES.triState, language)]}
+              onChange={(poe) => set({ poe: poe || null })}
+            />
+          )}
           <DeviceSelect
             net={net}
             dossier={dossier}
@@ -105,11 +110,13 @@ export function FilterBar({ net, dossier }: { net: NetworkIndex; dossier: Dossie
             include={() => true}
             onChange={(id) => set({ deviceId: id || null })}
           />
-          <Check
-            label={t('onlyProblems')}
-            checked={filter.problems}
-            onChange={(problems) => set({ problems })}
-          />
+          {internal && (
+            <Check
+              label={t('onlyProblems')}
+              checked={filter.problems}
+              onChange={(problems) => set({ problems })}
+            />
+          )}
         </fieldset>
       )}
     </div>

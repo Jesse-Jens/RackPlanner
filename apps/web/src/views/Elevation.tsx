@@ -10,8 +10,8 @@ import {
   uRange,
 } from '@rackplanner/core';
 import type { Device, Face, Rack } from '@rackplanner/schema';
-import { memo, useEffect, useRef, useState } from 'react';
-import { useCanEdit, useStore, useTranslate } from '../store.ts';
+import { type KeyboardEvent, memo, useEffect, useRef, useState } from 'react';
+import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { startDrag, useDrag } from '../workspace/drag.ts';
 import { DeviceFace } from './DeviceFace.tsx';
 
@@ -30,23 +30,28 @@ const Slots = memo(function Slots(props: {
   const { rack, side, chosenU, frame } = props;
   const t = useTranslate();
   const select = useStore((s) => s.select);
+  // What would fit where is of no use to a customer, so there the numbers are only numbers.
+  const { internal } = useShows();
   return Array.from({ length: rack.heightU }, (_, i) => {
     const u = rack.heightU - i;
     const choose = () => select({ kind: 'slot', rackId: rack.id, u, side });
+    const button = internal && {
+      role: 'button',
+      tabIndex: 0,
+      'aria-label': t('freeAt', { u: displayU(rack, u), side: t(side) }),
+      onClick: choose,
+      onKeyDown: (e: KeyboardEvent) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        choose();
+      },
+    };
     return (
       <g
         key={u}
-        role="button"
-        tabIndex={0}
-        aria-label={t('freeAt', { u: displayU(rack, u), side: t(side) })}
-        className={`slot ${chosenU === u ? 'slot--chosen' : ''}`}
+        {...button}
+        className={`slot ${internal ? '' : 'slot--plain'} ${chosenU === u ? 'slot--chosen' : ''}`}
         transform={`translate(0 ${i * U_MM})`}
-        onClick={choose}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return;
-          e.preventDefault();
-          choose();
-        }}
       >
         <rect x={-frame - NUMBERS_MM} width={NUMBERS_MM + 2 * frame} height={U_MM} className="slot-target" />
         <line x1={-HALF_FRONT_MM} x2={HALF_FRONT_MM} y1={U_MM} y2={U_MM} className="slot-line" />

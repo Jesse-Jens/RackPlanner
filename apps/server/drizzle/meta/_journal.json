@@ -64,6 +64,13 @@
       "when": 1798721071995,
       "tag": "0008_designs",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798722268664,
+      "tag": "0009_customer_view",
+      "breakpoints": true
     }
   ]
 }

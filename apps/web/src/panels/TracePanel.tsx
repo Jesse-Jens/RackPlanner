@@ -8,7 +8,7 @@ import {
 import type { Dossier } from '@rackplanner/schema';
 import { configText, ownerName, roomName, visibleEnds } from '../describe.ts';
 import { formatLength, NAMES, nameOf } from '../i18n.ts';
-import { useStore, useTranslate } from '../store.ts';
+import { useShows, useStore, useTranslate } from '../store.ts';
 import { DeviceFace } from '../views/DeviceFace.tsx';
 
 type Step = { type: 'port'; portIds: string[] } | { type: 'cable'; cableId: string; lane: number };
@@ -28,6 +28,7 @@ function toSteps(net: NetworkIndex, hops: readonly TraceHop[]): Step[] {
 
 function PortStep({ net, dossier, portIds }: { net: NetworkIndex; dossier: Dossier; portIds: string[] }) {
   const t = useTranslate();
+  const shows = useShows();
   const { selection, language, select } = useStore();
   const port = net.ports.get(portIds[0] ?? '');
   if (!port) return null;
@@ -40,7 +41,7 @@ function PortStep({ net, dossier, portIds }: { net: NetworkIndex; dossier: Dossi
     if (room) details.push(room);
     if (endpoint.ip) details.push(endpoint.ip);
   }
-  const config = configText(net, dossier, port.id, t, language);
+  const config = configText(net, dossier, port.id, t, language, shows);
   const transceiver = net.transceivers.get(port.id);
   if (transceiver) details.push(`${transceiver.kind.toUpperCase()}, ${transceiver.connector.toUpperCase()}`);
   if (config) details.push(config);
@@ -86,6 +87,7 @@ function CableStep({ net, cableId, lane }: { net: NetworkIndex; cableId: string;
 
 function PathSteps({ net, dossier, path }: { net: NetworkIndex; dossier: Dossier; path: TracePath }) {
   const t = useTranslate();
+  const { showEndpoints } = useShows();
   const problem = path.ends.map((e) => e.reason).find((r) => r === 'open' || r === 'unknown' || r === 'loop');
   return (
     <>
@@ -104,7 +106,9 @@ function PathSteps({ net, dossier, path }: { net: NetworkIndex; dossier: Dossier
         )}
       </ol>
       {(problem === 'open' || problem === 'unknown' || problem === 'loop') && (
-        <p className="path-end">{t(`end_${problem}`)}</p>
+        <p className="path-end">
+          {t(problem === 'unknown' && !showEndpoints ? 'end_hidden' : `end_${problem}`)}
+        </p>
       )}
     </>
   );

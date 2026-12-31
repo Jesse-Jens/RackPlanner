@@ -7,6 +7,7 @@ import { useStore, useTranslate } from '../store.ts';
 import { Dialog, NoteField, Page, Problem, TextField } from '../ui.tsx';
 import { Drawings } from '../views/Drawings.tsx';
 import { customerProblem } from './Customers.tsx';
+import { ViewSection } from './ViewSection.tsx';
 
 /** Name, notes and drawings of one customer. */
 export function CustomerFile({ id }: { id: string }) {
@@ -49,6 +50,7 @@ export function CustomerFile({ id }: { id: string }) {
         <h3>{t('drawings')}</h3>
         <Drawings customerId={id} drawings={customer.drawings} changed={() => void load()} />
       </section>
+      <ViewSection customer={customer} changed={() => void load()} />
       <form className="form form--page" onSubmit={(e) => void save(e)}>
         <h3 className="field--wide">{t('details')}</h3>
         <TextField

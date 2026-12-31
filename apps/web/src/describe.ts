@@ -24,6 +24,7 @@ import {
   nameOf,
   type Translate,
 } from './i18n.ts';
+import type { Shows } from './store.ts';
 
 /** Readable names for things in the network, shared by the 2D, 3D and table views. */
 
@@ -31,6 +32,7 @@ export { ownerName, portLabel };
 
 /** Names in the order a person expects: SW2 before SW10. */
 export const collator = new Intl.Collator('nl', { numeric: true });
+export const byName = (a: { name: string }, b: { name: string }) => collator.compare(a.name, b.name);
 
 export function roomName(dossier: Dossier, roomId: string | null): string | null {
   return dossier.rooms.find((r) => r.id === roomId)?.name ?? null;
@@ -120,12 +122,13 @@ export function configText(
   portId: string,
   t: Translate,
   language: Language,
+  { showPortConfig }: Shows,
 ) {
   const config = net.configs.get(portId);
   if (!config) return null;
   if (config.adminState === 'off') return t('portOff');
   const parts: string[] = [];
-  if (config.adminState === 'unknown') parts.push(t('portUnknown'));
+  if (config.adminState === 'unknown' && showPortConfig) parts.push(t('portUnknown'));
   parts.push(nameOf(NAMES.portMode, config.mode, language));
   const native = dossier.vlans.find((v) => v.id === config.nativeVlanId);
   if (native) parts.push(`${t('vlan')} ${vlanText(native)}`);

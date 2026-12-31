@@ -1,10 +1,10 @@
 import type { NewRack } from '@rackplanner/core';
 import type { Dossier, Rack } from '@rackplanner/schema';
 import { useState } from 'react';
+import { byName } from '../describe.ts';
 import { NAMES, optionsOf } from '../i18n.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Dialog, EditForm, NumberField, SelectField, TextField } from '../ui.tsx';
-import { byName } from './PlacePanels.tsx';
 
 const QUICK_HEIGHTS = [6, 9, 12, 18, 22, 27, 42, 47, 49];
 const NEW = 'new';

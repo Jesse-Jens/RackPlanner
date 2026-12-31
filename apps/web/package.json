@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:customer": "vite --mode customer",
     "build": "vite build",
     "typecheck": "tsc -p .",
     "test:e2e": "vite build && playwright test --trace off"

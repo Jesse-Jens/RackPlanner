@@ -392,6 +392,16 @@ const FIELDS: Record<string, readonly [string, string]> = {
   reason: ['reden', 'reason'],
   acceptedBy: ['geaccepteerd door', 'accepted by'],
   acceptedAt: ['geaccepteerd op', 'accepted on'],
+  sharedAt: ['gedeeld met de klant op', 'shared with the customer on'],
+  viewPausedAt: ['klantweergave gepauzeerd op', 'customer view paused on'],
+  showIp: ['klant ziet IP-adressen', 'customer sees IP addresses'],
+  showMac: ['klant ziet MAC-adressen', 'customer sees MAC addresses'],
+  showSerial: ['klant ziet serienummers', 'customer sees serial numbers'],
+  showPhotos: ["klant ziet foto's", 'customer sees photos'],
+  showVlans: ['klant ziet VLANs', 'customer sees VLANs'],
+  showPortConfig: ['klant ziet poortconfiguratie', 'customer sees port settings'],
+  showEndpoints: ['klant ziet endpoints', 'customer sees endpoints'],
+  allowPdf: ['klant mag PDF downloaden', 'customer may download PDF'],
 };
 const wordOf = (names: Record<string, readonly [string, string]>) => (word: string, language: Language) =>
   names[word]?.[language === 'nl' ? 0 : 1] ?? word;

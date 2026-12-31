@@ -8,6 +8,7 @@ export * from './colors.ts';
 export * from './compare.ts';
 export * from './connect.ts';
 export * from './copy.ts';
+export * from './customer-view.ts';
 export * from './diff.ts';
 export * from './edit.ts';
 export * from './entry-table.ts';

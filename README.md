@@ -27,6 +27,10 @@ data.
   power or its connection to the gateway when something fails, with a list of all single points of failure
 - Designs: a copy of the current drawing to work out an extension, with all differences in a list and in
   colour in 3D, a list of materials, and an archive of older drawings
+- A view for the customer with an own account: look around, follow every path and search, but change nothing.
+  Changes appear within a few seconds, or after "release" when the view is paused. You choose per customer
+  what is visible and which designs are shared, and see exactly the same with "view as customer". A
+  presentation mode is there for a projector
 - Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
   audit log
@@ -54,8 +58,9 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://127.0.0.1:5173>. The demo data is made up and is created the first time. It is stored in
-`data/`; stop the server and delete that folder to start over.
+Open <http://127.0.0.1:5173> for the application of staff, and <http://127.0.0.1:5174> for the one of
+customers, where you choose a made-up customer to sign in as. The demo data is created the first time. It is
+stored in `data/`; stop the server and delete that folder to start over.
 
 ## Measure the 3D speed
 

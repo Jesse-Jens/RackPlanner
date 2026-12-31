@@ -55,10 +55,10 @@ export const testConfig = (env: Record<string, string> = { NODE_ENV: 'developmen
 
 export async function testApp(
   options: { user?: SessionUser | null; customerUser?: SessionUser | null; config?: Config } & Partial<
-    Pick<AppOptions, 'accessKeys'>
+    Pick<AppOptions, 'accessKeys' | 'heartbeatMs'>
   > = {},
 ) {
-  const { config = testConfig(), accessKeys } = options;
+  const { config = testConfig(), accessKeys, heartbeatMs } = options;
   const db = testDb();
   const one = smallCustomer('AA');
   const two = smallCustomer('BB');
@@ -72,6 +72,7 @@ export async function testApp(
     db,
     ...(fixed && { authenticate: { staff: () => user, customer: () => options.customerUser ?? null } }),
     ...(accessKeys && { accessKeys }),
+    ...(heartbeatMs && { heartbeatMs }),
   });
   const base = (c: typeof one) => `/api/customers/${c.dossier.customer.id}/drawings/${c.dossier.drawing.id}`;
   return { app: asPage(apps.staff), customerApp: asPage(apps.customer), apps, db, one, two, base };

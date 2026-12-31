@@ -30,7 +30,7 @@ const scope = (customerId: string, drawingId: string) =>
 const find = (db: Db, customerId: string, drawingId: string): Drawing | undefined =>
   db.select().from(t.drawings).where(scope(customerId, drawingId)).get();
 
-function current(db: Db, customerId: string): Drawing | undefined {
+export function current(db: Db, customerId: string): Drawing | undefined {
   const isCurrent = and(eq(t.drawings.kind, 'existing'), isNull(t.drawings.archivedAt));
   return db
     .select()
@@ -39,7 +39,7 @@ function current(db: Db, customerId: string): Drawing | undefined {
     .get();
 }
 
-function contents(db: Db, { customerId, id }: Drawing): Dossier {
+export function contents(db: Db, { customerId, id }: Drawing): Dossier {
   const dossier = DrawingStore.open(db, customerId, id)?.dossier();
   if (!dossier) throw new Error(`Drawing ${id} disappeared`);
   return dossier;
@@ -82,6 +82,7 @@ export function createDesign(
       basedOnId: from.id,
       basedOnRevision: from.revision,
       archivedAt: null,
+      sharedAt: null,
       revision: 0,
       changedAt: new Date().toISOString(),
     };
@@ -97,23 +98,31 @@ export function createDesign(
   }, immediate);
 }
 
-/** Renames a drawing, or puts a design in the archive and takes it out again. */
+/**
+ * Renames a drawing, puts a design in the archive or takes it out again, and shares it with the customer.
+ * What goes into the archive is not shared any more; coming back does not change that.
+ */
 export function updateDrawing(
   db: Db,
   customerId: string,
   drawingId: string,
-  { name, archived }: UpdateDrawing,
+  { name, archived, shared }: UpdateDrawing,
   actor: SessionUser,
 ): Result {
   return db.transaction((): Result => {
     const drawing = find(db, customerId, drawingId);
     if (!drawing) return failed('not_found');
-    if (archived !== undefined && drawing.kind !== 'design') return failed('not_a_design');
+    const forDesigns = archived !== undefined || shared !== undefined;
+    if (forDesigns && drawing.kind !== 'design') return failed('not_a_design');
     const isArchived = drawing.archivedAt !== null;
+    if (shared && (archived ?? isArchived)) return failed('not_a_design');
+    const isShared = drawing.sharedAt !== null;
+    const share = archived ? false : (shared ?? isShared);
+    const at = new Date().toISOString();
     const set = {
       ...(name !== undefined && name !== drawing.name && { name }),
-      ...(archived !== undefined &&
-        archived !== isArchived && { archivedAt: archived ? new Date().toISOString() : null }),
+      ...(archived !== undefined && archived !== isArchived && { archivedAt: archived ? at : null }),
+      ...(share !== isShared && { sharedAt: share ? at : null }),
     };
     if (Object.keys(set).length === 0) return { ok: true };
     db.update(t.drawings).set(set).where(scope(customerId, drawingId)).run();
@@ -122,7 +131,11 @@ export function updateDrawing(
       action: 'update',
       objectType: 'drawings',
       objectId: drawingId,
-      before: { name: drawing.name, ...('archivedAt' in set && { archivedAt: drawing.archivedAt }) },
+      before: {
+        name: drawing.name,
+        ...('archivedAt' in set && { archivedAt: drawing.archivedAt }),
+        ...('sharedAt' in set && { sharedAt: drawing.sharedAt }),
+      },
       after: { name: drawing.name, ...set },
     });
     return { ok: true };

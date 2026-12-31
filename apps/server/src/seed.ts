@@ -26,6 +26,7 @@ if (listCustomers(db).length === 0) {
     insertDossier(db, dossier);
     for (const design of designs) {
       design.drawing.changedAt = dossier.drawing.changedAt;
+      design.drawing.sharedAt = dossier.drawing.changedAt;
       insertDesign(db, design, dossier);
     }
     db.update(t.customers).set({ internalNotes }).where(eq(t.customers.id, id)).run();

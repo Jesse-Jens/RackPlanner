@@ -3,7 +3,7 @@ import type { Dossier, Port, Vlan } from '@rackplanner/schema';
 import { useMemo, useState } from 'react';
 import { portLabel, vlanText } from '../describe.ts';
 import { NAMES, nameOf, optionsOf } from '../i18n.ts';
-import { useCanEdit, useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import {
   Dialog,
   EditForm,
@@ -92,6 +92,7 @@ export function AddVlanDialog({ dossier, onClose }: { dossier: Dossier; onClose:
 export function VlanPanel({ net, vlan }: { net: NetworkIndex; vlan: Vlan }) {
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { showIp } = useShows();
   const { language, edit, select } = useStore();
   const [editing, setEditing] = useState(false);
   const { untagged, tagged } = useMemo(() => vlanPorts(net, vlan.id), [net, vlan.id]);
@@ -133,16 +134,16 @@ export function VlanPanel({ net, vlan }: { net: NetworkIndex; vlan: Vlan }) {
       <Facts
         items={[
           [t('purpose'), nameOf(NAMES.vlanPurpose, vlan.purpose, language)],
-          [
-            t('subnet'),
-            vlan.subnet ? (
-              <span key="subnet" className="mono">
-                {vlan.subnet}
-              </span>
-            ) : (
-              '–'
-            ),
-          ],
+          ...(showIp
+            ? [
+                [
+                  t('subnet'),
+                  <span key="subnet" className="mono">
+                    {vlan.subnet ?? '–'}
+                  </span>,
+                ] as const,
+              ]
+            : []),
         ]}
       />
       <div className="actions">

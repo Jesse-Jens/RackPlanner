@@ -10,9 +10,9 @@ import {
 import type { Dossier } from '@rackplanner/schema';
 import { useEffect, useMemo, useState } from 'react';
 import { request } from '../api.ts';
+import { byName } from '../describe.ts';
 import { findingsOf, findingText } from '../findings.ts';
 import { NAMES, nameOf } from '../i18n.ts';
-import { byName } from '../panels/PlacePanels.tsx';
 import { navigate, useQuery } from '../router.ts';
 import { useSession } from '../session.ts';
 import { useCanEdit, useStore, useTranslate } from '../store.ts';

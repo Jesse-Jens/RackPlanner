@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { collator, portLabel, roomName } from '../describe.ts';
 import { formatLength, NAMES, nameOf } from '../i18n.ts';
 import { EndpointFields } from '../panels/PathPanels.tsx';
-import { useCanEdit, useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, EditForm, NumberField } from '../ui.tsx';
 import { FilterBar } from './FilterBar.tsx';
 
@@ -136,6 +136,7 @@ export function CableTable() {
 export function EndpointTable() {
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { showIp, showMac } = useShows();
   const { dossier, selection, language, select } = useStore();
   const [query, setQuery] = useState('');
   const [outlets, setOutlets] = useState(false);
@@ -169,8 +170,8 @@ export function EndpointTable() {
               <th scope="col">{t('name')}</th>
               <th scope="col">{t('kind')}</th>
               <th scope="col">{t('room')}</th>
-              <th scope="col">{t('ip')}</th>
-              <th scope="col">{t('mac')}</th>
+              {showIp && <th scope="col">{t('ip')}</th>}
+              {showMac && <th scope="col">{t('mac')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -183,8 +184,8 @@ export function EndpointTable() {
               >
                 <td>{nameOf(NAMES.endpointKind, endpoint.kind, language)}</td>
                 <td>{room ?? '?'}</td>
-                <td className="mono">{endpoint.ip ?? '–'}</td>
-                <td className="mono">{endpoint.mac ?? '–'}</td>
+                {showIp && <td className="mono">{endpoint.ip ?? '–'}</td>}
+                {showMac && <td className="mono">{endpoint.mac ?? '–'}</td>}
               </Row>
             ))}
           </tbody>

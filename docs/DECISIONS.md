@@ -152,3 +152,19 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **In 3D everything that stays the same is grey.** Added is green, removed red, moved blue and changed amber, always with a sign and a word in the label and the list. What was removed is shown in the current situation, so nothing is drawn through each other.
 - **The materials list compares object by object.** A cable that is replugged is not on it. What is left over is counted separately and not subtracted, because the tool cannot know whether it is good enough to use again. Calculated lengths are rounded up to a common size; cabling of the building is a group of its own.
 - **The audit log is ordered by the order in which rows were added**, not by id, because ids within one millisecond have no fixed order.
+
+## 2026-12-31: part 9, what the customer sees
+
+- **The server builds the customer view from a list of fields per type** (`packages/core/src/customer-view.ts`). A new field is therefore hidden until somebody adds it to the list, and a test compares the list with one of its own. Finding notes, checks, the audit log or a name of staff in the view would need a change in two places.
+- **When endpoints are hidden, the cables to them stay**, with an end that says "not part of this view". Leaving them out would show ports as free that are in use.
+- **The ids in the view are those of the first record**, not of the current drawing. That way a selection, and later a QR code, still works after a design has been carried out.
+- **Pausing keeps a complete copy of the released drawings**, and the fields are chosen when somebody reads it. So hiding IP addresses, or no longer sharing a design, works at once while the view is paused. Only changes to the drawings wait.
+- **A message over the live connection only says which version there is.** The page then fetches the drawing through the same route as at the start, so there is one place that decides what a customer gets. After an interruption the page always starts with fetching, so there is no list of missed changes to keep.
+- **The page reconnects by itself** instead of leaving that to the browser, which gives up after some errors. It waits 1, 3, 10 and then 30 seconds, sees 60 seconds of silence as a lost connection, and closes the connection while the page is hidden.
+- **Access is checked again before every message**, and a session that ends closes its connections. An open live view counts as activity for the limit of 12 hours; the limit of 7 days stays.
+- **A person can have 20 live connections**, so a forgotten script cannot take all of them.
+- **An address that does not exist gives 404 to everybody**, also without signing in. The customer entrance does not reveal which addresses staff have.
+- **The customer application is a page of its own** in the same build. Each entrance only serves its own page. It uses the parts of the staff application that show things; what is for staff only looks at one value in the store, and editing is impossible there whatever a component does.
+- **"View as customer" uses the same page and the same answers of the server** as the customer, and first waits until the last change was saved.
+- **Presenting works without a full screen too**, because browsers on an iPhone do not offer that. The top bar, elevation and filter go away and the text is larger.
+- **The development server for customers has its own port, 5174**, next to 5173 for staff.

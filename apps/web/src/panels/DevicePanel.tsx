@@ -14,10 +14,10 @@ import {
 } from '@rackplanner/core';
 import type { Device, Dossier, Mount, Rack } from '@rackplanner/schema';
 import { useState } from 'react';
-import { feedText, wattsText } from '../describe.ts';
+import { byName, feedText, wattsText } from '../describe.ts';
 import { NAMES, nameOf, type Translate } from '../i18n.ts';
 import { navigate } from '../router.ts';
-import { useCanEdit, useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import {
   EditForm,
   Facts,
@@ -33,7 +33,7 @@ import { openPortTable, openRack, viewUrl } from '../workspace/view.ts';
 import { Issues, modelName } from './Issues.tsx';
 import { ModelUpdate, ModulesSection, ShelfSection } from './ModelPanels.tsx';
 import { OutageButton } from './PathPanels.tsx';
-import { byName, freeName } from './PlacePanels.tsx';
+import { freeName } from './PlacePanels.tsx';
 
 /** Another place for a device: on the rails, on a shelf, or for a power strip upright beside them. */
 function MoveForm(props: { net: NetworkIndex; dossier: Dossier; rack: Rack; device: Device }) {
@@ -171,6 +171,7 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
   const { net, dossier, rack, device } = props;
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { internal } = useShows();
   const { language, edit, select, notify } = useStore();
   const [editing, setEditing] = useState(false);
   const { model } = device;
@@ -186,20 +187,18 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
     [t('model'), modelName(device)],
     [t('position'), shown ? `U${shown[0] === shown[1] ? shown[0] : shown.join('-')}` : '–'],
     [t('mount'), nameOf(NAMES.mount, device.mount, language)],
-    [
-      t('depth'),
-      model.depthMm === null
-        ? t('depthUnknown')
-        : `${model.depthMm} mm, ${nameOf(NAMES.depthSource, model.depthSource, language).toLowerCase()}`,
-    ],
   ];
+  if (model.depthMm !== null) {
+    const source = nameOf(NAMES.depthSource, model.depthSource, language).toLowerCase();
+    facts.push([t('depth'), `${model.depthMm} mm, ${source}`]);
+  } else if (internal) facts.push([t('depth'), t('depthUnknown')]);
   if (ports.length > 0) facts.push([t('portsInUse'), `${ends.length} / ${ports.length}`]);
   const mono = (text: string) => <span className="mono">{text}</span>;
   if (device.managementIp) facts.push([t('managementIp'), mono(device.managementIp)]);
   if (device.mac) facts.push([t('mac'), mono(device.mac)]);
   if (device.serial) facts.push([t('serial'), mono(device.serial)]);
   if (device.externalId) facts.push([t('externalId'), device.externalId]);
-  facts.push(...powerFacts(net, device, t));
+  if (internal) facts.push(...powerFacts(net, device, t));
   if (device.notes) facts.push([t('notes'), device.notes]);
 
   const duplicate = () => {
@@ -304,8 +303,12 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
       <h2>{device.name}</h2>
       {model.layoutStatus === 'approximate' && <p className="tag">{t('approximateLayout')}</p>}
       <Facts items={facts} />
-      <Issues issues={checkPlacement(rack, devices, device)} net={net} rack={rack} />
-      <ModelUpdate net={net} rack={rack} device={device} />
+      {internal && (
+        <>
+          <Issues issues={checkPlacement(rack, devices, device)} net={net} rack={rack} />
+          <ModelUpdate net={net} rack={rack} device={device} />
+        </>
+      )}
       {canEdit && (
         <MoveForm
           key={[device.rackId, device.mount, device.positionU, device.shelfDeviceId, device.xMm].join('|')}

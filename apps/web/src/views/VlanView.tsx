@@ -6,7 +6,7 @@ import { NAMES, nameOf } from '../i18n.ts';
 import { PortSettingsDialog, usePasteSettings, vlansText } from '../panels/PortSettingsForm.tsx';
 import { AddVlanDialog, vlanPorts } from '../panels/VlanPanel.tsx';
 import { useQuery } from '../router.ts';
-import { useCanEdit, useStore, useTranslate } from '../store.ts';
+import { useCanEdit, useShows, useStore, useTranslate } from '../store.ts';
 import { Link } from '../ui.tsx';
 import { openPortTable, viewUrl } from '../workspace/view.ts';
 import { DeviceSelect } from './DeviceSelect.tsx';
@@ -17,11 +17,13 @@ const TABS = ['vlans', 'ports'] as const;
 export function VlanView({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const wanted = new URLSearchParams(useQuery()).get('tab');
-  const tab = TABS.find((name) => name === wanted) ?? 'vlans';
+  const { showVlans } = useShows();
+  const tabs = TABS.filter((name) => name === 'ports' || showVlans);
+  const tab = tabs.find((name) => name === wanted) ?? tabs[0];
   return (
     <>
       <nav className="pane-bar tabs" aria-label={t('vlans')}>
-        {TABS.map((name) => (
+        {tabs.map((name) => (
           <Link key={name} to={`${viewUrl('vlans')}&tab=${name}`} current={tab === name}>
             {t(name)}
           </Link>
@@ -39,6 +41,7 @@ export function VlanView({ net, dossier }: { net: NetworkIndex; dossier: Dossier
 function VlanTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { showIp } = useShows();
   const { language, selection, select } = useStore();
   const [adding, setAdding] = useState(false);
   const rows = useMemo(
@@ -64,7 +67,7 @@ function VlanTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
               <tr>
                 <th scope="col">{t('vlan')}</th>
                 <th scope="col">{t('purpose')}</th>
-                <th scope="col">{t('subnet')}</th>
+                {showIp && <th scope="col">{t('subnet')}</th>}
                 <th scope="col">{t('untaggedPorts')}</th>
                 <th scope="col">{t('taggedPorts')}</th>
               </tr>
@@ -79,7 +82,7 @@ function VlanTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
                   onSelect={() => select({ kind: 'vlan', id: vlan.id })}
                 >
                   <td>{nameOf(NAMES.vlanPurpose, vlan.purpose, language)}</td>
-                  <td className="mono">{vlan.subnet ?? '–'}</td>
+                  {showIp && <td className="mono">{vlan.subnet ?? '–'}</td>}
                   <td>{untagged.length}</td>
                   <td>{tagged.length}</td>
                 </Row>
@@ -110,6 +113,7 @@ function farText(net: NetworkIndex, wire: Wire | undefined): string {
 function PortTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const canEdit = useCanEdit();
+  const { showVlans, showPortConfig } = useShows();
   const { language, selection, select, picked, pick, copied } = useStore();
   const paste = usePasteSettings();
   const [configuring, setConfiguring] = useState(false);
@@ -198,14 +202,18 @@ function PortTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
                   </th>
                 )}
                 <th scope="col">{t('port')}</th>
-                <th scope="col">{t('adminState')}</th>
+                {showPortConfig && <th scope="col">{t('adminState')}</th>}
                 <th scope="col">{t('mode')}</th>
-                <th scope="col">{t('vlans')}</th>
-                <th scope="col">{t('speed')}</th>
-                <th scope="col">{t('poe')}</th>
-                <th scope="col">{t('dot1x')}</th>
+                {showVlans && <th scope="col">{t('vlans')}</th>}
+                {showPortConfig && (
+                  <>
+                    <th scope="col">{t('speed')}</th>
+                    <th scope="col">{t('poe')}</th>
+                    <th scope="col">{t('dot1x')}</th>
+                  </>
+                )}
                 <th scope="col">{t('connectedTo')}</th>
-                <th scope="col">{t('description')}</th>
+                {showPortConfig && <th scope="col">{t('description')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -233,18 +241,22 @@ function PortTable({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
                         {port.name}
                       </button>
                     </td>
-                    <td>{state(s.adminState)}</td>
+                    {showPortConfig && <td>{state(s.adminState)}</td>}
                     <td>
                       {s.adminState === 'off' && s.mode === 'unknown'
                         ? '–'
                         : nameOf(NAMES.portMode, s.mode, language)}
                     </td>
-                    <td>{vlansText(dossier, s, t) || '–'}</td>
-                    <td>{s.speedMbps ? speedText(s.speedMbps) : '–'}</td>
-                    <td>{placed.poeWatts ? state(s.poe) : '–'}</td>
-                    <td>{s.mode === 'access' ? state(s.dot1x) : '–'}</td>
+                    {showVlans && <td>{vlansText(dossier, s, t) || '–'}</td>}
+                    {showPortConfig && (
+                      <>
+                        <td>{s.speedMbps ? speedText(s.speedMbps) : '–'}</td>
+                        <td>{placed.poeWatts ? state(s.poe) : '–'}</td>
+                        <td>{s.mode === 'access' ? state(s.dot1x) : '–'}</td>
+                      </>
+                    )}
                     <td>{farText(net, wires.get(port.id)) || t('notConnected')}</td>
-                    <td>{s.description || '–'}</td>
+                    {showPortConfig && <td>{s.description || '–'}</td>}
                   </tr>
                 );
               })}

@@ -47,7 +47,12 @@ export function listCustomers(db: Db): CustomerSummary[] {
       .map((r) => [r.id, r.at]),
   );
   return db
-    .select({ id: t.customers.id, name: t.customers.name, shortCode: t.customers.shortCode })
+    .select({
+      id: t.customers.id,
+      name: t.customers.name,
+      shortCode: t.customers.shortCode,
+      viewPausedAt: t.customers.viewPausedAt,
+    })
     .from(t.customers)
     .orderBy(asc(sql`lower(${t.customers.name})`))
     .all()

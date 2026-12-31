@@ -1,6 +1,8 @@
 import {
   applyCommand,
+  type CustomerView,
   copyableSettings,
+  dossierFromView,
   Edit,
   type FullTrace,
   filterMembers,
@@ -62,6 +64,21 @@ export interface CopiedSettings {
   settings: Omit<PortSettings, 'description'>;
 }
 
+/** Which parts the page may present. The customer view leaves out what the server did not send. */
+export type Shows = CustomerView['shows'] & {
+  /** What only staff may see, such as checks and notes. */
+  internal: boolean;
+};
+const EVERYTHING: Shows = {
+  internal: true,
+  showIp: true,
+  showMac: true,
+  showSerial: true,
+  showVlans: true,
+  showPortConfig: true,
+  showEndpoints: true,
+};
+
 /** "offline" also covers a server that does not answer; the changes wait in the browser. */
 export type Sync = 'saved' | 'saving' | 'offline' | 'conflict';
 
@@ -72,6 +89,8 @@ interface State {
   net: NetworkIndex | null;
   /** The drawing as the server last confirmed it. */
   confirmed: Dossier | null;
+  /** Set while the customer view is shown, also when staff look at it. Nothing can be changed then. */
+  shows: Shows | null;
   pending: Command[];
   sync: Sync;
   /** What the server has now, when that differs from what the pending changes were based on. */
@@ -99,6 +118,8 @@ interface State {
 
   open(customerId: string, drawingId: string, rackId?: string | null): Promise<void>;
   reload(): Promise<void>;
+  /** Shows a newer version of the customer view, or another drawing of the same customer. */
+  showView(view: CustomerView): void;
   /** Carries out one step. Returns false when it is not possible; the reason is shown. */
   edit(change: (edit: Edit) => void, done?: string): boolean;
   undo(): void;
@@ -326,6 +347,7 @@ export const useStore = create<State>()((set, get) => {
     dossier: null,
     net: null,
     confirmed: null,
+    shows: null,
     pending: [],
     sync: 'saved',
     theirs: null,
@@ -396,9 +418,17 @@ export const useStore = create<State>()((set, get) => {
       show(local);
     },
 
+    showView(view) {
+      const { shows, dossier } = get();
+      if (!shows || dossier?.customer.id !== view.customer.id) get().close();
+      set({ status: 'ready', shows: { ...view.shows, internal: false } });
+      // The rack, the side, the camera and the selection stay: the ids are the same in every version.
+      show(dossierFromView(view));
+    },
+
     edit(change, done) {
-      const { dossier, net, undoable } = get();
-      if (!dossier || !net || dossier.drawing.archivedAt) return false;
+      const { dossier, net, undoable, shows } = get();
+      if (!dossier || !net || shows || dossier.drawing.archivedAt) return false;
       const edit = new Edit(dossier, net, newId);
       change(edit);
       const { changes } = edit;
@@ -464,6 +494,7 @@ export const useStore = create<State>()((set, get) => {
         dossier: null,
         net: null,
         confirmed: null,
+        shows: null,
         pending: [],
         sync: 'saved',
         theirs: null,
@@ -541,5 +572,7 @@ export function useTranslate(): Translate {
 /** May this person change the drawing that is open? Nobody can change what is in the archive. */
 export function useCanEdit(): boolean {
   const { canEdit } = useRole();
-  return useStore((s) => !s.dossier?.drawing.archivedAt) && canEdit;
+  return useStore((s) => !s.shows && !s.dossier?.drawing.archivedAt) && canEdit;
 }
+
+export const useShows = (): Shows => useStore((s) => s.shows) ?? EVERYTHING;

@@ -9,7 +9,7 @@
     "node": ">=24.12"
   },
   "scripts": {
-    "dev": "pnpm run seed && pnpm --parallel --filter @rackplanner/server --filter @rackplanner/web run dev",
+    "dev": "pnpm run seed && pnpm --parallel --filter @rackplanner/server --filter @rackplanner/web run \"/^dev/\"",
     "seed": "pnpm --filter @rackplanner/server run seed",
     "build": "pnpm run typecheck && pnpm --filter @rackplanner/web run build",
     "typecheck": "pnpm -r --parallel run typecheck",

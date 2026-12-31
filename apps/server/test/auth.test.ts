@@ -108,7 +108,8 @@ describe('Cloudflare Access', () => {
     const at = (jwt: string, url: string) =>
       customerApp.inject({ url, headers: { host: 'klant.example.com', [ACCESS_HEADER]: jwt } });
     const admin = await token({ aud: 'audience-for-customers' });
-    expect((await at(admin, '/api/customers')).statusCode).toBe(401);
+    expect((await at(admin, '/api/customers')).statusCode).toBe(404);
+    expect((await at(admin, '/api/view')).statusCode).toBe(401);
     const customer = await token({ email: 'klant@example.com', aud: 'audience-for-customers' });
     for (const url of ['/api/customers', '/api/users', '/api/audit', '/api/models']) {
       expect((await at(customer, url)).statusCode, url).toBe(404);

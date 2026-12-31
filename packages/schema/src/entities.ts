@@ -32,6 +32,8 @@ export const zDrawing = z.object({
   basedOnId: zId.nullable(),
   basedOnRevision: z.number().int().min(0).nullable(),
   archivedAt: z.string().nullable(),
+  /** For a design: since when the customer can see it. Only after somebody shared it on purpose. */
+  sharedAt: z.string().nullable(),
   revision: z.number().int().min(0),
   changedAt: z.string(),
 });

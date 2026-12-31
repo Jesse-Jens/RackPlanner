@@ -33,9 +33,12 @@ export interface CustomerSummary extends Customer {
   racks: number;
   devices: number;
   lastChangedAt: string | null;
+  viewPausedAt: string | null;
 }
 export interface CustomerDetails extends Customer, ViewSettings {
   internalNotes: string;
+  /** Since when the customer sees the last released version instead of every change. */
+  viewPausedAt: string | null;
   /** All of them, also what is in the archive. The current drawing first. */
   drawings: Drawing[];
 }
@@ -46,7 +49,10 @@ export const zUpdateDrawing = z.strictObject({
   name: drawingName.optional(),
   /** Only for designs. The archive of the current drawing is filled by carrying out a design. */
   archived: z.boolean().optional(),
+  /** Only for designs that are not in the archive: may the customer see it? */
+  shared: z.boolean().optional(),
 });
+export const zPauseView = z.strictObject({ paused: z.boolean() });
 /** Which versions the person looked at before deciding, so nothing is replaced unseen. */
 export const zCarryOut = z.strictObject({
   designRevision: z.number().int().min(0),
