@@ -25,6 +25,7 @@ import type { AnySQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { type AuditRecord, writeAudit } from './audit.ts';
 import type { Db } from './client.ts';
 import * as t from './schema.ts';
+import { readSettings } from './settings.ts';
 
 export interface Applied {
   /** Of the drawing. */
@@ -141,7 +142,8 @@ export class DrawingStore {
 
         const dossier = this.dossier();
         const before = indexNetwork(dossier);
-        const findings = checkDossier(before, dossier);
+        const settings = readSettings(this.#db);
+        const findings = checkDossier(before, dossier, settings);
         const result = applyCommand(dossier, command, before);
         if (!result.ok) return result;
         this.#db.run(sql`pragma defer_foreign_keys = on`);
@@ -150,7 +152,7 @@ export class DrawingStore {
         for (const record of describe(command.changes, dossier, result.net, findings)) {
           writeAudit(this.#db, user, { customerId: this.#scope.customerId, ...record });
         }
-        const now = checkDossier(result.net, result.dossier);
+        const now = checkDossier(result.net, result.dossier, settings);
         this.#rememberSolved(solvedFindings(findings, now, result.net, result.dossier), user);
 
         for (const [id, revision] of Object.entries(result.revisions)) {

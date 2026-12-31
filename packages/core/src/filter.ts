@@ -1,6 +1,7 @@
 import type { CableKind, CableStatus, TriState } from '@rackplanner/schema';
 import type { Finding } from './checks.ts';
 import type { NetworkIndex } from './network.ts';
+import { type OutageCause, outageOf } from './outage.ts';
 import { carriesVlan, type Wire, wiresOf } from './port-settings.ts';
 
 /** What to show; everything else is dimmed. Null means that it does not matter. */
@@ -12,6 +13,8 @@ export interface NetworkFilter {
   deviceId: string | null;
   /** Only what the checks have something to say about. */
   problems: boolean;
+  /** Only what stops working when this fails. */
+  outage: OutageCause | null;
 }
 
 export const NO_FILTER: NetworkFilter = {
@@ -21,6 +24,7 @@ export const NO_FILTER: NetworkFilter = {
   poe: null,
   deviceId: null,
   problems: false,
+  outage: null,
 };
 
 export const isFiltering = (filter: NetworkFilter) =>
@@ -74,6 +78,22 @@ function problemMembers(net: NetworkIndex, findings: readonly Finding[]): Member
   return members;
 }
 
+/** Whatever loses its power or connection, with the cables it hangs on, and the cause itself. */
+function outageMembers(net: NetworkIndex, cause: OutageCause): Members {
+  const members = noMembers();
+  if (cause.kind === 'device') members.deviceIds.add(cause.id);
+  if (cause.kind === 'cable') addCable(net, members, cause.id);
+  const losses = outageOf(net, cause);
+  const lost = new Set(losses.map((l) => l.id));
+  for (const { kind, id } of losses) if (kind === 'device') members.deviceIds.add(id);
+  for (const wire of wiresOf(net)) {
+    if (!wire.endpoints.some((e) => lost.has(e.id)) && !wire.outlets.some((e) => lost.has(e.id))) continue;
+    for (const id of wire.portIds) members.portIds.add(id);
+    for (const id of wire.cableIds) members.cableIds.add(id);
+  }
+  return members;
+}
+
 /** What meets every wish of the filter. Null when nothing is filtered. */
 export function filterMembers(
   net: NetworkIndex,
@@ -81,7 +101,7 @@ export function filterMembers(
   findings: () => readonly Finding[],
 ): Members | null {
   const parts: Members[] = [];
-  const { vlanId, cableKind, status, poe, deviceId, problems } = filter;
+  const { vlanId, cableKind, status, poe, deviceId, problems, outage } = filter;
   if (vlanId) parts.push(vlanMembers(net, vlanId));
   if (poe)
     parts.push(
@@ -107,6 +127,7 @@ export function filterMembers(
     parts.push(members);
   }
   if (problems) parts.push(problemMembers(net, findings()));
+  if (outage) parts.push(outageMembers(net, outage));
   const [first, ...rest] = parts;
   if (!first) return null;
   return rest.reduce(

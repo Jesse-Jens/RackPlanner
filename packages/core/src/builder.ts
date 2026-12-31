@@ -137,7 +137,7 @@ export class DossierBuilder {
     model: DeviceModelDefinition,
     positionU: number | null,
     options: Partial<
-      Pick<Device, 'modelId' | 'shelfDeviceId' | 'xMm' | 'mac' | 'serial' | 'managementIp'>
+      Pick<Device, 'modelId' | 'shelfDeviceId' | 'xMm' | 'mac' | 'serial' | 'managementIp' | 'measuredWatts'>
     > & {
       mount?: Mount;
     } = {},
@@ -151,6 +151,7 @@ export class DossierBuilder {
       serial: null,
       externalId: null,
       managementIp: null,
+      measuredWatts: null,
       notes: '',
       ...options,
       ...this.#base(),

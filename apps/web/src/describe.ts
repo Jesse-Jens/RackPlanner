@@ -5,9 +5,13 @@ import {
   type Difference,
   displayU,
   type NetworkIndex,
+  type OutageCause,
   ownerName,
   type PlacementIssue,
+  type PowerFeed,
+  type PowerNode,
   portLabel,
+  powerNodes,
   type TracePath,
 } from '@rackplanner/core';
 import type { DeviceModelDefinition, Dossier, PortType, Rack } from '@rackplanner/schema';
@@ -25,6 +29,9 @@ import {
 
 export { ownerName, portLabel };
 
+/** Names in the order a person expects: SW2 before SW10. */
+export const collator = new Intl.Collator('nl', { numeric: true });
+
 export function roomName(dossier: Dossier, roomId: string | null): string | null {
   return dossier.rooms.find((r) => r.id === roomId)?.name ?? null;
 }
@@ -41,6 +48,53 @@ export function placeOf(net: NetworkIndex, dossier: Dossier, portId: string | nu
   const endpoint = port?.endpointId ? net.endpoints.get(port.endpointId) : undefined;
   const room = endpoint && roomName(dossier, endpoint.roomId);
   return room ? `${endpoint.name} · ${room}` : portLabel(net, portId);
+}
+
+/** "P-014: SW1 · Port 3 – PP1 · Port 03" */
+export function cableText(net: NetworkIndex, cableId: string): string {
+  const ends = (net.endsByCable.get(cableId) ?? []).toSorted((a, b) => a.side.localeCompare(b.side));
+  const [from, ...to] = ends.map((e) => (e.portId ? portLabel(net, e.portId) : '?'));
+  return `${net.cables.get(cableId)?.label || '–'}: ${from ?? '?'} – ${to.join(', ') || '?'}`;
+}
+
+/** What fails in an outage analysis. */
+export const causeName = (net: NetworkIndex, { kind, id }: OutageCause): string =>
+  kind === 'cable'
+    ? cableText(net, id)
+    : ((kind === 'device' ? net.devices : net.endpoints).get(id)?.name ?? '?');
+
+export const causeKind = (net: NetworkIndex, { kind, id }: OutageCause, language: Language): string => {
+  const cable = net.cables.get(id);
+  if (cable) return nameOf(NAMES.cableKind, cable.kind, language);
+  const device = net.devices.get(id);
+  return device
+    ? nameOf(NAMES.category, device.model.category, language)
+    : nameOf(NAMES.endpointKind, net.endpoints.get(kind === 'endpoint' ? id : '')?.kind ?? 'mains', language);
+};
+
+export const wattsText = (watts: number) => `${Math.round(watts * 10) / 10} W`;
+
+/** From a power inlet to the wall: "PSU 1: PDU1 → UPS1 → Groep 7". */
+export function feedText(net: NetworkIndex, feed: PowerFeed, node: PowerNode, t: Translate): string {
+  const steps: string[] = [];
+  const passed = new Set<string>();
+  for (let next: PowerFeed | undefined = feed; next; ) {
+    const { source }: PowerFeed = next;
+    if (source.kind === 'unknown') {
+      steps.push(t('unknown'));
+      break;
+    }
+    if (source.kind === 'mains') {
+      steps.push(net.endpoints.get(source.id)?.name ?? '?');
+      break;
+    }
+    steps.push(net.devices.get(source.id)?.name ?? '?');
+    if (passed.has(source.id)) break;
+    passed.add(source.id);
+    next = powerNodes(net).get(source.id)?.feeds[0];
+  }
+  const inlet = node.inlets > 1 ? `${net.ports.get(feed.inletId)?.name}: ` : '';
+  return inlet + steps.join(' → ');
 }
 
 export const vlanText = (vlan: { vid: number; name: string } | undefined) =>

@@ -1069,6 +1069,42 @@ export const MESSAGES = {
     'Zet PoE aan op deze poort, of maak de behoefte leeg als het apparaat eigen voeding heeft.',
     'Turn on PoE on this port, or clear the demand if the device has its own supply.',
   ],
+  finding_power_load: [
+    '{device}: {watts} W, {percent}% van wat hij kan leveren',
+    '{device}: {watts} W, {percent}% of what it can supply',
+  ],
+  advice_power_load: [
+    'Dit is de som van de maxima van alles wat erachter hangt; het kan {capacity} W leveren. Het echte verbruik ligt meestal lager. Meet het na en vul het in bij het apparaat.',
+    'This is the sum of the maxima of everything behind it; it can supply {capacity} W. Real use is usually lower. Measure it and enter it at the device.',
+  ],
+  advice_power_load_measured: [
+    'Dit is gemeten; het kan {capacity} W leveren. Er wordt gewaarschuwd vanaf {limit}%. Verdeel de apparaten of kies een zwaarder model.',
+    'This was measured; it can supply {capacity} W. The warning starts at {limit}%. Spread the devices or choose a larger model.',
+  ],
+  finding_power_load_unknown: [
+    '{device}: belasting niet volledig te berekenen',
+    '{device}: load cannot be calculated completely',
+  ],
+  advice_power_load_unknown: [
+    'Het maximale vermogen ontbreekt van dit apparaat of van iets wat erachter hangt. Vul het in bij het model.',
+    'The maximum power of this device or of something behind it is missing. Enter it at the model.',
+  ],
+  finding_power_same_source: [
+    'Beide voedingen van {device} komen uit bij {source}',
+    'Both supplies of {device} end at {source}',
+  ],
+  advice_power_same_source: [
+    'Valt {source} uit, dan valt {device} ook uit. Sluit een van de voedingen aan op een andere UPS, PDU of groep.',
+    'When {source} fails, {device} fails too. Connect one of the supplies to another UPS, PDU or group.',
+  ],
+  finding_power_one_feed: [
+    '{device}: één van de {n} voedingen is aangesloten',
+    '{device}: one of the {n} supplies is connected',
+  ],
+  advice_power_one_feed: [
+    'De extra voeding helpt pas als die ook is aangesloten, liefst op een andere UPS of groep.',
+    'The extra supply only helps once it is connected as well, preferably to another UPS or group.',
+  ],
   finding_trunk_vlans: [
     'Trunk {a} en {b}: andere toegestane VLANs',
     'Trunk {a} and {b}: different allowed VLANs',
@@ -1196,6 +1232,79 @@ export const MESSAGES = {
   advice_settings_unknown: [
     'Zonder deze gegevens slaan de andere controles deze poorten over.',
     'Without this data the other checks skip these ports.',
+  ],
+
+  // Power and outage
+  outage: ['Uitval', 'Outage'],
+  unknown: ['onbekend', 'unknown'],
+  supply: ['Voeding', 'Supply'],
+  canSupply: ['Kan leveren', 'Can supply'],
+  maximum: ['Maximaal', 'Maximum'],
+  maximumBehind: ['Maximaal erachter', 'Maximum behind it'],
+  measured: ['Gemeten', 'Measured'],
+  measuredSum: ['som van de apparaten', 'sum of the devices'],
+  measuredPower: ['Gemeten vermogen', 'Measured power'],
+  measuredPowerHint: [
+    'Van een meter. Bij een UPS of PDU: wat hij levert. Leeg: niet gemeten.',
+    'From a meter. For a UPS or PDU: what it supplies. Empty: not measured.',
+  ],
+  withoutValue: ['{n} zonder waarde', '{n} without a value'],
+  high: ['hoog', 'high'],
+  tooMuch: ['te veel', 'too much'],
+  powerIntro: [
+    'Per UPS en PDU het vermogen van alles wat erachter hangt, met een waarschuwing vanaf {percent}%. Een apparaat met twee voedingen telt aan beide kanten helemaal mee, omdat elke kant het alleen moet kunnen dragen.',
+    'For every UPS and PDU the power of everything behind it, with a warning from {percent}%. A device with two supplies counts in full on both sides, because either side has to carry it alone.',
+  ],
+  changeInSettings: ['Wijzig de grens', 'Change the limit'],
+  suppliers: ["UPS'en en PDU's", 'UPSes and PDUs'],
+  noSuppliers: ['Hier is geen UPS of PDU vastgelegd.', 'No UPS or PDU is recorded here.'],
+  consumers: ['Apparaten met een voeding', 'Devices with a supply'],
+  noConsumers: ['Hier zijn geen apparaten met een voeding.', 'There are no devices with a supply here.'],
+  whatGoesDown: ['Wat valt er uit?', 'What goes down?'],
+  whatFails: ['Wat valt uit', 'What fails'],
+  mainsGroup: ['Stopcontact of groep', 'Socket or group'],
+  mainsGroups: ['Stopcontacten en groepen', 'Sockets and groups'],
+  cableChoiceHint: [
+    'Typ een label of poort en kies uit de lijst.',
+    'Type a label or port and choose from the list.',
+  ],
+  outageBasis: [
+    'Dit volgt de vastgelegde kabels en gaat dus over fysieke verbindingen. Een tweede weg telt als werkend. Of de apparaten bij uitval echt overschakelen (failover op protocolniveau) wordt niet gesimuleerd.',
+    'This follows the recorded cables, so it is about physical connections. A second path counts as working. Whether the devices really switch over (protocol failover) is not simulated.',
+  ],
+  noGatewayRecorded: [
+    'Er is geen gateway vastgelegd. Daardoor is alleen het verlies van stroom te zien.',
+    'No gateway is recorded, so only the loss of power can be shown.',
+  ],
+  countsAsOn: [
+    'Van {n} apparaten is niet vastgelegd waar de voeding op zit. Die tellen als altijd aan:',
+    'For {n} devices it is not recorded where the supply is plugged in. They count as always on:',
+  ],
+  outageOf: ['Uitval van {name}', 'Outage of {name}'],
+  nothingLost: [
+    'Er valt niets anders uit, volgens wat er is vastgelegd.',
+    'Nothing else goes down, according to what is recorded.',
+  ],
+  lostCount: ['Dit raakt {what}.', 'This affects {what}.'],
+  lostBoth: ['Geen stroom en geen gateway', 'No power and no gateway'],
+  lostPower: ['Geen stroom', 'No power'],
+  lostGateway: ['Geen verbinding met de gateway', 'No connection to the gateway'],
+  weakPoints: ['Enkelvoudige zwakke punten', 'Single points of failure'],
+  weakPointsHint: [
+    'Alles waarvan de uitval ergens anders merkbaar is, het ergste eerst. Wat alleen één endpoint raakt, zoals de eigen kabel, staat er niet bij.',
+    'Everything whose failure is noticed elsewhere, the worst first. What only affects one endpoint, such as its own cable, is left out.',
+  ],
+  noWeakPoints: ['Geen enkelvoudige zwakke punten gevonden.', 'No single points of failure found.'],
+  internet: ['Internet', 'Internet'],
+  goesDown: ['valt weg', 'goes down'],
+  settings: ['Instellingen', 'Settings'],
+  settingsIntro: ['Deze instellingen gelden voor alle klanten.', 'These settings apply to all customers.'],
+  powerWarning: ['Waarschuw voor stroom vanaf', 'Warn about power from'],
+  powerWarningHint: ['Deel van wat een UPS of PDU kan leveren.', 'Share of what a UPS or PDU can supply.'],
+  cableSlack: ['Speling bij berekende kabellengte', 'Slack for calculated cable lengths'],
+  cableSlackHint: [
+    'Komt bij de routelengte, voordat wordt afgerond op een lengte die te koop is. Bestaande kabels veranderen niet.',
+    'Added to the length of the route, before rounding up to a length that can be bought. Existing cables do not change.',
   ],
 } satisfies Record<string, readonly [nl: string, en: string]>;
 

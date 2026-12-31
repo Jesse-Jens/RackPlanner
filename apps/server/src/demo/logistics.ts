@@ -239,6 +239,10 @@ export function logistics(): Dossier {
   ].entries()) {
     power('power-c13-c14', b.port(ups2, `outlet:${i + 1}`), port);
   }
+  // Read from the display of the UPS and from the management page of two devices.
+  Object.assign(ups, { measuredWatts: 312 });
+  Object.assign(srv, { measuredWatts: 184 });
+  Object.assign(sw3, { measuredWatts: 46 });
   power('power-schuko-c13', mains('Groep 21', warehouse.id), b.port(pdu, 'power:1'));
   power('power-schuko-c13', b.port(pdu, 'outlet:1'), b.port(sw5, 'power:1'));
   b.cable('cat6', b.port(gw, 'lan:1'), b.port(ups, 'mgmt:1'), { label: 'M-001', color: COLORS.grey });

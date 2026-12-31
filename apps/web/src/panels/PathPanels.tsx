@@ -3,6 +3,7 @@ import {
   connectionEnd,
   hasSettings,
   type NetworkIndex,
+  type OutageCause,
   PORT_SPECS,
 } from '@rackplanner/core';
 import {
@@ -18,6 +19,7 @@ import {
 import { useState } from 'react';
 import { portLabel, roomName } from '../describe.ts';
 import { formatLength, NAMES, nameOf, optionsOf } from '../i18n.ts';
+import { navigate } from '../router.ts';
 import { useRole } from '../session.ts';
 import { newId, useStore, useTranslate } from '../store.ts';
 import {
@@ -31,7 +33,7 @@ import {
   SelectField,
   TextField,
 } from '../ui.tsx';
-import { openRack } from '../workspace/view.ts';
+import { openRack, outageUrl } from '../workspace/view.ts';
 import { ColorField, ConnectionIssues } from './ConnectPanel.tsx';
 import { byName } from './PlacePanels.tsx';
 
@@ -50,6 +52,15 @@ function CommonActions({ children }: { children?: React.ReactNode }) {
         {t('clear')}
       </button>
     </div>
+  );
+}
+
+export function OutageButton({ cause }: { cause: OutageCause }) {
+  const t = useTranslate();
+  return (
+    <button type="button" onClick={() => navigate(outageUrl(cause))}>
+      {t('whatGoesDown')}
+    </button>
   );
 }
 
@@ -324,6 +335,7 @@ export function CableHead({ net, cable }: { net: NetworkIndex; cable: Cable }) {
             }}
           />
         )}
+        <OutageButton cause={{ kind: 'cable', id: cable.id }} />
       </CommonActions>
       {canEdit && (
         <>
@@ -462,6 +474,7 @@ export function EndpointHead({
       <h2>{endpoint.name}</h2>
       <Facts items={facts} />
       <CommonActions>
+        {endpoint.kind === 'mains' && <OutageButton cause={{ kind: 'endpoint', id: endpoint.id }} />}
         {canEdit &&
           free.map((port) => (
             <button

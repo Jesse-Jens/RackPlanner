@@ -1,4 +1,4 @@
-import type { SessionInfo } from '@rackplanner/schema';
+import { DEFAULT_SETTINGS, type SessionInfo, type Settings } from '@rackplanner/schema';
 import { create } from 'zustand';
 import { request, whenSignedOut } from './api.ts';
 import { clearQueues } from './queue-db.ts';
@@ -36,6 +36,9 @@ whenSignedOut(() => {
   if (info.authMode === 'cloudflare-access') window.location.reload();
   else useSession.setState({ info: { ...info, user: null } });
 });
+
+export const settingsNow = (): Settings => useSession.getState().info?.settings ?? DEFAULT_SETTINGS;
+export const useSettings = (): Settings => useSession((s) => s.info?.settings ?? DEFAULT_SETTINGS);
 
 export function useRole() {
   const role = useSession((s) => s.info?.user?.role);

@@ -1,8 +1,15 @@
-import type { Dossier, EndpointKind, Vlan } from '@rackplanner/schema';
+import {
+  DEFAULT_SETTINGS,
+  type Dossier,
+  type EndpointKind,
+  type Settings,
+  type Vlan,
+} from '@rackplanner/schema';
 import { portLabel } from './names.ts';
 import type { NetworkIndex } from './network.ts';
 import { checkRack } from './placement.ts';
 import { type Wire, wiresOf } from './port-settings.ts';
+import { loadPercent, powerLoads, powerNodes, sharedSources } from './power.ts';
 import { displayU } from './units.ts';
 import { checkCable } from './validate.ts';
 
@@ -28,6 +35,10 @@ export const FINDING_CODES = [
   'poe_port_over',
   'poe_port_none',
   'poe_off',
+  'power_load',
+  'power_load_unknown',
+  'power_same_source',
+  'power_one_feed',
   'trunk_vlans',
   'trunk_native',
   'trunk_mode',
@@ -129,7 +140,11 @@ export function rackIdsOf(net: NetworkIndex, places: readonly Pick<Place, 'kind'
   return [...new Set(ids.filter((id) => id !== undefined))];
 }
 
-export function checkDossier(net: NetworkIndex, dossier: Dossier): Finding[] {
+export function checkDossier(
+  net: NetworkIndex,
+  dossier: Dossier,
+  settings: Pick<Settings, 'powerWarningPercent'> = DEFAULT_SETTINGS,
+): Finding[] {
   const vlans = new Map(dossier.vlans.map((v) => [v.id, v]));
   const at = {
     rack: (id: string): Place => ({ kind: 'rack', id, name: net.racks.get(id)?.name ?? '?' }),
@@ -145,6 +160,7 @@ export function checkDossier(net: NetworkIndex, dossier: Dossier): Finding[] {
     ...checkAddresses(context),
     ...checkCabling(context),
     ...checkPoe(context),
+    ...checkPower(context, settings.powerWarningPercent),
     ...checkTrunks(context),
     ...checkSecurity(context),
   ];
@@ -353,6 +369,61 @@ function checkPoe(context: Context): Found[] {
     }
   }
   return [...found, ...perDevice(context, noNeed, { code: 'poe_need_unknown', severity: 'unverifiable' })];
+}
+
+/** A UPS or power strip that has to supply a lot, and devices whose second supply does not help. */
+function checkPower({ net, at }: Context, warnFrom: number): Found[] {
+  const found: Found[] = [];
+  for (const load of powerLoads(net)) {
+    const { device, capacityWatts, consumers, unknown, maxWatts, measuredWatts } = load;
+    if (consumers.length === 0) continue;
+    const places = [at.device(device.id)];
+    const measured = measuredWatts === null ? null : loadPercent(load, measuredWatts);
+    // What was measured is what counts. The sum of the maxima is hardly ever reached, so it only warns.
+    const byMeasure = measured !== null && measured >= warnFrom;
+    const percent = byMeasure ? measured : loadPercent(load, maxWatts);
+    if (percent !== null && percent >= warnFrom) {
+      const watts = byMeasure ? (measuredWatts ?? 0) : maxWatts;
+      const basis = byMeasure ? 'measured' : 'max';
+      found.push({
+        code: 'power_load',
+        severity: byMeasure && percent > 100 ? 'error' : 'warning',
+        places,
+        key: [device.id, basis, watts, capacityWatts ?? ''],
+        values: { device: device.name, basis, watts, percent, capacity: capacityWatts ?? 0, limit: warnFrom },
+      });
+    }
+    if (capacityWatts === null || unknown.length > 0) {
+      found.push({
+        code: 'power_load_unknown',
+        severity: 'unverifiable',
+        places: [...places, ...unknown.map((d) => at.device(d.id))],
+        key: [device.id],
+        values: { device: device.name, capacity: capacityWatts ?? 0, n: unknown.length },
+      });
+    }
+  }
+  for (const { device, inlets, feeds } of powerNodes(net).values()) {
+    if (inlets < 2 || feeds.length === 0) continue;
+    if (feeds.length === 1) {
+      found.push({
+        code: 'power_one_feed',
+        severity: 'attention',
+        places: [at.device(device.id)],
+        values: { device: device.name, n: inlets },
+      });
+      continue;
+    }
+    const shared = sharedSources(net, device.id).find((id) => net.devices.has(id));
+    if (!shared) continue;
+    found.push({
+      code: 'power_same_source',
+      severity: 'warning',
+      places: [at.device(device.id), at.device(shared)],
+      values: { device: device.name, source: at.device(shared).name },
+    });
+  }
+  return found;
 }
 
 const vidsText = (ids: readonly string[], vlans: ReadonlyMap<string, Vlan>) =>

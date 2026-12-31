@@ -1,5 +1,5 @@
 import type { Finding } from '@rackplanner/core';
-import type { DeviceModelDefinition, ModelSummary, ModuleDefinition } from '@rackplanner/schema';
+import type { DeviceModelDefinition, ModelSummary, ModuleDefinition, Settings } from '@rackplanner/schema';
 import * as e from '@rackplanner/schema';
 import { sql } from 'drizzle-orm';
 import {
@@ -215,6 +215,7 @@ export const devices = sqliteTable(
     serial: text('serial'),
     externalId: text('external_id'),
     managementIp: text('management_ip'),
+    measuredWatts: real('measured_watts'),
     notes: text('notes').notNull().default(''),
     /** Snapshot of the model at the moment of placing. */
     model: text('model_snapshot', { mode: 'json' }).$type<DeviceModelDefinition>().notNull(),
@@ -600,3 +601,13 @@ export const invites = sqliteTable('invites', {
   totpSecret: text('totp_secret').notNull(),
   expiresAt: integer('expires_at').notNull(),
 });
+
+/** Settings of the whole installation, in one row. */
+export const settings = sqliteTable(
+  'settings',
+  {
+    id: integer('id').primaryKey(),
+    value: text('value', { mode: 'json' }).$type<Partial<Settings>>().notNull(),
+  },
+  (t) => [check('settings_one_row', sql`${t.id} = 1`)],
+);

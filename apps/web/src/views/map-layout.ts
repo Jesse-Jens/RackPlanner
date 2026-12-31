@@ -1,5 +1,6 @@
 import { type NetworkIndex, type RackLink, rackLinks } from '@rackplanner/core';
 import type { Device, Dossier, Rack, RackRow, Room, Site } from '@rackplanner/schema';
+import { collator } from '../describe.ts';
 
 /** Positions of everything on the overview map, in drawing units. No React, so it can be tested. */
 
@@ -52,7 +53,6 @@ const MAX_W = 1080;
 /** Space above the racks for the lines between them. */
 const LINE_ROOM = 54;
 
-const collator = new Intl.Collator('nl', { numeric: true });
 const byName = (a: { name: string }, b: { name: string }) => collator.compare(a.name, b.name);
 
 function layoutRoom(net: NetworkIndex, dossier: Dossier, room: Room): RoomBox {

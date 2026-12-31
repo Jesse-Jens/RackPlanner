@@ -125,3 +125,16 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **Settings of several ports: every field starts as "do not change".** A copied configuration leaves out the description, because that says what is behind that one port, and leaves PoE alone on ports that cannot supply it.
 - **The filter works on the 3D view, the elevation and the table of cables together.** A selection goes first; the filter returns when the selection is cleared.
 - **The report as PDF is part of part 10**, with the other exports.
+
+## 2026-12-31: part 7, power and outage
+
+- **Power follows the recorded cables** (`packages/core/src/power.ts`). A device with two supplies counts in full at both UPSes, because either side has to carry it alone when the other fails.
+- **The sum of the maxima only warns; measured power can be an error.** Devices hardly ever use their maximum at the same time. Measured power is one number per device: for a UPS or power strip what it supplies, for anything else what it uses. Without a meter on the UPS the measured devices behind it are added up, with the number that is missing.
+- **The limit for the warning is a setting of the installation**, 80% by default, and not of a customer. Settings are one row with a JSON value, so a new one needs no migration. Only administrators can change them and the audit log has the old and new value. The slack for calculated cable lengths is the second setting.
+- **Two supplies on one group in the wall is no finding**, because the specification asks for the same UPS or power strip and many small sites have one group. The outage analysis does show the group.
+- **An outage is worked out again from the wall and from the gateways** (`packages/core/src/outage.ts`), and compared with the situation without it. Double uplinks, LAGs, second gateways and double supplies need no rules of their own that way.
+- **A port that was switched off carries nothing.** Counting it as a second path would promise a safety that is not there.
+- **Without a recorded supply a device counts as always on**, and the screen says for how many that is so. "Still to find out" lists them.
+- **An endpoint loses power when it gets PoE**, which is known from its recorded demand.
+- **Something that only concerns one endpoint is not in the list of single points of failure**, except the connection to the provider. Nearly every patch cable would be in it otherwise. Panels are in it, although they rarely fail.
+- **The analysis can be shown as a filter** in the 3D view, the elevation and the table of cables. The largest test drawing takes about 160 ms for the whole list, which only runs when the list is open.

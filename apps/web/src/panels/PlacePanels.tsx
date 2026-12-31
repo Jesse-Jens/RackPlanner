@@ -2,7 +2,7 @@ import type { Edit, NetworkIndex, NewRack } from '@rackplanner/core';
 import { listUnknowns, rackLinks } from '@rackplanner/core';
 import type { Dossier, Rack } from '@rackplanner/schema';
 import { useMemo, useState } from 'react';
-import { portLabel } from '../describe.ts';
+import { collator, portLabel } from '../describe.ts';
 import { findingsOf } from '../findings.ts';
 import { countList, countOf, NAMES, nameOf } from '../i18n.ts';
 import { useRole } from '../session.ts';
@@ -12,7 +12,6 @@ import { checksUrl, openRack, useView } from '../workspace/view.ts';
 import { UprightSection } from './ModelPanels.tsx';
 import { AddRackDialog, type RackDraft, RackFields, rackSizes } from './RackForm.tsx';
 
-const collator = new Intl.Collator('nl', { numeric: true });
 export const byName = (a: { name: string }, b: { name: string }) => collator.compare(a.name, b.name);
 
 /** Name that is not in use yet: "SR-01 kopie", "SR-01 kopie 2" and so on. */

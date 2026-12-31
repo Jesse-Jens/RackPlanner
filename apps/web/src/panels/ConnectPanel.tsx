@@ -12,6 +12,7 @@ import { CABLE_KINDS, type CableKind, type CableStatus, type Dossier, type Port 
 import { useMemo, useState } from 'react';
 import { connectionText, placeOf } from '../describe.ts';
 import { NAMES, nameOf, optionsOf } from '../i18n.ts';
+import { settingsNow } from '../session.ts';
 import { type CableDraft, useStore, useTranslate } from '../store.ts';
 import { Facts, Field, NumberField, SelectField, TextField } from '../ui.tsx';
 import { byName } from './PlacePanels.tsx';
@@ -155,7 +156,7 @@ export function ConnectPanel(props: { net: NetworkIndex; dossier: Dossier; draft
         lengthSource: metres ? 'measured' : 'unknown',
         status: toPortId ? status : 'unknown',
       });
-      if (!metres) e.calculateLengths([cable.id]);
+      if (!metres) e.calculateLengths([cable.id], settingsNow().cableSlackMm);
     }, t('connected'));
     if (!done) return;
     setDraft(null);

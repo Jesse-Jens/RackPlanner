@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react';
-import { portLabel, roomName } from '../describe.ts';
+import { collator, portLabel, roomName } from '../describe.ts';
 import { formatLength, NAMES, nameOf } from '../i18n.ts';
 import { EndpointFields } from '../panels/PathPanels.tsx';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, EditForm, NumberField } from '../ui.tsx';
 import { FilterBar } from './FilterBar.tsx';
-
-const collator = new Intl.Collator('nl', { numeric: true });
 
 export function Row(props: {
   active: boolean;

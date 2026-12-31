@@ -132,6 +132,7 @@ const UNKNOWN_NAMES: Names<UnknownKind> = {
   device_depth: ['Apparaten: diepte', 'Devices: depth'],
   device_power: ['Apparaten: vermogen', 'Devices: power'],
   device_poe_budget: ['Switches: PoE-budget', 'Switches: PoE budget'],
+  device_supply: ['Apparaten: waar de voeding op zit', 'Devices: where the supply is plugged in'],
   transceiver: ['Poorten: transceiver', 'Ports: transceiver'],
   cable_status: ['Kabels: status', 'Cables: status'],
   cable_length: ['Kabels: lengte', 'Cables: length'],
@@ -281,6 +282,7 @@ const AUDIT_OBJECTS: Record<string, readonly [string, string]> = {
   endpoints: ['Endpoint', 'Endpoint'],
   vlans: ['VLAN', 'VLAN'],
   acceptances: ['Geaccepteerde bevinding', 'Accepted finding'],
+  settings: ['Instellingen', 'Settings'],
 };
 /** Field names as they appear in differences and in the audit log. */
 const FIELDS: Record<string, readonly [string, string]> = {
@@ -321,6 +323,9 @@ const FIELDS: Record<string, readonly [string, string]> = {
   serial: ['serienummer', 'serial number'],
   externalId: ['extern nummer', 'external number'],
   managementIp: ['beheer-IP', 'management IP'],
+  measuredWatts: ['gemeten vermogen in W', 'measured power in W'],
+  powerWarningPercent: ['waarschuwing stroom in %', 'power warning in %'],
+  cableSlackMm: ['speling kabellengte in mm', 'cable length slack in mm'],
   model: ['model', 'model'],
   portType: ['soort poort', 'port type'],
   function: ['functie', 'function'],

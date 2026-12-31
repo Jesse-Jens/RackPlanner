@@ -2,7 +2,7 @@ import type { Device, Endpoint, Port, PortConfig } from '@rackplanner/schema';
 import { dataPorts } from './bulk.ts';
 import type { PlacedPort } from './layout.ts';
 import type { NetworkIndex } from './network.ts';
-import { FORWARDS, type TraceEnd, trace } from './trace.ts';
+import { FORWARDS, type TraceEnd, type TracePath, trace } from './trace.ts';
 
 /** Everything that is recorded about how a port is set up. */
 export type PortSettings = Omit<PortConfig, 'portId' | 'customerId' | 'drawingId'>;
@@ -63,7 +63,9 @@ export interface Wire {
   config: PortConfig | undefined;
   /** Is this port part of a switch, router or gateway? */
   forwards: boolean;
-  /** One per path; more than one only with a breakout cable. */
+  /** More than one only with a breakout cable. */
+  paths: TracePath[];
+  /** One per path. */
   far: TraceEnd[];
   /** What is connected at the end, without the wall outlets on the way. */
   endpoints: Endpoint[];
@@ -98,6 +100,7 @@ export function wiresOf(net: NetworkIndex): Wire[] {
         placed,
         config: net.configs.get(port.id),
         forwards: FORWARDS.has(device.model.category),
+        paths,
         far,
         endpoints: reached.filter((e) => e.kind !== 'wall_outlet'),
         outlets: reached.filter((e) => e.kind === 'wall_outlet'),

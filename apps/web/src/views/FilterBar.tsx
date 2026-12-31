@@ -1,7 +1,7 @@
 import { isFiltering, type NetworkFilter, type NetworkIndex, NO_FILTER } from '@rackplanner/core';
 import type { CableKind, CableStatus, Dossier, TriState } from '@rackplanner/schema';
 import { useMemo, useState } from 'react';
-import { vlanText } from '../describe.ts';
+import { causeName, vlanText } from '../describe.ts';
 import { NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Check, SelectField } from '../ui.tsx';
@@ -19,6 +19,7 @@ function useFilterText(net: NetworkIndex, dossier: Dossier, filter: NetworkFilte
     filter.poe && `${t('poe')} ${nameOf(NAMES.triState, filter.poe, language)}`,
     net.devices.get(filter.deviceId ?? '')?.name,
     filter.problems && t('onlyProblems').toLowerCase(),
+    filter.outage && t('outageOf', { name: causeName(net, filter.outage) }),
   ]
     .filter(Boolean)
     .join(' + ');

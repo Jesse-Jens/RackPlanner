@@ -6,6 +6,7 @@ import { CustomerFile } from './pages/CustomerFile.tsx';
 import { Customers } from './pages/Customers.tsx';
 import { Library } from './pages/Library.tsx';
 import { ModelPage } from './pages/ModelBuilder.tsx';
+import { SettingsPage } from './pages/SettingsPage.tsx';
 import { SetUp, SignIn } from './pages/SignIn.tsx';
 import { Users } from './pages/Users.tsx';
 import { allQueues } from './queue-db.ts';
@@ -54,6 +55,9 @@ function Header() {
             </Link>
             <Link to="/audit" current={path === '/audit'}>
               {t('auditLog')}
+            </Link>
+            <Link to="/settings" current={path === '/settings'}>
+              {t('settings')}
             </Link>
           </>
         )}
@@ -150,6 +154,7 @@ function CurrentPage() {
   if (model) return <ModelPage id={model.id} />;
   if (isAdmin && is('/users')) return <Users />;
   if (isAdmin && is('/audit')) return <Audit />;
+  if (isAdmin && is('/settings')) return <SettingsPage />;
   if (local && is('/account')) return <Account />;
   return <p className="empty-state">{t('pageNotFound')}</p>;
 }

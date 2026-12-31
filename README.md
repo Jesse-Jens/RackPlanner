@@ -23,6 +23,8 @@ data.
   PoE, status, device or problems
 - Checks on sizes, addresses, PoE, trunks and security, with an explanation, a place and a status: open,
   accepted with a reason, or solved; and a list of everything that is still unknown
+- Power per UPS and power strip with a warning from a limit you choose, and an outage analysis: what loses its
+  power or its connection to the gateway when something fails, with a list of all single points of failure
 - Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
   audit log

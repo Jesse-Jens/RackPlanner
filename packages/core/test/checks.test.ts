@@ -399,10 +399,8 @@ describe('settings of ports', () => {
 describe('what still has to be found out', () => {
   it('lists unknown values with their rack, and nothing that is known to be off', () => {
     const s = small();
-    expect(listUnknowns(indexNetwork(s.b.dossier), s.b.dossier).map((u) => u.kind)).toEqual([
-      'cable_length',
-      'device_power',
-    ]);
+    const kinds = listUnknowns(indexNetwork(s.b.dossier), s.b.dossier).map((u) => u.kind);
+    expect(kinds.toSorted()).toEqual(['cable_length', 'device_power', 'device_supply', 'device_supply']);
     const port = s.attach(1, 'camera', { nativeVlanId: s.vlans.iot.id, dot1x: 'unknown' });
     s.set(s.b.port(s.sw, 'copper:7'), { adminState: 'unknown' });
     const unknowns = listUnknowns(indexNetwork(s.b.dossier), s.b.dossier);

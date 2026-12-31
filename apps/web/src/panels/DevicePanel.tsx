@@ -5,13 +5,17 @@ import {
   hasSettings,
   isPlaceable,
   isVertical,
+  loadPercent,
   type NetworkIndex,
+  powerLoads,
+  powerNodes,
   spotForCopy,
   uRange,
 } from '@rackplanner/core';
 import type { Device, Dossier, Mount, Rack } from '@rackplanner/schema';
 import { useState } from 'react';
-import { NAMES, nameOf } from '../i18n.ts';
+import { feedText, wattsText } from '../describe.ts';
+import { NAMES, nameOf, type Translate } from '../i18n.ts';
 import { navigate } from '../router.ts';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
@@ -29,6 +33,7 @@ import {
 import { openPortTable, openRack, viewUrl } from '../workspace/view.ts';
 import { Issues, modelName } from './Issues.tsx';
 import { ModelUpdate, ModulesSection, ShelfSection } from './ModelPanels.tsx';
+import { OutageButton } from './PathPanels.tsx';
 import { byName, freeName } from './PlacePanels.tsx';
 
 /** Another place for a device: on the rails, on a shelf, or for a power strip upright beside them. */
@@ -135,6 +140,34 @@ function MoveForm(props: { net: NetworkIndex; dossier: Dossier; rack: Rack; devi
   );
 }
 
+/** Where a device gets its power, and how much it uses or has to supply. */
+function powerFacts(net: NetworkIndex, device: Device, t: Translate): [string, React.ReactNode][] {
+  const node = powerNodes(net).get(device.id);
+  if (!node) return [];
+  const { feeds, outlets, inlets } = node;
+  const { maxWatts } = device.model.power;
+  const facts: [string, React.ReactNode][] = [];
+  if (inlets > 0) {
+    const lines = feeds.map((feed) => <div key={feed.inletId}>{feedText(net, feed, node, t)}</div>);
+    facts.push([t('supply'), feeds.length === 0 ? t('notRecorded') : lines]);
+  }
+  if (outlets === 0) {
+    if (maxWatts !== null) facts.push([t('maximum'), wattsText(maxWatts)]);
+    if (device.measuredWatts !== null) facts.push([t('measured'), wattsText(device.measuredWatts)]);
+    return facts;
+  }
+  const load = powerLoads(net).find((l) => l.device.id === device.id);
+  if (!load) return facts;
+  const share = (watts: number) => {
+    const percent = loadPercent(load, watts);
+    return wattsText(watts) + (percent === null ? '' : `, ${percent}%`);
+  };
+  facts.push([t('canSupply'), maxWatts === null ? t('unknown') : wattsText(maxWatts)]);
+  if (load.consumers.length > 0) facts.push([t('maximumBehind'), share(load.maxWatts)]);
+  if (load.measuredWatts !== null) facts.push([t('measured'), share(load.measuredWatts)]);
+  return facts;
+}
+
 export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: Rack; device: Device }) {
   const { net, dossier, rack, device } = props;
   const t = useTranslate();
@@ -167,6 +200,7 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
   if (device.mac) facts.push([t('mac'), mono(device.mac)]);
   if (device.serial) facts.push([t('serial'), mono(device.serial)]);
   if (device.externalId) facts.push([t('externalId'), device.externalId]);
+  facts.push(...powerFacts(net, device, t));
   if (device.notes) facts.push([t('notes'), device.notes]);
 
   const duplicate = () => {
@@ -199,6 +233,7 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
             externalId: device.externalId ?? '',
             notes: device.notes,
             depthMm: model.depthMm,
+            measuredWatts: device.measuredWatts,
           }}
           save={({ serial, externalId, depthMm, ...rest }) =>
             edit((e) =>
@@ -246,6 +281,18 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
                 hint={t('measuredDepthHint')}
                 onChange={(depthMm) => set({ depthMm })}
               />
+              {powerNodes(net).has(device.id) && (
+                <NumberField
+                  label={t('measuredPower')}
+                  unit="W"
+                  min={0}
+                  max={100_000}
+                  step="any"
+                  value={value.measuredWatts}
+                  hint={t('measuredPowerHint')}
+                  onChange={(measuredWatts) => set({ measuredWatts })}
+                />
+              )}
               <NoteField label={t('notes')} value={value.notes} onChange={(notes) => set({ notes })} />
             </>
           )}
@@ -273,6 +320,7 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
         <button type="button" aria-keyshortcuts="Z" onClick={() => openRack(rack.id, { view: 'selection' })}>
           {t('zoomSelection')}
         </button>
+        {ports.length > 0 && <OutageButton cause={{ kind: 'device', id: device.id }} />}
         {canEdit && (
           <>
             <button type="button" aria-keyshortcuts="E" onClick={() => setEditing(true)}>

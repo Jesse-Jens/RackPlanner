@@ -419,6 +419,7 @@ export function buildModelScene(model: DeviceModelDefinition): SceneData {
     ...none,
     id: 'model',
     managementIp: null,
+    measuredWatts: null,
     notes: '',
     mount: 'shelf',
     positionU: 1,

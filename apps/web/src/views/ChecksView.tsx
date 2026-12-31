@@ -4,7 +4,6 @@ import {
   type JudgedFinding,
   listUnknowns,
   type NetworkIndex,
-  type Place,
   type SolvedFinding,
   UNKNOWN_KINDS,
 } from '@rackplanner/core';
@@ -18,14 +17,17 @@ import { navigate, useQuery } from '../router.ts';
 import { useRole, useSession } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { EditForm, Link, NoteField, SelectField } from '../ui.tsx';
-import { checksUrl, openPortTable } from '../workspace/view.ts';
+import { CHECK_TABS, checksUrl, openPortTable } from '../workspace/view.ts';
+import { OutageTab } from './OutageTab.tsx';
+import { Places } from './Places.tsx';
+import { PowerTab } from './PowerTab.tsx';
 
-const TABS = ['findings', 'unknowns'] as const;
+const TITLES = { findings: 'findings', unknowns: 'toFindOut', power: 'power', outage: 'outage' } as const;
 
 export function ChecksView({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const query = new URLSearchParams(useQuery());
-  const tab = TABS.find((name) => name === query.get('tab')) ?? 'findings';
+  const tab = CHECK_TABS.find((name) => name === query.get('tab')) ?? 'findings';
   const rackId = net.racks.has(query.get('only') ?? '') ? (query.get('only') as string) : '';
   const rackChoice = dossier.racks.length > 1 && (
     <SelectField
@@ -35,49 +37,23 @@ export function ChecksView({ net, dossier }: { net: NetworkIndex; dossier: Dossi
       onChange={(id) => navigate(checksUrl(tab, id), { replace: true })}
     />
   );
+  const part = { net, dossier, rackId, rackChoice };
   return (
     <>
       <nav className="pane-bar tabs" aria-label={t('checks')}>
-        {TABS.map((name) => (
+        {CHECK_TABS.map((name) => (
           <Link key={name} to={checksUrl(name, rackId)} current={tab === name}>
-            {t(name === 'findings' ? 'findings' : 'toFindOut')}
+            {t(TITLES[name])}
           </Link>
         ))}
       </nav>
       <div className="checks-page">
-        {tab === 'findings' ? (
-          <Findings net={net} dossier={dossier} rackId={rackId} rackChoice={rackChoice} />
-        ) : (
-          <Unknowns net={net} dossier={dossier} rackId={rackId} rackChoice={rackChoice} />
-        )}
+        {tab === 'findings' && <Findings {...part} />}
+        {tab === 'unknowns' && <Unknowns {...part} />}
+        {tab === 'power' && <PowerTab {...part} />}
+        {tab === 'outage' && <OutageTab net={net} dossier={dossier} />}
       </div>
     </>
-  );
-}
-
-/** Buttons that select what they name, so the panel shows it. A long list starts short. */
-function Places({ places, short = 8 }: { places: readonly Place[]; short?: number }) {
-  const t = useTranslate();
-  const select = useStore((s) => s.select);
-  const [all, setAll] = useState(false);
-  const shown = all ? places : places.slice(0, short);
-  return (
-    <ul className="chips">
-      {shown.map(({ kind, id, name }) => (
-        <li key={`${kind}|${id}`}>
-          <button type="button" className="place" onClick={() => select({ kind, id })}>
-            {name}
-          </button>
-        </li>
-      ))}
-      {places.length > shown.length && (
-        <li>
-          <button type="button" className="place" onClick={() => setAll(true)}>
-            {t('moreCount', { n: places.length - shown.length })}
-          </button>
-        </li>
-      )}
-    </ul>
   );
 }
 

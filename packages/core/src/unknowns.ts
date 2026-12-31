@@ -4,6 +4,7 @@ import { cachedLayout } from './layout.ts';
 import { portLabel } from './names.ts';
 import type { NetworkIndex } from './network.ts';
 import { wiresOf } from './port-settings.ts';
+import { powerNodes } from './power.ts';
 import { trace } from './trace.ts';
 
 /** What still has to be found out: values that are recorded as unknown, which is not the same as empty. */
@@ -20,6 +21,7 @@ export const UNKNOWN_KINDS = [
   'device_depth',
   'device_power',
   'device_poe_budget',
+  'device_supply',
   'transceiver',
   'cable_status',
   'cable_length',
@@ -83,6 +85,7 @@ export function listUnknowns(net: NetworkIndex, dossier: Dossier): Unknown[] {
     const ports = cachedLayout(model).ports;
     const powered = ports.some((p) => p.function === 'power_in');
     if (powered && model.power.maxWatts === null) add('device_power', place);
+    if (powered && powerNodes(net).get(device.id)?.feeds.length === 0) add('device_supply', place);
     if (ports.some((p) => p.poeWatts) && model.power.poeBudgetWatts === null) add('device_poe_budget', place);
   }
 

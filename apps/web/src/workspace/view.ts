@@ -1,3 +1,4 @@
+import type { NetworkIndex, OutageCause } from '@rackplanner/core';
 import { navigate, useQuery } from '../router.ts';
 import { type CameraRequest, useStore } from '../store.ts';
 
@@ -26,8 +27,21 @@ export function openRack(rackId: string | null, camera: CameraRequest = { view: 
 }
 
 /** Address of the checks, optionally for one rack only. */
-export const checksUrl = (tab: 'findings' | 'unknowns', rackId?: string) =>
+export const CHECK_TABS = ['findings', 'unknowns', 'power', 'outage'] as const;
+export const checksUrl = (tab: (typeof CHECK_TABS)[number], rackId?: string) =>
   `${viewUrl('checks')}&tab=${tab}${rackId ? `&only=${encodeURIComponent(rackId)}` : ''}`;
+
+/** Address of the outage analysis, with what fails already chosen. */
+export const outageUrl = (cause: OutageCause | null) =>
+  checksUrl('outage') + (cause ? `&fail=${cause.kind}:${encodeURIComponent(cause.id)}` : '');
+
+export function causeFrom(query: string, net: NetworkIndex): OutageCause | null {
+  const [kind, id = ''] = (new URLSearchParams(query).get('fail') ?? '').split(':');
+  if (kind === 'device' && net.devices.has(id)) return { kind, id };
+  if (kind === 'cable' && net.cables.has(id)) return { kind, id };
+  if (kind === 'endpoint' && net.endpoints.has(id)) return { kind, id };
+  return null;
+}
 
 /** Opens the table of ports of a device, with some of them ticked already. */
 export function openPortTable(deviceId: string, portIds: Iterable<string> = []): void {

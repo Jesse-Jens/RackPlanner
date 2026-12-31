@@ -7,6 +7,7 @@ import { type Authenticate, createAuthenticator, SessionCookies } from './auth/a
 import { localAuthRoutes } from './auth/local.ts';
 import type { Config } from './config.ts';
 import type { Db } from './db/client.ts';
+import { readSettings } from './db/settings.ts';
 import { Events } from './events.ts';
 import { createServer } from './http.ts';
 import { accountRoutes } from './routes/accounts.ts';
@@ -14,6 +15,7 @@ import { customerRoutes } from './routes/customers.ts';
 import { developmentRoutes } from './routes/development.ts';
 import { drawingRoutes } from './routes/drawings.ts';
 import { libraryRoutes } from './routes/library.ts';
+import { settingsRoutes } from './routes/settings.ts';
 
 /** Everything the routes share. */
 export interface Services {
@@ -82,6 +84,7 @@ export async function buildApp(options: AppOptions): Promise<App> {
       customerRoutes(api, services);
       drawingRoutes(api, services);
       libraryRoutes(api, services);
+      settingsRoutes(api, services);
     }),
     customer: await listener('customer', async () => {}),
     services,
@@ -92,18 +95,20 @@ export async function buildApp(options: AppOptions): Promise<App> {
 function sessionRoute(
   api: FastifyInstance,
   entrance: Entrance,
-  { config, accounts }: Services,
+  { config, db, accounts }: Services,
   authenticate: Authenticate,
 ): void {
   const authMode: AuthMode = config.authMode;
   api.get('/session', { config: { access: 'public' } }, async (request): Promise<SessionInfo> => {
     const user = await authenticate(request);
+    const welcome = user && (user.role === 'customer') === (entrance === 'customer') ? user : null;
     return {
       appName: config.appName,
       sourceUrl: config.sourceUrl,
       entrance,
       authMode,
-      user: user && (user.role === 'customer') === (entrance === 'customer') ? user : null,
+      user: welcome,
+      settings: welcome && entrance === 'staff' ? readSettings(db) : null,
       needsSetup: authMode === 'local' && entrance === 'staff' && !accounts.hasAdmin(),
     };
   });

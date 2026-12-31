@@ -258,6 +258,7 @@ export class Edit {
       serial: null,
       externalId: null,
       managementIp: null,
+      measuredWatts: null,
       notes: '',
       ...input,
       ...this.#base(),
@@ -300,6 +301,7 @@ export class Edit {
       serial: null,
       externalId: null,
       managementIp: null,
+      measuredWatts: null,
       ...to,
     });
     this.#copyPortDetails(source, copy);
@@ -350,6 +352,7 @@ export class Edit {
         serial: null,
         externalId: null,
         managementIp: null,
+        measuredWatts: null,
       });
       devices.set(device.id, copy.id);
       for (const [from, to] of this.#copyPortDetails(device, copy)) ports.set(from, to);
@@ -461,9 +464,10 @@ export class Edit {
   }
 
   /** Fills in what these cables should measure along their route. Cables that leave the row stay as they are. */
-  calculateLengths(cableIds: readonly string[]): void {
+  calculateLengths(cableIds: readonly string[], slackMm?: number): void {
     const { dossier } = applyChanges(this.#dossier, this.changes);
-    for (const [id, lengthMm] of calculatedLengths(indexNetwork(dossier), dossier, new Set(cableIds))) {
+    const lengths = calculatedLengths(indexNetwork(dossier), dossier, new Set(cableIds), slackMm);
+    for (const [id, lengthMm] of lengths) {
       this.update('cables', id, { lengthMm, lengthSource: 'calculated' });
     }
   }

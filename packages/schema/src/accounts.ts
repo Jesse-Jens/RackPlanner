@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { zId } from './entities.ts';
 import { type Entrance, ROLES, type Role } from './enums.ts';
+import type { Settings } from './settings.ts';
 
 export const zEmail = z.email().max(254).toLowerCase();
 const zName = z.string().trim().min(1).max(120);
@@ -61,6 +62,8 @@ export interface SessionInfo {
   entrance: Entrance;
   authMode: AuthMode;
   user: SessionUser | null;
+  /** Only for staff who are signed in. */
+  settings: Settings | null;
   /** True until the first administrator has been created. */
   needsSetup: boolean;
 }

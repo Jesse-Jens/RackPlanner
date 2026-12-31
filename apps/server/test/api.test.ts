@@ -1,5 +1,8 @@
+import type { SolvedFinding } from '@rackplanner/core';
+import { templateById } from '@rackplanner/library';
 import type { Dossier } from '@rackplanner/schema';
 import { describe, expect, it } from 'vitest';
+import { DrawingStore } from '../src/db/drawing-store.ts';
 import * as t from '../src/db/schema.ts';
 import { ADMIN, allRoutes, command, testApp } from './helpers.ts';
 
@@ -17,6 +20,7 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none' }> = {
   'PATCH /api/users/:id': { ids: 'none' },
   'POST /api/users/:id/invite': { ids: 'none' },
   'GET /api/audit': { ids: 'none' },
+  'PUT /api/settings': { ids: 'none' },
   // The library is shared and says nothing about customers.
   'GET /api/models': { ids: 'none' },
   'GET /api/models/:modelId': { ids: 'none' },
@@ -187,5 +191,91 @@ describe('the audit log', () => {
     });
     const left = db.select().from(t.devices).all();
     expect(new Set(left.map((d) => d.customerId))).toEqual(new Set([two.dossier.customer.id]));
+  });
+});
+
+describe('settings', () => {
+  const settings = { powerWarningPercent: 60, cableSlackMm: 300 };
+  const put = (payload: object) => ({ method: 'PUT', url: '/api/settings', payload }) as const;
+
+  it('come with the session, with defaults until somebody changes them', async () => {
+    const { app } = await testApp();
+    const now = async () => (await app.inject('/api/session')).json().settings;
+    expect(await now()).toEqual({ powerWarningPercent: 80, cableSlackMm: 200 });
+    expect((await app.inject(put(settings))).json()).toEqual(settings);
+    expect(await now()).toEqual(settings);
+    // Only what changed goes into the log.
+    await app.inject(put({ ...settings, cableSlackMm: 200 }));
+    expect((await app.inject('/api/audit')).json()).toMatchObject([
+      {
+        objectType: 'settings',
+        customerId: null,
+        before: { cableSlackMm: 300 },
+        after: { cableSlackMm: 200 },
+      },
+      { before: { powerWarningPercent: 80, cableSlackMm: 200 }, after: settings },
+    ]);
+  });
+
+  it('are refused when incomplete or out of range', async () => {
+    const { app } = await testApp();
+    for (const wrong of [{}, { ...settings, powerWarningPercent: 0 }, { ...settings, extra: 1 }]) {
+      expect((await app.inject(put(wrong))).statusCode).toBe(400);
+    }
+  });
+
+  it('are only for staff to see and for administrators to change', async () => {
+    const technician = await testApp({ user: { ...ADMIN, role: 'technician' } });
+    expect((await technician.app.inject(put(settings))).statusCode).toBe(403);
+    const { app, customerApp } = await testApp({
+      user: null,
+      customerUser: { id: 'c1', name: 'Klant', role: 'customer' },
+    });
+    expect((await app.inject('/api/session')).json().settings).toBeNull();
+    expect((await customerApp.inject('/api/session')).json()).toMatchObject({
+      user: { role: 'customer' },
+      settings: null,
+    });
+    expect((await customerApp.inject(put(settings))).statusCode).toBe(404);
+  });
+
+  it('decide when the server considers a UPS overloaded', async () => {
+    const { app, db, one, base } = await testApp();
+    const { b, rack } = one;
+    // Stored directly, because the small test customer has no power.
+    const store = DrawingStore.open(db, one.dossier.customer.id, one.dossier.drawing.id);
+    const ups = b.device(rack, 'UPS1', templateById('tpl-ups-2u'), 1);
+    const server = b.device(rack, 'SRV1', templateById('tpl-server-2u'), 5);
+    const cable = b.cable('power-c13-c14', b.port(ups, 'outlet:1'), b.port(server, 'power:1'));
+    const known = store?.dossier() as Dossier;
+    const added = command(known, (edit) => {
+      for (const device of [ups, server]) edit.insert('devices', device);
+      for (const port of b.dossier.ports) {
+        if (port.deviceId === ups.id || port.deviceId === server.id) edit.insert('ports', port);
+      }
+      edit.insert('cables', cable);
+      for (const end of b.dossier.cableEnds) if (end.cableId === cable.id) edit.insert('cableEnds', end);
+    });
+    expect(
+      (await app.inject({ method: 'POST', url: `${base(one)}/commands`, payload: added })).json(),
+    ).toMatchObject({
+      ok: true,
+    });
+    const solvedAfter = async (percent: number) => {
+      await app.inject(put({ ...settings, powerWarningPercent: percent }));
+      const measured = (watts: number | null) =>
+        app.inject({
+          method: 'POST',
+          url: `${base(one)}/commands`,
+          payload: command(store?.dossier() as Dossier, (edit) =>
+            edit.update('devices', ups.id, { measuredWatts: watts }),
+          ),
+        });
+      await measured(700);
+      await measured(null);
+      return (await app.inject(`${base(one)}/solved`)).json().map((s: SolvedFinding) => s.finding.code);
+    };
+    expect(await solvedAfter(80)).not.toContain('power_load');
+    expect(await solvedAfter(70)).toContain('power_load');
   });
 });

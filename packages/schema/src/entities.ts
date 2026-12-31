@@ -83,6 +83,8 @@ export const zDevice = z.object({
   serial: z.string().max(120).nullable(),
   externalId: z.string().max(200).nullable(),
   managementIp: ip,
+  /** Read from a meter: what the device uses, or for a UPS or power strip what it supplies. */
+  measuredWatts: z.number().min(0).max(100_000).nullable(),
   notes: note,
   model: zDeviceModelDefinition,
 });
