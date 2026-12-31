@@ -16,6 +16,12 @@ export function drawingRoutes(app: FastifyInstance, { db, events }: Services): v
     return DrawingStore.open(db, customerId, drawingId)?.dossier() ?? sendError(reply, 404, 'not_found');
   });
 
+  /** Findings of the checks that somebody solved. What is still open follows from the drawing. */
+  app.get<OfDrawing>(`${drawing}/solved`, { config: { access: 'read' } }, (request, reply) => {
+    const { customerId, drawingId } = request.params;
+    return DrawingStore.open(db, customerId, drawingId)?.solved() ?? sendError(reply, 404, 'not_found');
+  });
+
   /** Every change to a drawing comes in here, so checking, logging and conflicts work the same for all. */
   app.post<OfDrawing>(
     `${drawing}/commands`,

@@ -110,4 +110,18 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **A shortcut presses the button that names it** (`aria-keyshortcuts`). It therefore does exactly what the button does and nothing when the button is not there. Shortcuts of one character can be turned off, for people who use speech input (WCAG 2.1.4).
 - **Searching covers the open drawing**, with all sites, racks, ports, endpoints and cables of that customer. Existing network and design are separate drawings; one list with both would show everything twice.
 - **Signing out with Cloudflare Access also removes waiting changes** and warns when there are any.
-- **Configuring several ports at once and copying a configuration is part of part 6**, where the configuration itself is made.
+
+## 2026-12-31: part 6, port settings, VLANs and checks
+
+- **The checks are plain functions over the drawing** (`packages/core/src/checks.ts`), without storage of their own. The browser runs them after every change; the largest test drawing (4,470 ports, 1,500 cables) takes about 20 ms.
+- **Four levels: error, warning, point of attention and "cannot be checked".** Missing data never leads to "fine". When nothing is found the text says that the checks only use what was entered, and how many points could not be checked.
+- **A finding that concerns many ports of a device is one finding.** 40 free ports that are on are one thing to do, not 40.
+- **Accepting a finding is an ordinary command** with a reason, so it can be undone and is in the audit log. The server fills in the name of the person. The decision belongs to the situation: when that changes, for instance because another port joins, the finding comes back. Only the absence of 802.1X is decided per device.
+- **"Solved" is recorded by the server** when a change makes a finding disappear, with the name and the finding as it was. Two things do not count: missing data that was filled in, and problems of something that was removed from the drawing.
+- **The time of a decision comes from the browser**, because the change is made there and may be sent later. The audit log has the time of the server.
+- **"Still to find out" lists what is recorded as unknown.** An empty serial number, MAC or IP address is not in it: many devices have none, and the list would be too long to work with. A free port only has to be known to be on or off.
+- **The purpose of a VLAN decides what the security checks say**, not its name or number.
+- **Endpoint kind "guest connection" was added** for the check on guests in a user VLAN. Cameras count as IoT there.
+- **Settings of several ports: every field starts as "do not change".** A copied configuration leaves out the description, because that says what is behind that one port, and leaves PoE alone on ports that cannot supply it.
+- **The filter works on the 3D view, the elevation and the table of cables together.** A selection goes first; the filter returns when the selection is cleared.
+- **The report as PDF is part of part 10**, with the other exports.

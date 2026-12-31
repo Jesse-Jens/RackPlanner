@@ -1,4 +1,6 @@
+import type { FindingSeverity, UnknownKind } from '@rackplanner/core';
 import type {
+  AllowedVlanMode,
   CableKind,
   CableStatus,
   DepthSource,
@@ -16,7 +18,9 @@ import type {
   RackType,
   Role,
   TransceiverKind,
+  TriState,
   UNumbering,
+  VlanPurpose,
 } from '@rackplanner/schema';
 import { MESSAGES, type MessageKey } from './messages.ts';
 
@@ -71,6 +75,7 @@ const ENDPOINT_NAMES: Names<EndpointKind> = {
   printer: ['Printer', 'Printer'],
   server: ['Server', 'Server'],
   iot: ['IoT-apparaat', 'IoT device'],
+  guest: ['Gastaansluiting', 'Guest connection'],
   provider: ['Provider', 'Provider'],
   mains: ['Stroomgroep', 'Mains circuit'],
   other: ['Overig', 'Other'],
@@ -87,6 +92,49 @@ const MODE_NAMES: Names<PortMode> = {
   trunk: ['trunk', 'trunk'],
   routed: ['routed', 'routed'],
   unknown: ['modus onbekend', 'mode unknown'],
+};
+
+const TRI_STATE_NAMES: Names<TriState> = {
+  on: ['aan', 'on'],
+  off: ['uit', 'off'],
+  unknown: ['onbekend', 'unknown'],
+};
+const ALLOWED_NAMES: Names<AllowedVlanMode> = {
+  list: ['alleen deze', 'only these'],
+  all: ['alle VLANs', 'all VLANs'],
+  unknown: ['onbekend', 'unknown'],
+};
+const PURPOSE_NAMES: Names<VlanPurpose> = {
+  management: ['Beheer', 'Management'],
+  users: ['Gebruikers', 'Users'],
+  guest: ['Gasten', 'Guests'],
+  voice: ['Telefonie', 'Voice'],
+  iot: ['IoT', 'IoT'],
+  camera: ["Camera's", 'Cameras'],
+  other: ['Overig', 'Other'],
+};
+const SEVERITY_NAMES: Names<FindingSeverity> = {
+  error: ['Fout', 'Error'],
+  warning: ['Waarschuwing', 'Warning'],
+  attention: ['Aandachtspunt', 'Point of attention'],
+  unverifiable: ['Niet te controleren', 'Cannot be checked'],
+};
+const UNKNOWN_NAMES: Names<UnknownKind> = {
+  cable_end: ['Kabels met een uiteinde dat niet is vastgelegd', 'Cables with an end that was not recorded'],
+  port_state: ['Poorten: aan of uit', 'Ports: on or off'],
+  port_mode: ['Poorten: modus', 'Ports: mode'],
+  port_vlan: ['Poorten: VLAN', 'Ports: VLAN'],
+  port_trunk: ['Trunks: toegestane VLANs', 'Trunks: allowed VLANs'],
+  port_poe: ['Poorten: PoE aan of uit', 'Ports: PoE on or off'],
+  port_dot1x: ['Poorten: 802.1X aan of uit', 'Ports: 802.1X on or off'],
+  endpoint_poe: ['Endpoints: PoE-behoefte', 'Endpoints: PoE demand'],
+  endpoint_room: ['Endpoints: ruimte', 'Endpoints: room'],
+  device_depth: ['Apparaten: diepte', 'Devices: depth'],
+  device_power: ['Apparaten: vermogen', 'Devices: power'],
+  device_poe_budget: ['Switches: PoE-budget', 'Switches: PoE budget'],
+  transceiver: ['Poorten: transceiver', 'Ports: transceiver'],
+  cable_status: ['Kabels: status', 'Cables: status'],
+  cable_length: ['Kabels: lengte', 'Cables: length'],
 };
 
 const FUNCTION_NAMES: Names<PortFunction> = {
@@ -232,6 +280,7 @@ const AUDIT_OBJECTS: Record<string, readonly [string, string]> = {
   cableEnds: ['Kabeluiteinde', 'Cable end'],
   endpoints: ['Endpoint', 'Endpoint'],
   vlans: ['VLAN', 'VLAN'],
+  acceptances: ['Geaccepteerde bevinding', 'Accepted finding'],
 };
 /** Field names as they appear in differences and in the audit log. */
 const FIELDS: Record<string, readonly [string, string]> = {
@@ -304,6 +353,11 @@ const FIELDS: Record<string, readonly [string, string]> = {
   layoutStatus: ['status van de indeling', 'layout status'],
   source: ['bron', 'source'],
   purpose: ['doel', 'purpose'],
+  finding: ['bevinding', 'finding'],
+  findingKey: ['bevinding', 'finding'],
+  reason: ['reden', 'reason'],
+  acceptedBy: ['geaccepteerd door', 'accepted by'],
+  acceptedAt: ['geaccepteerd op', 'accepted on'],
 };
 const wordOf = (names: Record<string, readonly [string, string]>) => (word: string, language: Language) =>
   names[word]?.[language === 'nl' ? 0 : 1] ?? word;
@@ -326,6 +380,11 @@ export const NAMES = {
   endpointKind: ENDPOINT_NAMES,
   mount: MOUNT_NAMES,
   portMode: MODE_NAMES,
+  triState: TRI_STATE_NAMES,
+  allowedVlans: ALLOWED_NAMES,
+  vlanPurpose: PURPOSE_NAMES,
+  severity: SEVERITY_NAMES,
+  unknown: UNKNOWN_NAMES,
   portFunction: FUNCTION_NAMES,
   rackType: RACK_TYPE_NAMES,
   numbering: NUMBERING_NAMES,

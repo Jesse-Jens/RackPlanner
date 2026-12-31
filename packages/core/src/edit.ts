@@ -16,12 +16,14 @@ import {
   type Room,
   type Site,
   type Transceiver,
+  type Vlan,
 } from '@rackplanner/schema';
 import { applyChanges } from './apply.ts';
 import type { ConnectionEnd } from './connect.ts';
 import { portsForDevice } from './layout.ts';
 import { lostPorts } from './models.ts';
 import { indexNetwork, type NetworkIndex } from './network.ts';
+import { type PortSettings, tidySettings, UNKNOWN_SETTINGS } from './port-settings.ts';
 import { calculatedLengths } from './routes.ts';
 
 type NewDevice = Pick<Device, 'rackId' | 'name' | 'mount' | 'positionU' | 'model'> &
@@ -483,6 +485,36 @@ export class Edit {
     if (module) this.#delete('transceivers', module.id);
     this.#delete('portConfigs', id);
     this.#delete('ports', id);
+  }
+
+  // Settings of ports, and VLANs
+
+  /** Records settings for one or more ports. What is not mentioned stays as it is. */
+  configure(portIds: readonly string[], settings: Partial<PortSettings>): void {
+    for (const portId of portIds) {
+      if (!this.get('ports', portId)) continue;
+      const current = this.get('portConfigs', portId);
+      const next = tidySettings({ ...(current ?? UNKNOWN_SETTINGS), ...settings });
+      if (current) this.update('portConfigs', portId, next);
+      else this.insert('portConfigs', { ...next, portId, ...this.#scope() });
+    }
+  }
+
+  addVlan(input: Pick<Vlan, 'vid' | 'name' | 'purpose' | 'color' | 'subnet'>): Vlan {
+    return this.insert('vlans', { ...input, ...this.#base() });
+  }
+
+  /** Remembers why a finding of the checks may stay. Earlier decisions about things that are gone are dropped. */
+  accept(findingKey: string, reason: string, by: string, currentKeys: ReadonlySet<string>): void {
+    for (const old of this.all('acceptances')) {
+      if (old.findingKey === findingKey || !currentKeys.has(old.findingKey)) this.reopen(old.id);
+    }
+    const acceptedAt = new Date().toISOString();
+    this.insert('acceptances', { ...this.#base(), findingKey, reason, acceptedBy: by, acceptedAt });
+  }
+
+  reopen(acceptanceId: string): void {
+    this.#delete('acceptances', acceptanceId);
   }
 
   // Endpoints

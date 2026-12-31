@@ -16,6 +16,7 @@ export const ENTITIES = {
   transceivers: s.zTransceiver,
   cables: s.zCable,
   cableEnds: s.zCableEnd,
+  acceptances: s.zAcceptance,
 } as const;
 
 export type EntityType = keyof typeof ENTITIES;

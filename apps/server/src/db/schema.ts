@@ -1,3 +1,4 @@
+import type { Finding } from '@rackplanner/core';
 import type { DeviceModelDefinition, ModelSummary, ModuleDefinition } from '@rackplanner/schema';
 import * as e from '@rackplanner/schema';
 import { sql } from 'drizzle-orm';
@@ -456,6 +457,35 @@ export const photos = sqliteTable(
     }).onDelete('cascade'),
     check('photos_side', oneOf(t.side, e.FACES)),
   ],
+);
+
+/** Why a finding of the checks may stay as it is. */
+export const acceptances = sqliteTable(
+  'acceptances',
+  {
+    ...drawingBound(),
+    findingKey: text('finding_key').notNull(),
+    reason: text('reason').notNull(),
+    acceptedBy: text('accepted_by').notNull(),
+    acceptedAt: text('accepted_at').notNull(),
+  },
+  (t) => [unique('acceptances_finding').on(t.drawingId, t.findingKey), inDrawing(t)],
+);
+
+/**
+ * Findings that disappeared because somebody changed the drawing. The rest is not stored: what is open
+ * always follows from the drawing itself.
+ */
+export const solvedFindings = sqliteTable(
+  'solved_findings',
+  {
+    id: id(),
+    ...scope(),
+    at: text('at').notNull(),
+    solvedBy: text('solved_by').notNull(),
+    finding: text('finding', { mode: 'json' }).$type<Finding>().notNull(),
+  },
+  (t) => [inDrawing(t), index('solved_findings_by_date').on(t.drawingId, t.at)],
 );
 
 /** Commands that were carried out, so one that is sent twice counts once. */

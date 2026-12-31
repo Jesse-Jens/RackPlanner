@@ -93,6 +93,7 @@ const KINDS: Record<EndpointKind, readonly string[]> = {
   camera: ['camera', 'cam', 'ipcamera', 'cctv'],
   printer: ['printer', 'multifunctional', 'mfp', 'copier', 'kopieerapparaat'],
   server: ['server', 'nas'],
+  guest: ['gast', 'gasten', 'gastaansluiting', 'guest', 'visitor', 'bezoeker'],
   iot: ['iot', 'iotapparaat', 'iotdevice', 'sensor', 'thermostaat', 'thermostat'],
   provider: ['provider', 'isp', 'internet'],
   mains: ['stroomgroep', 'mains', 'mainscircuit'],

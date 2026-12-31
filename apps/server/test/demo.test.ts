@@ -1,4 +1,5 @@
 import {
+  checkDossier,
   checkPath,
   checkRack,
   indexNetwork,
@@ -55,6 +56,27 @@ describe.each(demoCustomers())('demo customer $dossier.customer.name', ({ dossie
 });
 
 describe('demo content', () => {
+  it('has mistakes for the checks to find, on purpose', () => {
+    const found = (dossier: Dossier) =>
+      checkDossier(indexNetwork(dossier), dossier).map((f) => `${f.code}: ${f.places[0]?.name}`);
+    expect(found(logistics()).toSorted()).toEqual([
+      'exposed_device: Thermostaat-01',
+      'fixed_cable_open: PP3 · Port 8',
+      'ip_double: LBL-01',
+      'no_dot1x: SW2',
+      'no_dot1x: SW5',
+      'settings_unknown: SW4',
+      'trunk_all: SW3 · SFP+ 16',
+      'trunk_all: SW4 · SFP+ 9',
+      'trunk_vlans: SW1 · SFP+ 28',
+      'unused_on: SW5',
+      'unused_unknown: SW2',
+      'unused_unknown: SW4',
+    ]);
+    // The access points are in the management VLAN, behind an outlet that anybody can reach.
+    expect(new Set(found(bakery()).map((f) => f.split(':')[0]))).toEqual(new Set(['management_outlet']));
+  });
+
   it('has the bakery of chapter 21', () => {
     const dossier = bakery();
     expect(dossier.racks).toMatchObject([{ heightU: 12, type: 'wall' }]);

@@ -159,9 +159,20 @@ export const zVlan = z.object({
   ...drawingBound,
   vid: z.number().int().min(1).max(4094),
   name,
-  subnet: z.string().max(50).nullable(),
+  subnet: z.union([z.cidrv4(), z.cidrv6()]).nullable(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   purpose: z.enum(e.VLAN_PURPOSES),
+});
+
+/** Somebody decided that a finding of the checks may stay as it is, and why. */
+export const zAcceptance = z.object({
+  ...drawingBound,
+  /** The key of the finding, which stays the same as long as the situation does. */
+  findingKey: z.string().min(1).max(300),
+  reason: z.string().trim().min(1).max(1000),
+  /** Filled in by the server with the name of the person who sent it. */
+  acceptedBy: z.string().max(120),
+  acceptedAt: z.iso.datetime(),
 });
 
 export const zPhoto = z.object({
@@ -188,6 +199,7 @@ export const zDossier = z.object({
   cableEnds: z.array(zCableEnd),
   endpoints: z.array(zEndpoint),
   vlans: z.array(zVlan),
+  acceptances: z.array(zAcceptance),
 });
 
 /** What a list of models needs. The definition itself is fetched when it is used. */
@@ -252,6 +264,7 @@ export type Cable = z.infer<typeof zCable>;
 export type CableEnd = z.infer<typeof zCableEnd>;
 export type Endpoint = z.infer<typeof zEndpoint>;
 export type Vlan = z.infer<typeof zVlan>;
+export type Acceptance = z.infer<typeof zAcceptance>;
 export type Dossier = z.infer<typeof zDossier>;
 export type LibraryModel = z.infer<typeof zLibraryModel>;
 export type ModelSummary = z.infer<typeof zModelSummary>;

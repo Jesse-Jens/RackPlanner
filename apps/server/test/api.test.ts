@@ -31,6 +31,7 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none' }> = {
   'PATCH /api/customers/:customerId': { ids: 'none' },
   'DELETE /api/customers/:customerId': { ids: 'none' },
   'GET /api/customers/:customerId/drawings/:drawingId': { ids: 'own-customer' },
+  'GET /api/customers/:customerId/drawings/:drawingId/solved': { ids: 'own-customer' },
   'POST /api/customers/:customerId/drawings/:drawingId/commands': { ids: 'own-customer' },
 };
 

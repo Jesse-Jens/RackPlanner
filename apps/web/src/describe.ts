@@ -5,10 +5,12 @@ import {
   type Difference,
   displayU,
   type NetworkIndex,
+  ownerName,
   type PlacementIssue,
+  portLabel,
   type TracePath,
 } from '@rackplanner/core';
-import type { DeviceModelDefinition, Dossier, Port, PortType, Rack } from '@rackplanner/schema';
+import type { DeviceModelDefinition, Dossier, PortType, Rack } from '@rackplanner/schema';
 import {
   auditObjectName,
   fieldName,
@@ -21,16 +23,7 @@ import {
 
 /** Readable names for things in the network, shared by the 2D, 3D and table views. */
 
-export function ownerName(net: NetworkIndex, port: Port): string {
-  return net.devices.get(port.deviceId ?? '')?.name ?? net.endpoints.get(port.endpointId ?? '')?.name ?? '?';
-}
-
-export function portLabel(net: NetworkIndex, portId: string | null): string {
-  const port = portId ? net.ports.get(portId) : undefined;
-  if (!port) return '?';
-  const owner = ownerName(net, port);
-  return port.endpointId ? owner : `${owner} · ${port.name}`;
-}
+export { ownerName, portLabel };
 
 export function roomName(dossier: Dossier, roomId: string | null): string | null {
   return dossier.rooms.find((r) => r.id === roomId)?.name ?? null;
@@ -50,6 +43,11 @@ export function placeOf(net: NetworkIndex, dossier: Dossier, portId: string | nu
   return room ? `${endpoint.name} · ${room}` : portLabel(net, portId);
 }
 
+export const vlanText = (vlan: { vid: number; name: string } | undefined) =>
+  vlan ? `${vlan.vid} ${vlan.name}` : '?';
+
+export const speedText = (mbps: number) => (mbps >= 1000 ? `${mbps / 1000}G` : `${mbps}M`);
+
 export function configText(
   net: NetworkIndex,
   dossier: Dossier,
@@ -64,14 +62,12 @@ export function configText(
   if (config.adminState === 'unknown') parts.push(t('portUnknown'));
   parts.push(nameOf(NAMES.portMode, config.mode, language));
   const native = dossier.vlans.find((v) => v.id === config.nativeVlanId);
-  if (native) parts.push(`${t('vlan')} ${native.vid} ${native.name}`);
+  if (native) parts.push(`${t('vlan')} ${vlanText(native)}`);
   if (config.mode === 'trunk') {
     if (config.allowedVlanMode === 'all') parts.push(t('allVlans'));
     if (config.allowedVlanMode === 'list') parts.push(t('vlanCount', { n: config.allowedVlanIds.length }));
   }
-  if (config.speedMbps) {
-    parts.push(config.speedMbps >= 1000 ? `${config.speedMbps / 1000}G` : `${config.speedMbps}M`);
-  }
+  if (config.speedMbps) parts.push(speedText(config.speedMbps));
   if (config.poe === 'on') parts.push(t('poe'));
   return parts.join(', ');
 }
@@ -153,6 +149,8 @@ export function problemText(problem: ChangeProblem, net: NetworkIndex, t: Transl
       return t('rackNameTaken', { name: problem.name });
     case 'vlan_taken':
       return t('vlanTaken', { vid: problem.vid });
+    case 'already_accepted':
+      return t('alreadyAccepted');
     default:
       return t('requestFailed');
   }

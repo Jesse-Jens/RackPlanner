@@ -1,4 +1,10 @@
-import { checkConnection, connectionEnd, type NetworkIndex, PORT_SPECS } from '@rackplanner/core';
+import {
+  checkConnection,
+  connectionEnd,
+  hasSettings,
+  type NetworkIndex,
+  PORT_SPECS,
+} from '@rackplanner/core';
 import {
   type Cable,
   type Dossier,
@@ -98,7 +104,7 @@ export function PortHead({ net, port }: { net: NetworkIndex; port: Port }) {
 }
 
 /** Name and transceiver of a port, below its path. */
-export function PortSettings({ net, port }: { net: NetworkIndex; port: Port }) {
+export function PortSection({ net, port }: { net: NetworkIndex; port: Port }) {
   const t = useTranslate();
   const { canEdit } = useRole();
   const { language, edit } = useStore();
@@ -184,7 +190,11 @@ export function PortSettings({ net, port }: { net: NetworkIndex; port: Port }) {
           <Facts items={facts} />
           {canEdit && (
             <div className="actions">
-              <button type="button" aria-keyshortcuts="E" onClick={() => setEditing(true)}>
+              <button
+                type="button"
+                aria-keyshortcuts={hasSettings(port) ? undefined : 'E'}
+                onClick={() => setEditing(true)}
+              >
                 {t('editPort')}
               </button>
             </div>

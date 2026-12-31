@@ -951,6 +951,10 @@ h3 {
   color: var(--warn);
 }
 
+.verdict--attention {
+  color: var(--petrol);
+}
+
 .verdict--unverifiable {
   color: var(--unknown);
 }
@@ -1281,6 +1285,141 @@ textarea {
   padding: 5px 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+
+/* Filter, VLANs and checks */
+
+.filter-bar {
+  display: grid;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 0.9rem;
+}
+
+.filter-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.filter-line [aria-expanded="true"] {
+  background: var(--control);
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-items: end;
+  gap: 8px 12px;
+  padding: 0 0 6px;
+  border: 0;
+}
+
+.filter-fields select,
+.port-tools select {
+  width: 100%;
+}
+
+.port-tools {
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.port-tools .field {
+  min-width: 160px;
+}
+
+.port-table td,
+.port-table th {
+  white-space: nowrap;
+}
+
+.port-table input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+
+.vlan-ticks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.checks-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  overflow: auto;
+  min-height: 0;
+  padding: 16px;
+}
+
+.checks-page > .hint {
+  max-width: 90ch;
+}
+
+.checks-page section {
+  display: grid;
+  gap: 8px;
+}
+
+.findings {
+  display: grid;
+  gap: 8px;
+}
+
+.finding {
+  display: grid;
+  gap: 8px;
+  max-width: 900px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--warn);
+  border-radius: var(--radius);
+}
+
+.finding--error {
+  border-left-color: var(--bad);
+}
+
+.finding--attention {
+  border-left-color: var(--petrol);
+}
+
+.finding--unverifiable {
+  border-left-color: var(--unknown);
+}
+
+.finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.place {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 0.87rem;
+}
+
+@media (pointer: coarse) {
+  .place {
+    min-height: var(--touch);
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 /* Dragging devices */

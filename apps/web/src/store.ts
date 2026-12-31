@@ -1,26 +1,33 @@
 import {
   applyCommand,
+  copyableSettings,
   Edit,
   type FullTrace,
+  filterMembers,
   indexNetwork,
   invertChanges,
+  type NetworkFilter,
   type NetworkIndex,
+  NO_FILTER,
+  type PortSettings,
   rackLinks,
   rebaseChanges,
   revisionsFor,
   traceMembers,
   traceToGateway,
+  vlanMembers,
 } from '@rackplanner/core';
 import type { Change, Command, Dossier, Face } from '@rackplanner/schema';
 import { create } from 'zustand';
 import { api } from './api.ts';
-import { problemText } from './describe.ts';
+import { portLabel, problemText } from './describe.ts';
+import { openFindings } from './findings.ts';
 import { type Language, type MessageKey, type Translate, translator } from './i18n.ts';
 import { loadQueue, saveQueue } from './queue-db.ts';
 import { useSession } from './session.ts';
 
 export type Selection =
-  | { kind: 'port' | 'cable' | 'endpoint' | 'device'; id: string }
+  | { kind: 'port' | 'cable' | 'endpoint' | 'device' | 'vlan'; id: string }
   | { kind: 'site' | 'room' | 'row' | 'rack'; id: string }
   /** Everything between two racks. The id is the two rack ids with "|" in between. */
   | { kind: 'link'; id: string }
@@ -48,6 +55,13 @@ export interface CableDraft {
   endId: string | null;
 }
 
+/** Settings that were taken from a port, to put on others. */
+export interface CopiedSettings {
+  /** Which port they came from. */
+  from: string;
+  settings: Omit<PortSettings, 'description'>;
+}
+
 /** "offline" also covers a server that does not answer; the changes wait in the browser. */
 export type Sync = 'saved' | 'saving' | 'offline' | 'conflict';
 
@@ -69,7 +83,14 @@ interface State {
   side: Face;
   selection: Selection | null;
   trace: FullTrace | null;
+  /** What stands out: the selection, or else whatever meets the filter. */
   highlight: Highlight | null;
+  filter: NetworkFilter;
+  /** What meets the filter, also while something is selected. Null without a filter. */
+  filtered: Highlight | null;
+  /** Ports that are ticked in the table of ports. */
+  picked: ReadonlySet<string>;
+  copied: CopiedSettings | null;
   hover: Selection | null;
   draft: CableDraft | null;
   camera: (CameraRequest & { serial: number }) | null;
@@ -89,6 +110,9 @@ interface State {
   showRack(rackId: string): void;
   select(selection: Selection | null): void;
   setDraft(draft: CableDraft | null): void;
+  setFilter(filter: NetworkFilter): void;
+  copySettings(portId: string): void;
+  pick(portIds: Iterable<string>): void;
   setHover(hover: Selection | null): void;
   setSide(side: Face): void;
   requestCamera(request: CameraRequest): void;
@@ -112,9 +136,25 @@ function resolveSelection(
   dossier: Dossier | null,
   net: NetworkIndex | null,
   selection: Selection | null,
+  filter: NetworkFilter,
+): Pick<State, 'selection' | 'trace' | 'highlight' | 'filtered'> {
+  const none = { selection: null, trace: null, highlight: null };
+  if (!dossier || !net) return { ...none, filtered: null };
+  const filtered = filterMembers(net, filter, () => openFindings(net, dossier));
+  const resolved = selection ? highlightSelection(dossier, net, selection) : none;
+  return { ...resolved, filtered, highlight: resolved.highlight ?? filtered };
+}
+
+function highlightSelection(
+  dossier: Dossier,
+  net: NetworkIndex,
+  selection: Selection,
 ): Pick<State, 'selection' | 'trace' | 'highlight'> {
   const none = { selection: null, trace: null, highlight: null };
-  if (!dossier || !net || !selection) return none;
+  if (selection.kind === 'vlan') {
+    if (!dossier.vlans.some((v) => v.id === selection.id)) return none;
+    return { selection, trace: null, highlight: vlanMembers(net, selection.id) };
+  }
   if (selection.kind === 'slot') return net.racks.has(selection.rackId) ? { ...none, selection } : none;
   if (selection.kind === 'device') {
     if (!net.devices.has(selection.id)) return none;
@@ -185,14 +225,14 @@ export const useStore = create<State>()((set, get) => {
     return confirmed ? `/customers/${confirmed.customer.id}/drawings/${confirmed.drawing.id}` : null;
   };
   const show = (dossier: Dossier, net = indexNetwork(dossier)) => {
-    const { rackId, selection, draft } = get();
+    const { rackId, selection, draft, filter } = get();
     const rack = (rackId && net.racks.get(rackId)) || dossier.racks[0];
     set({
       dossier,
       net,
       rackId: rack?.id ?? null,
       draft: draft && net.ports.has(draft.fromPortId) ? draft : null,
-      ...resolveSelection(dossier, net, selection),
+      ...resolveSelection(dossier, net, selection, filter),
     });
   };
   const persist = () => {
@@ -291,6 +331,10 @@ export const useStore = create<State>()((set, get) => {
     selection: null,
     trace: null,
     highlight: null,
+    filter: NO_FILTER,
+    filtered: null,
+    picked: new Set(),
+    copied: null,
     hover: null,
     draft: null,
     camera: null,
@@ -416,7 +460,10 @@ export const useStore = create<State>()((set, get) => {
         side: 'front',
         draft: null,
         hover: null,
-        ...resolveSelection(null, null, null),
+        filter: NO_FILTER,
+        picked: new Set(),
+        copied: null,
+        ...resolveSelection(null, null, null, NO_FILTER),
       });
     },
 
@@ -424,7 +471,7 @@ export const useStore = create<State>()((set, get) => {
       if (get().net?.racks.has(rackId)) set({ rackId });
     },
     select(selection) {
-      const { dossier, net, draft, rackId } = get();
+      const { dossier, net, draft, rackId, filter } = get();
       // While a cable is being connected only another port counts; clicking beside one changes nothing.
       if (draft && selection && selection.kind !== 'port') return;
       if (draft && selection?.kind === 'port' && net) {
@@ -433,11 +480,23 @@ export const useStore = create<State>()((set, get) => {
         else set({ draft: { ...draft, toPortId: selection.id } });
         return;
       }
-      const resolved = resolveSelection(dossier, net, selection);
+      const resolved = resolveSelection(dossier, net, selection, filter);
       const next = net && selection ? rackOf(net, selection, resolved.highlight, rackId) : null;
       set({ ...resolved, draft: null, ...(next && { rackId: next }) });
     },
     setDraft: (draft) => set({ draft }),
+    setFilter(filter) {
+      const { dossier, net, selection } = get();
+      set({ filter, ...resolveSelection(dossier, net, selection, filter) });
+    },
+    copySettings(portId) {
+      const { net, notify, language } = get();
+      if (!net) return;
+      const from = portLabel(net, portId);
+      set({ copied: { from, settings: copyableSettings(net, portId) } });
+      notify('ok', translator(language)('settingsCopied', { name: from }));
+    },
+    pick: (portIds) => set({ picked: new Set(portIds) }),
     setHover(hover) {
       const old = get().hover;
       if (JSON.stringify(old) !== JSON.stringify(hover)) set({ hover });

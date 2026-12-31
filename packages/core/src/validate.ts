@@ -12,6 +12,7 @@ export type ChangeProblem =
   | { code: 'ports_do_not_match_model'; deviceId: string; name: string }
   | { code: 'rack_name_taken'; name: string }
   | { code: 'vlan_taken'; vid: number }
+  | { code: 'already_accepted'; findingKey: string }
   | { code: 'dangling'; type: EntityType; key: string }
   | { code: 'foreign'; type: EntityType; key: string };
 
@@ -211,6 +212,13 @@ function checkNames(dossier: Dossier, changes: readonly Change[]): ChangeProblem
     for (const { vid } of dossier.vlans) {
       if (seen.has(vid)) problems.push({ code: 'vlan_taken', vid });
       seen.add(vid);
+    }
+  }
+  if (types.has('acceptances')) {
+    const seen = new Set<string>();
+    for (const { findingKey } of dossier.acceptances) {
+      if (seen.has(findingKey)) problems.push({ code: 'already_accepted', findingKey });
+      seen.add(findingKey);
     }
   }
   return problems;

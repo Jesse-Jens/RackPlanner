@@ -25,7 +25,7 @@ pnpm run netbox   # convert the NetBox device library again (needs internet)
 | Folder             | Content                                                                                                                                                                           |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/schema`  | Zod schemas and types, shared by server and web                                                                                                                                   |
-| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes. No React, no database                                                                                      |
+| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes, checks. No React, no database                                                                                      |
 | `packages/library` | Device templates, modules and 3D parts as plain data. `data/` is made by `tools/netbox`, do not edit it by hand; import it only on the server, from `@rackplanner/library/netbox` |
 | `tools/netbox`     | Converts the NetBox device library; corrections with a source go in `src/known.ts`                                                                                                |
 | `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/http.ts` protects every request  |

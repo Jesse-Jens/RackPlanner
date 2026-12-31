@@ -19,6 +19,10 @@ data.
 - Connect cables between ports, also in another rack; the app only offers cables that fit
 - Fast entry: drag models into the rack, patch a range of ports at once, and paste patch points from a
   spreadsheet; favourites, search over the whole drawing and keyboard shortcuts (press `?`)
+- VLANs and the settings of every port, also for several ports at once, and a filter on VLAN, kind of cable,
+  PoE, status, device or problems
+- Checks on sizes, addresses, PoE, trunks and security, with an explanation, a place and a status: open,
+  accepted with a reason, or solved; and a list of everything that is still unknown
 - Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
   audit log

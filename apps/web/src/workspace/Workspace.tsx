@@ -10,11 +10,14 @@ import { RackView } from '../scene/RackView.tsx';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Link } from '../ui.tsx';
+import { ChecksView } from '../views/ChecksView.tsx';
 import { Elevation } from '../views/Elevation.tsx';
+import { FilterBar } from '../views/FilterBar.tsx';
 import { OverviewMap } from '../views/OverviewMap.tsx';
 import { QuickEntry } from '../views/QuickEntry.tsx';
 import { SideView } from '../views/SideView.tsx';
 import { CableTable, EndpointTable } from '../views/Tables.tsx';
+import { VlanView } from '../views/VlanView.tsx';
 import { ConflictDialog } from './ConflictDialog.tsx';
 import { DragGhost } from './DragGhost.tsx';
 import { SearchDialog } from './SearchDialog.tsx';
@@ -26,6 +29,8 @@ const VIEW_NAMES: Record<View, MessageKey> = {
   rack: 'rack',
   cables: 'connections',
   endpoints: 'endpoints',
+  vlans: 'vlans',
+  checks: 'checks',
   entry: 'entry',
 };
 
@@ -174,7 +179,7 @@ function WorkspaceBar({ net, dossier, view }: { net: NetworkIndex; dossier: Doss
   );
 }
 
-function RackSection({ net }: { net: NetworkIndex }) {
+function RackSection({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const { rackId, side, setSide, requestCamera } = useStore(
     useShallow(({ rackId, side, setSide, requestCamera }) => ({ rackId, side, setSide, requestCamera })),
@@ -231,6 +236,7 @@ function RackSection({ net }: { net: NetworkIndex }) {
             {t('side')}
           </button>
         </div>
+        <FilterBar net={net} dossier={dossier} />
         <RackView />
       </section>
     </>
@@ -254,12 +260,14 @@ export function Workspace({ net, dossier }: { net: NetworkIndex; dossier: Dossie
         className={`workspace ${view === 'rack' ? '' : `workspace--${view === 'entry' ? 'full' : 'wide'}`}`}
       >
         {view === 'rack' ? (
-          <RackSection net={net} />
+          <RackSection net={net} dossier={dossier} />
         ) : (
           <section className="pane" aria-label={t(VIEW_NAMES[view])}>
             {view === 'map' && <OverviewMap net={net} dossier={dossier} />}
             {view === 'cables' && <CableTable />}
             {view === 'endpoints' && <EndpointTable />}
+            {view === 'vlans' && <VlanView net={net} dossier={dossier} />}
+            {view === 'checks' && <ChecksView net={net} dossier={dossier} />}
             {view === 'entry' && <QuickEntry net={net} dossier={dossier} />}
           </section>
         )}

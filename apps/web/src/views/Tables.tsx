@@ -5,14 +5,22 @@ import { EndpointFields } from '../panels/PathPanels.tsx';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Check, Dialog, EditForm, NumberField } from '../ui.tsx';
+import { FilterBar } from './FilterBar.tsx';
 
 const collator = new Intl.Collator('nl', { numeric: true });
 
-function Row(props: { active: boolean; onSelect: () => void; label: string; children: React.ReactNode }) {
-  const { active, onSelect, label, children } = props;
+export function Row(props: {
+  active: boolean;
+  onSelect: () => void;
+  label: string;
+  color?: string;
+  children: React.ReactNode;
+}) {
+  const { active, onSelect, label, color, children } = props;
   return (
     <tr className={active ? 'is-active' : undefined} onClick={onSelect}>
       <td>
+        {color && <span className="swatch" style={{ background: color }} />}
         <button type="button" className="row-button" aria-pressed={active}>
           {label}
         </button>
@@ -41,7 +49,7 @@ function FilterInput({ value, onChange }: { value: string; onChange: (text: stri
 
 export function CableTable() {
   const t = useTranslate();
-  const { net, dossier, highlight, language, select } = useStore();
+  const { net, dossier, highlight, filtered, language, select } = useStore();
   const [query, setQuery] = useState('');
   const [between, setBetween] = useState(false);
   const rows = useMemo(() => {
@@ -64,6 +72,7 @@ export function CableTable() {
   const shown = rows.filter(
     (r) =>
       (!between || r.between) &&
+      (!filtered || filtered.cableIds.has(r.cable.id)) &&
       matches(
         query,
         r.cable.label,
@@ -84,6 +93,7 @@ export function CableTable() {
           {shown.length} / {rows.length}
         </span>
       </div>
+      {net && dossier && <FilterBar net={net} dossier={dossier} />}
       <div className="table-scroll">
         <table>
           <thead>
@@ -101,7 +111,7 @@ export function CableTable() {
               <Row
                 key={cable.id}
                 label={cable.label || '–'}
-                active={highlight?.cableIds.has(cable.id) ?? false}
+                active={highlight !== filtered && (highlight?.cableIds.has(cable.id) ?? false)}
                 onSelect={() => select({ kind: 'cable', id: cable.id })}
               >
                 {[from, to].map((end, i) => (

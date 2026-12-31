@@ -2,6 +2,7 @@ import {
   checkPlacement,
   dataPorts,
   displayU,
+  hasSettings,
   isPlaceable,
   isVertical,
   type NetworkIndex,
@@ -25,7 +26,7 @@ import {
   SelectField,
   TextField,
 } from '../ui.tsx';
-import { openRack, viewUrl } from '../workspace/view.ts';
+import { openPortTable, openRack, viewUrl } from '../workspace/view.ts';
 import { Issues, modelName } from './Issues.tsx';
 import { ModelUpdate, ModulesSection, ShelfSection } from './ModelPanels.tsx';
 import { byName, freeName } from './PlacePanels.tsx';
@@ -280,6 +281,11 @@ export function DevicePanel(props: { net: NetworkIndex; dossier: Dossier; rack: 
             <button type="button" aria-keyshortcuts="D" onClick={duplicate}>
               {t('duplicate')}
             </button>
+            {ports.some(hasSettings) && (
+              <button type="button" onClick={() => openPortTable(device.id)}>
+                {t('configurePorts')}
+              </button>
+            )}
             {patchable && (
               <button
                 type="button"

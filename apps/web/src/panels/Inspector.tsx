@@ -6,10 +6,12 @@ import { useView } from '../workspace/view.ts';
 import { ConnectPanel } from './ConnectPanel.tsx';
 import { DevicePanel } from './DevicePanel.tsx';
 import { LibrarySection } from './LibrarySection.tsx';
-import { CableHead, EndpointHead, PortHead, PortSettings } from './PathPanels.tsx';
+import { CableHead, EndpointHead, PortHead, PortSection } from './PathPanels.tsx';
 import { MapPanel, RackPanel } from './PlacePanels.tsx';
+import { PortSettingsSection } from './PortSettingsForm.tsx';
 import { SlotPanel } from './SlotPanel.tsx';
 import { TracePanel } from './TracePanel.tsx';
+import { VlanPanel } from './VlanPanel.tsx';
 
 /** Shows and edits whatever is selected, the same in every part of the workspace. */
 export function Inspector({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
@@ -50,7 +52,8 @@ export function Inspector({ net, dossier }: { net: NetworkIndex; dossier: Dossie
         <>
           <PortHead net={net} port={port} />
           <TracePanel net={net} dossier={dossier} />
-          <PortSettings key={port.id} net={net} port={port} />
+          <PortSettingsSection key={`settings|${port.id}`} net={net} dossier={dossier} port={port} />
+          <PortSection key={port.id} net={net} port={port} />
         </>
       ) : null;
     }
@@ -71,6 +74,10 @@ export function Inspector({ net, dossier }: { net: NetworkIndex; dossier: Dossie
           <TracePanel net={net} dossier={dossier} />
         </>
       ) : null;
+    }
+    case 'vlan': {
+      const vlan = dossier.vlans.find((v) => v.id === selection.id);
+      return vlan ? <VlanPanel key={vlan.id} net={net} vlan={vlan} /> : null;
     }
     case 'rack': {
       const rack = net.racks.get(selection.id);

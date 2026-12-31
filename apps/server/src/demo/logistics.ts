@@ -141,6 +141,7 @@ export function logistics(): Dossier {
 
   const provider = b.endpoint('Glasaansluiting provider', 'provider', { roomId: server.id });
   b.cable('cat6a', b.port(gw, 'wan:9'), b.port(provider, 'port:1'), { label: 'W-001', color: COLORS.green });
+  b.configure(b.port(gw, 'wan:9'), { adminState: 'on', mode: 'routed', description: 'Provider' });
 
   const rooms = { office: office.id, warehouse: warehouse.id };
   const targets = spread([
@@ -241,6 +242,48 @@ export function logistics(): Dossier {
   power('power-schuko-c13', mains('Groep 21', warehouse.id), b.port(pdu, 'power:1'));
   power('power-schuko-c13', b.port(pdu, 'outlet:1'), b.port(sw5, 'power:1'));
   b.cable('cat6', b.port(gw, 'lan:1'), b.port(ups, 'mgmt:1'), { label: 'M-001', color: COLORS.grey });
+  b.configure(b.port(gw, 'lan:1'), {
+    adminState: 'on',
+    mode: 'access',
+    nativeVlanId: vlans.mgmt.id,
+    speedMbps: 1000,
+    description: 'UPS1',
+  });
+
+  // Mistakes that are here on purpose, so there is something for the checks to find.
+  const device = (name: string) => b.dossier.endpoints.find((e) => e.name === name);
+  // The same address twice.
+  Object.assign(device('LBL-02') ?? {}, { ip: device('LBL-01')?.ip });
+  // A thermostat between the office computers.
+  const thermostat = {
+    kind: 'iot' as const,
+    prefix: 'Thermostaat',
+    room: warehouse.id,
+    vlan: vlans.users,
+    color: COLORS.blue,
+    poeWatts: null,
+    count: 1,
+    index: 1,
+  };
+  kit.patch({ number: 107, sw: sw5, panel: pp3, port: 7, target: thermostat, spareRoom: warehouse.id });
+  // Building cable of which nobody knows where it ends.
+  b.cable('cat6a', b.port(pp3, 'copper:8:back'), null, { label: 'V-108', color: COLORS.fixed });
+  // One side of a trunk without the cameras, and a trunk that lets everything through.
+  const withoutCameras = Object.values(vlans).filter((v) => v !== vlans.camera);
+  kit.adjust(b.port(sw2, 'uplink:25'), { allowedVlanIds: withoutCameras.map((v) => v.id) });
+  for (const port of [b.port(sw3, 'sfp:16'), b.port(sw4, 'uplink:9')]) {
+    kit.adjust(port, { allowedVlanMode: 'all', allowedVlanIds: [] });
+  }
+  // Two free ports in the warehouse that are on. Of SW4 nobody wrote down the settings yet.
+  for (const n of [23, 24]) {
+    b.configure(b.port(sw5, `copper:${n}`), {
+      adminState: 'on',
+      mode: 'access',
+      nativeVlanId: vlans.users.id,
+      dot1x: 'off',
+    });
+  }
+  kit.closeUnused(gw, sw1, sw2, sw3, sw5);
 
   return withCalculatedLengths(b.dossier);
 }

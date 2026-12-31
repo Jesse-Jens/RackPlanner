@@ -23,7 +23,6 @@ const KIND_NAMES: Record<SearchHit['kind'], MessageKey> = {
 /** Opens what was found in the view that shows it best. */
 function goTo({ kind, id }: SearchHit): void {
   const { select, net } = useStore.getState();
-  if (kind === 'vlan') return;
   select({ kind, id });
   if (kind === 'rack') {
     openRack(id);
@@ -31,6 +30,10 @@ function goTo({ kind, id }: SearchHit): void {
   }
   if (kind === 'site' || kind === 'room') {
     navigate(viewUrl('map'));
+    return;
+  }
+  if (kind === 'vlan') {
+    navigate(viewUrl('vlans'));
     return;
   }
   // The path of an endpoint or cable may not touch a rack at all.
@@ -94,7 +97,7 @@ export function SearchDialog(props: { net: NetworkIndex; dossier: Dossier; onClo
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const wanted = useDeferredValue(query);
-  const find = (text: string) => searchDossier(net, dossier, text).filter((h) => h.kind !== 'vlan');
+  const find = (text: string) => searchDossier(net, dossier, text);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `find` only depends on the drawing
   const hits = useMemo(() => find(wanted), [net, dossier, wanted]);
   const shown = hits.slice(0, SHOWN);

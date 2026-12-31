@@ -12,42 +12,13 @@ import { useMemo, useState } from 'react';
 import { connectionText } from '../describe.ts';
 import { NAMES, nameOf, optionsOf } from '../i18n.ts';
 import { ColorField } from '../panels/ConnectPanel.tsx';
-import { byName } from '../panels/PlacePanels.tsx';
 import { useQuery } from '../router.ts';
 import { newId, useStore, useTranslate } from '../store.ts';
 import { Check, Field, NumberField, SelectField, TextField } from '../ui.tsx';
 import { openRack } from '../workspace/view.ts';
+import { DeviceSelect } from './DeviceSelect.tsx';
 
 type Ports = ReturnType<typeof dataPorts>;
-
-function DeviceSelect(props: {
-  net: NetworkIndex;
-  dossier: Dossier;
-  label: string;
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  const { net, dossier, label, value, onChange } = props;
-  return (
-    <Field label={label}>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">–</option>
-        {dossier.racks.toSorted(byName).map((rack) => (
-          <optgroup key={rack.id} label={rack.name}>
-            {(net.devicesByRack.get(rack.id) ?? [])
-              .filter((d) => dataPorts(d, net.portsByOwner.get(d.id) ?? []).length > 0)
-              .toSorted((a, b) => (b.positionU ?? 0) - (a.positionU ?? 0))
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-          </optgroup>
-        ))}
-      </select>
-    </Field>
-  );
-}
 
 function PortSelect(props: {
   net: NetworkIndex;
@@ -169,6 +140,7 @@ export function BulkPatch({ net, dossier }: { net: NetworkIndex; dossier: Dossie
             dossier={dossier}
             label={t('device')}
             value={from.deviceId}
+            include={(d) => portsOf(d.id).length > 0}
             onChange={(id) => setFrom(usual(id))}
           />
           <PortSelect
@@ -193,6 +165,7 @@ export function BulkPatch({ net, dossier }: { net: NetworkIndex; dossier: Dossie
             dossier={dossier}
             label={t('device')}
             value={to.deviceId}
+            include={(d) => portsOf(d.id).length > 0}
             onChange={(id) => setTo(usual(id))}
           />
           <PortSelect

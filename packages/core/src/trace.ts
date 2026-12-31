@@ -142,7 +142,8 @@ export function trace(net: NetworkIndex, start: TraceStart): TracePath[] {
   }
 }
 
-const FORWARDS: ReadonlySet<DeviceCategory> = new Set(['switch', 'gateway', 'router', 'chassis']);
+/** Devices that pass traffic on. */
+export const FORWARDS: ReadonlySet<DeviceCategory> = new Set(['switch', 'gateway', 'router', 'chassis']);
 
 export interface GatewayRoute {
   gatewayId: string;

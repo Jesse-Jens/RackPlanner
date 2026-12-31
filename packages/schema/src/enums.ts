@@ -83,6 +83,8 @@ export const ENDPOINT_KINDS = [
   'printer',
   'server',
   'iot',
+  /** Something for visitors, such as an outlet in a waiting room. */
+  'guest',
   'provider',
   'mains',
   'other',

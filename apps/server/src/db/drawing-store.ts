@@ -1,4 +1,14 @@
-import { type ApplyFailure, applyCommand, type NetworkIndex } from '@rackplanner/core';
+import { randomUUIDv7 } from 'node:crypto';
+import {
+  type ApplyFailure,
+  applyCommand,
+  checkDossier,
+  type Finding,
+  indexNetwork,
+  type NetworkIndex,
+  type SolvedFinding,
+  solvedFindings,
+} from '@rackplanner/core';
 import {
   type Change,
   type Command,
@@ -10,7 +20,7 @@ import {
   type PortConfig,
   type SessionUser,
 } from '@rackplanner/schema';
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, lt, sql } from 'drizzle-orm';
 import type { AnySQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { type AuditRecord, writeAudit } from './audit.ts';
 import type { Db } from './client.ts';
@@ -27,6 +37,7 @@ export type CommandResult = ({ ok: true } & Applied) | ({ ok: false } & ApplyFai
 const INSERT_CHUNK = 500;
 /** Longer than a device can reasonably stay without a connection. */
 const REMEMBER_COMMANDS_MS = 90 * 24 * 3_600_000;
+const SOLVED_SHOWN = 500;
 
 type ScopedTable = SQLiteTable & { customerId: AnySQLiteColumn; drawingId: AnySQLiteColumn };
 /** In the order in which rows depend on each other. */
@@ -43,6 +54,7 @@ const TABLES = {
   transceivers: t.transceivers,
   cables: t.cables,
   cableEnds: t.cableEnds,
+  acceptances: t.acceptances,
 } satisfies Record<EntityType, ScopedTable>;
 
 const keyColumn = (type: EntityType): AnySQLiteColumn =>
@@ -103,8 +115,21 @@ export class DrawingStore {
     });
   }
 
+  /** Findings of the checks that were solved, newest first. */
+  solved(): SolvedFinding[] {
+    const { id, at, solvedBy, finding } = t.solvedFindings;
+    return this.#db
+      .select({ id, at, solvedBy, finding })
+      .from(t.solvedFindings)
+      .where(this.#mine(t.solvedFindings))
+      .orderBy(desc(at), desc(id))
+      .limit(SOLVED_SHOWN)
+      .all();
+  }
+
   /** Carries out all changes of a command, or none. */
-  execute(command: Command, user: SessionUser): CommandResult {
+  execute(sent: Command, user: SessionUser): CommandResult {
+    const command = { ...sent, changes: signed(sent.changes, user) };
     return this.#db.transaction(
       (): CommandResult => {
         const known = this.#db
@@ -115,14 +140,18 @@ export class DrawingStore {
         if (known) return { ok: true, ...known.result };
 
         const dossier = this.dossier();
-        const result = applyCommand(dossier, command);
+        const before = indexNetwork(dossier);
+        const findings = checkDossier(before, dossier);
+        const result = applyCommand(dossier, command, before);
         if (!result.ok) return result;
         this.#db.run(sql`pragma defer_foreign_keys = on`);
         this.#write(command.changes);
         assertCablesComplete(this.#db, this.#scope.drawingId);
-        for (const record of describe(command.changes, dossier, result.net)) {
+        for (const record of describe(command.changes, dossier, result.net, findings)) {
           writeAudit(this.#db, user, { customerId: this.#scope.customerId, ...record });
         }
+        const now = checkDossier(result.net, result.dossier);
+        this.#rememberSolved(solvedFindings(findings, now, result.net, result.dossier), user);
 
         for (const [id, revision] of Object.entries(result.revisions)) {
           this.#db
@@ -150,6 +179,18 @@ export class DrawingStore {
       // Take the write lock at once: what was read must still be true while writing.
       { behavior: 'immediate' },
     );
+  }
+
+  #rememberSolved(findings: readonly Finding[], user: SessionUser): void {
+    const at = new Date().toISOString();
+    const rows = findings.map((finding) => ({
+      ...this.#scope,
+      id: randomUUIDv7(),
+      at,
+      solvedBy: user.name,
+      finding,
+    }));
+    insertRows(this.#db, t.solvedFindings, rows);
   }
 
   #write(changes: readonly Change[]): void {
@@ -193,11 +234,21 @@ export class DrawingStore {
   }
 }
 
+/** Whoever sends a decision is the one who made it, whatever name the browser filled in. */
+function signed(changes: readonly Change[], user: SessionUser): Change[] {
+  return changes.map((change) => {
+    if (change.type !== 'acceptances' || change.op === 'delete') return change;
+    if (change.op === 'insert') return { ...change, value: { ...change.value, acceptedBy: user.name } };
+    return { ...change, set: { ...change.set, acceptedBy: user.name } };
+  });
+}
+
 /** Names instead of ids where that helps the reader of the audit log. */
 function describe(
   changes: readonly Change[],
   before: Dossier,
   after: NetworkIndex,
+  findings: readonly Finding[],
 ): Omit<AuditRecord, 'customerId'>[] {
   const labels = new Map<string, string>();
   for (const list of [
@@ -229,6 +280,13 @@ function describe(
           .join(', ') || null,
     };
 
+  const findingName = (row: Record<string, unknown> | null) => {
+    if (!row?.findingKey) return row;
+    const { findingKey, ...rest } = row;
+    const finding = findings.find((f) => f.key === findingKey);
+    return { finding: finding ? `${finding.code}, ${finding.places[0]?.name}` : findingKey, ...rest };
+  };
+
   const records: Omit<AuditRecord, 'customerId'>[] = [];
   const written = new Set(changes.filter((c) => c.type === 'cables').map((c) => c.key));
   for (const change of changes) {
@@ -248,8 +306,11 @@ function describe(
       });
       continue;
     }
-    const was = change.op === 'insert' ? null : readable(change.was);
-    const now = change.op === 'delete' ? null : readable(change.op === 'insert' ? change.value : change.set);
+    const was = change.op === 'insert' ? null : findingName(readable(change.was));
+    const now =
+      change.op === 'delete'
+        ? null
+        : findingName(readable(change.op === 'insert' ? change.value : change.set));
     const cable = type === 'cables';
     records.push({
       action: change.op,
@@ -316,6 +377,7 @@ export function insertDossier(db: Db, dossier: Dossier): void {
     insert(t.transceivers, dossier.transceivers);
     insert(t.cables, dossier.cables);
     insert(t.cableEnds, dossier.cableEnds);
+    insert(t.acceptances, dossier.acceptances);
     assertCablesComplete(db, dossier.drawing.id);
   });
 }

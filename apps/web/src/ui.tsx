@@ -1,5 +1,5 @@
 import { looksLikeSecret, normalizeMac } from '@rackplanner/core';
-import { zDevice } from '@rackplanner/schema';
+import { zDevice, zVlan } from '@rackplanner/schema';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { followLink } from './router.ts';
 import { useTranslate } from './store.ts';
@@ -236,6 +236,12 @@ const parseIp = (text: string) => (zDevice.shape.managementIp.safeParse(text).su
 export function IpField(props: FieldProps<string | null>) {
   const t = useTranslate();
   return <ParsedField {...props} parse={parseIp} problem={t('ipInvalid')} />;
+}
+
+const parseSubnet = (text: string) => (zVlan.shape.subnet.safeParse(text).success ? text : null);
+export function SubnetField(props: Omit<FieldProps<string | null>, 'label'>) {
+  const t = useTranslate();
+  return <ParsedField {...props} label={t('subnet')} parse={parseSubnet} problem={t('subnetInvalid')} />;
 }
 
 /** A form with its own copy of the values. Closes only when saving worked. */

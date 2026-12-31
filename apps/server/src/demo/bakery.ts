@@ -61,6 +61,7 @@ export function bakery(): Dossier {
   }
   const provider = b.endpoint('Modem provider', 'provider', { roomId: stock.id });
   b.cable('cat6', b.port(gw, 'wan:9'), b.port(provider, 'port:1'), { label: 'W-001', color: COLORS.green });
+  b.configure(b.port(gw, 'wan:9'), { adminState: 'on', mode: 'routed', description: 'Provider' });
 
   const targets = spread([
     {
@@ -94,6 +95,8 @@ export function bakery(): Dossier {
   for (const [i, target] of targets.entries()) {
     kit.patch({ number: i + 1, sw, panel, port: i + 1, target, spareRoom: back.id });
   }
+
+  kit.closeUnused(gw, sw);
 
   const mains = b.endpoint('Groep 3', 'mains', { roomId: stock.id, portType: 'schuko' });
   for (const [i, [from, to]] of (

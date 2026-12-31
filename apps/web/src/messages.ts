@@ -847,6 +847,356 @@ export const MESSAGES = {
     '{n} wijzigingen zijn nog niet verstuurd. Uitloggen verwijdert ze van dit apparaat. Toch uitloggen?',
     '{n} changes have not been sent. Signing out removes them from this device. Sign out anyway?',
   ],
+  // VLANs and port settings
+  vlans: ['VLANs', 'VLANs'],
+  portSettings: ['Instellingen', 'Settings'],
+  addVlan: ['VLAN toevoegen', 'Add VLAN'],
+  editVlan: ['VLAN bewerken', 'Edit VLAN'],
+  vlanNumber: ['Nummer', 'Number'],
+  purpose: ['Doel', 'Purpose'],
+  purposeHint: [
+    'De beveiligingscontroles gaan uit van het doel, niet van de naam.',
+    'The security checks go by the purpose, not by the name.',
+  ],
+  subnet: ['Subnet', 'Subnet'],
+  subnetInvalid: ['Vul een subnet in als 192.0.2.0/24.', 'Enter a subnet such as 192.0.2.0/24.'],
+  untaggedPorts: ['Poorten zonder tag', 'Untagged ports'],
+  taggedPorts: ['Trunks', 'Trunks'],
+  noVlans: ['Er zijn nog geen VLANs vastgelegd.', 'No VLANs have been recorded yet.'],
+  vlanUnused: ['Geen enkele poort gebruikt dit VLAN.', 'No port uses this VLAN.'],
+  vlanInUse: [
+    'Dit VLAN staat op {n} poorten. Die houden hun andere instellingen, maar zijn dit VLAN kwijt.',
+    'This VLAN is set on {n} ports. They keep their other settings but lose this VLAN.',
+  ],
+  vlanInUseOne: [
+    'Dit VLAN staat op 1 poort. Die houdt de andere instellingen, maar is dit VLAN kwijt.',
+    'This VLAN is set on 1 port. It keeps its other settings but loses this VLAN.',
+  ],
+  adminState: ['Status', 'State'],
+  mode: ['Modus', 'Mode'],
+  nativeVlan: ['Native VLAN', 'Native VLAN'],
+  nativeShort: ['native {vid}', 'native {vid}'],
+  accessVlan: ['VLAN', 'VLAN'],
+  allowedVlans: ['Toegestane VLANs', 'Allowed VLANs'],
+  vlansOnTrunk: ['VLANs op deze trunk', 'VLANs on this trunk'],
+  dot1x: ['802.1X', '802.1X'],
+  lagGroup: ['LAG-groep', 'LAG group'],
+  lagHint: [
+    'Dezelfde naam op poorten die samen één verbinding zijn.',
+    'The same name on ports that form one link together.',
+  ],
+  description: ['Omschrijving', 'Description'],
+  unknownValue: ['onbekend', 'unknown'],
+  notRecorded: ['Nog niet vastgelegd', 'Not recorded yet'],
+  dontChange: ['niet wijzigen', 'do not change'],
+  emptyKeeps: ['Leeg laten wijzigt niets.', 'Leave empty to change nothing.'],
+  editSettings: ['Wijzig instellingen', 'Change settings'],
+  copySettings: ['Kopieer instellingen', 'Copy settings'],
+  pasteSettings: ['Plak die van {name}', 'Paste those of {name}'],
+  settingsCopied: [
+    'Instellingen van {name} gekopieerd, zonder de omschrijving.',
+    'Copied the settings of {name}, without the description.',
+  ],
+  settingsSaved: ['Instellingen opgeslagen op {n} poorten.', 'Saved the settings on {n} ports.'],
+  settingsSavedOne: ['Instellingen opgeslagen.', 'Settings saved.'],
+  recordedOnly: [
+    'Dit legt vast hoe de poort is ingesteld. RackPlanner verandert niets aan het apparaat zelf.',
+    'This records how the port is set up. RackPlanner changes nothing on the device itself.',
+  ],
+  configurePorts: ['Poorten instellen', 'Set up ports'],
+  configureChosen: ['Stel {n} poorten in', 'Set up {n} ports'],
+  configureChosenOne: ['Stel 1 poort in', 'Set up 1 port'],
+  chooseDevice: ['Kies een apparaat.', 'Choose a device.'],
+  noPortDevices: [
+    'Er staat nog geen apparaat met netwerkpoorten in een rack.',
+    'No device with network ports is in a rack yet.',
+  ],
+  tickAll: ['Kies alle poorten', 'Choose all ports'],
+  tickPort: ['Kies {name}', 'Choose {name}'],
+  tickIdle: ['Kies ongebruikte', 'Choose unused'],
+  tickNone: ['Kies niets', 'Choose none'],
+  tickHint: ['Houd Shift ingedrukt om een reeks te kiezen.', 'Hold Shift to choose a range.'],
+  connectedTo: ['Aangesloten op', 'Connected to'],
+  notConnected: ['niets', 'nothing'],
+  alreadyAccepted: [
+    'Iemand anders heeft deze bevinding al geaccepteerd.',
+    'Somebody else already accepted this finding.',
+  ],
+
+  // Filter
+  filterNetwork: ['Filter', 'Filter'],
+  filterActive: ['Filter staat aan', 'Filter is on'],
+  filterClear: ['Wis filter', 'Clear filter'],
+  filterAny: ['alle', 'any'],
+  filterMatches: ['{cables} kabels, {ports} poorten', '{cables} cables, {ports} ports'],
+  filterNothing: ['Niets voldoet aan dit filter.', 'Nothing meets this filter.'],
+  filterBehind: [
+    'De selectie gaat voor. Wis de selectie om het filter weer te zien.',
+    'The selection comes first. Clear it to see the filter again.',
+  ],
+  onlyProblems: ['Alleen problemen', 'Only problems'],
+
+  // Checks
+  checks: ['Controles', 'Checks'],
+  findings: ['Bevindingen', 'Findings'],
+  toFindOut: ['Nog uit te zoeken', 'Still to find out'],
+  findingsBasis: [
+    'De controles gebruiken alleen wat hier is ingevoerd. Er is niets gescand of uitgelezen.',
+    'The checks only use what was entered here. Nothing was scanned or read out.',
+  ],
+  uncheckedCount: [
+    '{n} punten zijn niet te controleren, omdat er gegevens ontbreken.',
+    '{n} points cannot be checked because data is missing.',
+  ],
+  uncheckedOne: [
+    '1 punt is niet te controleren, omdat er gegevens ontbreken.',
+    '1 point cannot be checked because data is missing.',
+  ],
+  findingsNone: [
+    'De controles vinden niets in wat er is ingevoerd.',
+    'The checks find nothing in what was entered.',
+  ],
+  findingsNoneHere: ['Geen bevindingen met deze keuze.', 'No findings with this choice.'],
+  statusOpen: ['Open', 'Open'],
+  statusAccepted: ['Geaccepteerd', 'Accepted'],
+  statusSolved: ['Opgelost', 'Solved'],
+  group: ['Soort', 'Type'],
+  groupAll: ['Alles', 'Everything'],
+  groupTechnical: ['Technisch', 'Technical'],
+  groupSecurity: ['Beveiliging', 'Security'],
+  allRacks: ['Hele klant', 'Whole customer'],
+  accept: ['Accepteer met reden', 'Accept with a reason'],
+  acceptReason: ['Waarom mag dit zo blijven?', 'Why may this stay as it is?'],
+  acceptHint: [
+    'Verandert de situatie later, dan komt de bevinding terug.',
+    'When the situation changes later, the finding comes back.',
+  ],
+  acceptSave: ['Accepteer', 'Accept'],
+  accepted: ['Bevinding geaccepteerd.', 'Finding accepted.'],
+  acceptedLine: ['Geaccepteerd door {name} op {date}: {reason}', 'Accepted by {name} on {date}: {reason}'],
+  reopen: ['Weer openen', 'Reopen'],
+  reopened: ['Bevinding weer open.', 'Finding reopened.'],
+  solvedLine: ['Opgelost door {name} op {date}', 'Solved by {name} on {date}'],
+  solvedHint: [
+    'Hier staat wat na een wijziging niet meer voorkomt. Ingevulde ontbrekende gegevens tellen niet mee.',
+    'This lists what no longer occurs after a change. Missing data that was filled in does not count.',
+  ],
+  solvedNone: ['Er is nog niets als opgelost genoteerd.', 'Nothing has been recorded as solved yet.'],
+  moreCount: ['Nog {n}', '{n} more'],
+  unknownsIntro: [
+    'Alles wat als onbekend is vastgelegd. Een leeg serienummer, MAC-adres of IP-adres telt niet mee.',
+    'Everything that is recorded as unknown. An empty serial number, MAC or IP address does not count.',
+  ],
+  unknownsNone: ['Hier is niets als onbekend vastgelegd.', 'Nothing is recorded as unknown here.'],
+  findingsCount: ['Bevindingen ({n})', 'Findings ({n})'],
+  unknownsCount: ['Nog uit te zoeken ({n})', 'Still to find out ({n})'],
+  advice_placement: [
+    'Verplaats een van de apparaten, of verbeter de maten als die niet kloppen.',
+    'Move one of the devices, or correct the dimensions if they are wrong.',
+  ],
+  advice_placement_unknown: [
+    'Meet het na en vul de maat in bij het apparaat.',
+    'Measure it and enter the size at the device.',
+  ],
+  advice_connection: [
+    'Controleer de kabel, de poort en de transceiver.',
+    'Check the cable, the port and the transceiver.',
+  ],
+  advice_connection_unknown: [
+    'Leg vast welke transceiver in de poort zit.',
+    'Record which transceiver is in the port.',
+  ],
+  finding_rack_name_double: ['Racknaam {name} komt {n} keer voor', 'Rack name {name} occurs {n} times'],
+  advice_rack_name_double: [
+    'Binnen een locatie hoort elk rack een eigen naam te hebben, anders wijzen labels naar het verkeerde rack.',
+    'Within a site every rack should have its own name, otherwise labels point to the wrong rack.',
+  ],
+  finding_ip_double: ['IP-adres {address} komt {n} keer voor', 'IP address {address} occurs {n} times'],
+  advice_ip_double: [
+    'Twee apparaten met hetzelfde adres vallen om de beurt weg. Controleer welke het adres echt heeft.',
+    'Two devices with the same address drop out in turn. Check which of them really has it.',
+  ],
+  finding_mac_double: ['MAC-adres {address} komt {n} keer voor', 'MAC address {address} occurs {n} times'],
+  advice_mac_double: [
+    'Een MAC-adres hoort bij één apparaat. Waarschijnlijk is er een verkeerd overgenomen.',
+    'A MAC address belongs to one device. One of them was probably copied wrongly.',
+  ],
+  finding_poe_budget: [
+    '{device}: {needed} W PoE nodig, budget {budget} W',
+    '{device}: {needed} W PoE needed, budget {budget} W',
+  ],
+  advice_poe_budget: [
+    'De {n} aangesloten apparaten vragen samen meer dan de switch kan leveren. Een deel valt dan uit.',
+    'The {n} connected devices ask for more than the switch can supply. Some of them will go down.',
+  ],
+  finding_poe_budget_unknown: [
+    '{device}: PoE-budget onbekend, {needed} W nodig',
+    '{device}: PoE budget unknown, {needed} W needed',
+  ],
+  advice_poe_budget_unknown: [
+    'Vul het PoE-budget in bij het model van deze switch.',
+    'Enter the PoE budget at the model of this switch.',
+  ],
+  finding_poe_need_unknown: [
+    '{device}: PoE-behoefte van aangesloten apparaten onbekend ({n})',
+    '{device}: PoE demand of connected devices unknown ({n})',
+  ],
+  advice_poe_need_unknown: [
+    'Daardoor is niet na te gaan of het budget genoeg is. Vul de behoefte in bij het endpoint.',
+    'So it cannot be checked whether the budget is enough. Enter the demand at the endpoint.',
+  ],
+  finding_poe_port_over: [
+    '{port}: {endpoint} vraagt {needed} W, de poort levert {max} W',
+    '{port}: {endpoint} needs {needed} W, the port supplies {max} W',
+  ],
+  advice_poe_port_over: [
+    'Gebruik een poort met meer vermogen of een losse injector.',
+    'Use a port with more power or a separate injector.',
+  ],
+  finding_poe_port_none: [
+    '{port}: {endpoint} heeft PoE nodig, de poort levert dat niet',
+    '{port}: {endpoint} needs PoE, the port does not supply it',
+  ],
+  advice_poe_port_none: [
+    'Gebruik een PoE-poort of een losse injector. Heeft het apparaat eigen voeding, maak de behoefte dan leeg.',
+    'Use a PoE port or a separate injector. If the device has its own supply, clear the demand.',
+  ],
+  finding_poe_off: [
+    '{port}: {endpoint} heeft PoE nodig, maar PoE staat uit',
+    '{port}: {endpoint} needs PoE, but PoE is off',
+  ],
+  advice_poe_off: [
+    'Zet PoE aan op deze poort, of maak de behoefte leeg als het apparaat eigen voeding heeft.',
+    'Turn on PoE on this port, or clear the demand if the device has its own supply.',
+  ],
+  finding_trunk_vlans: [
+    'Trunk {a} en {b}: andere toegestane VLANs',
+    'Trunk {a} and {b}: different allowed VLANs',
+  ],
+  advice_trunk_vlans: [
+    'Een VLAN dat maar aan één kant is toegestaan, komt niet over de trunk.',
+    'A VLAN that is allowed on one side only does not pass the trunk.',
+  ],
+  onlyOnSide: ['Alleen op {side}: {vlans}.', 'Only on {side}: {vlans}.'],
+  finding_trunk_native: [
+    'Trunk {a} en {b}: native VLAN {nativeA} tegenover {nativeB}',
+    'Trunk {a} and {b}: native VLAN {nativeA} against {nativeB}',
+  ],
+  advice_trunk_native: [
+    'Verkeer zonder tag komt aan de andere kant in een ander VLAN terecht. Maak beide kanten gelijk.',
+    'Untagged traffic ends up in another VLAN on the other side. Make both sides the same.',
+  ],
+  finding_trunk_mode: ['{a} is een trunk, {b} staat op {mode}', '{a} is a trunk, {b} is set to {mode}'],
+  advice_trunk_mode: [
+    'Beide kanten van een verbinding moeten dezelfde modus hebben.',
+    'Both sides of a link need the same mode.',
+  ],
+  finding_trunk_unknown: [
+    'Trunk {a} en {b}: niet volledig vastgelegd',
+    'Trunk {a} and {b}: not fully recorded',
+  ],
+  advice_trunk_unknown: [
+    'Leg modus, native VLAN en toegestane VLANs aan beide kanten vast om ze te vergelijken.',
+    'Record mode, native VLAN and allowed VLANs on both sides to compare them.',
+  ],
+  finding_panel_rear_missing: [
+    '{device}: poorten zonder kabel aan de achterkant ({n})',
+    '{device}: ports without a cable at the rear ({n})',
+  ],
+  advice_panel_rear_missing: [
+    'Voorin zit een patchkabel, maar waar de poort naartoe gaat is niet vastgelegd.',
+    'There is a patch cable at the front, but where the port leads to was not recorded.',
+  ],
+  finding_fixed_cable_open: [
+    '{port}: vaste kabel {cable} zonder ander uiteinde',
+    '{port}: fixed cable {cable} without another end',
+  ],
+  advice_fixed_cable_open: [
+    'Zoek uit op welke wandcontactdoos of welk apparaat deze kabel uitkomt.',
+    'Find out which wall outlet or device this cable leads to.',
+  ],
+  finding_unused_on: [
+    '{device}: ongebruikte poorten die aanstaan ({n})',
+    '{device}: unused ports that are on ({n})',
+  ],
+  advice_unused_on: [
+    'Iedereen die hier een kabel insteekt, zit op het netwerk. Zet ongebruikte poorten uit.',
+    'Anybody who plugs in a cable here is on the network. Turn off unused ports.',
+  ],
+  finding_unused_unknown: [
+    '{device}: ongebruikte poorten, onbekend of ze aanstaan ({n})',
+    '{device}: unused ports, unknown whether they are on ({n})',
+  ],
+  advice_unused_unknown: [
+    'Kijk in de configuratie van het apparaat en leg vast of de poorten aan of uit staan.',
+    'Look at the configuration of the device and record whether the ports are on or off.',
+  ],
+  finding_vlan1: ['VLAN 1 ({name}) is in gebruik', 'VLAN 1 ({name}) is in use'],
+  advice_vlan1: [
+    'VLAN 1 is op veel switches het standaard-VLAN van elke poort. Gebruik voor gebruikers en beheer een ander nummer.',
+    'VLAN 1 is the default VLAN of every port on many switches. Use another number for users and management.',
+  ],
+  finding_trunk_all: ['{port}: trunk laat alle VLANs toe', '{port}: trunk allows all VLANs'],
+  advice_trunk_all: [
+    'Elk nieuw VLAN komt vanzelf ook hier terecht. Sta alleen toe wat aan de andere kant nodig is.',
+    'Every new VLAN ends up here as well. Only allow what is needed on the other side.',
+  ],
+  finding_trunk_allowed_unknown: [
+    '{device}: trunks waarvan de toegestane VLANs onbekend zijn ({n})',
+    '{device}: trunks with unknown allowed VLANs ({n})',
+  ],
+  advice_trunk_allowed_unknown: [
+    'Leg vast welke VLANs over deze trunks mogen.',
+    'Record which VLANs may use these trunks.',
+  ],
+  finding_management_workplace: [
+    '{port}: beheer-VLAN {vlan} op werkplek {endpoint}',
+    '{port}: management VLAN {vlan} on workstation {endpoint}',
+  ],
+  advice_management_workplace: [
+    'Vanaf een werkplek hoort het beheer van het netwerk niet rechtstreeks bereikbaar te zijn.',
+    'The management of the network should not be reachable directly from a workstation.',
+  ],
+  finding_management_outlet: [
+    '{port}: beheer-VLAN {vlan} op wandcontactdoos {endpoint}',
+    '{port}: management VLAN {vlan} on wall outlet {endpoint}',
+  ],
+  advice_management_outlet: [
+    'Wie zijn laptop hier insteekt, zit op het beheernetwerk. Gebruik een ander VLAN of beveilig de poort.',
+    'Anybody who plugs in a laptop here is on the management network. Use another VLAN or protect the port.',
+  ],
+  finding_no_dot1x: [
+    '{device}: gebruikerspoorten zonder 802.1X ({n})',
+    '{device}: user ports without 802.1X ({n})',
+  ],
+  advice_no_dot1x: [
+    'Zonder 802.1X krijgt elk apparaat toegang. Bespreek met de klant of dat hier acceptabel is.',
+    'Without 802.1X every device gets access. Discuss with the customer whether that is acceptable here.',
+  ],
+  finding_dot1x_unknown: [
+    '{device}: gebruikerspoorten, 802.1X onbekend ({n})',
+    '{device}: user ports, 802.1X unknown ({n})',
+  ],
+  advice_dot1x_unknown: [
+    'Leg vast of deze poorten 802.1X gebruiken.',
+    'Record whether these ports use 802.1X.',
+  ],
+  finding_exposed_device: [
+    '{endpoint} zit in VLAN {vlan} ({purpose})',
+    '{endpoint} is in VLAN {vlan} ({purpose})',
+  ],
+  advice_exposed_device: [
+    "Gastaansluitingen, camera's en IoT-apparaten horen in een eigen VLAN, gescheiden van werkplekken en beheer.",
+    'Guest connections, cameras and IoT devices belong in a VLAN of their own, away from workstations and management.',
+  ],
+  finding_settings_unknown: [
+    '{device}: poorten in gebruik zonder vastgelegde modus of VLAN ({n})',
+    '{device}: ports in use without a recorded mode or VLAN ({n})',
+  ],
+  advice_settings_unknown: [
+    'Zonder deze gegevens slaan de andere controles deze poorten over.',
+    'Without this data the other checks skip these ports.',
+  ],
 } satisfies Record<string, readonly [nl: string, en: string]>;
 
 export type MessageKey = keyof typeof MESSAGES;

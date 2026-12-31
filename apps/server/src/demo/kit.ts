@@ -1,5 +1,5 @@
 import { calculatedLengths, type DossierBuilder, indexNetwork } from '@rackplanner/core';
-import type { Cable, Device, Dossier, EndpointKind, Vlan } from '@rackplanner/schema';
+import type { Cable, Device, Dossier, EndpointKind, Port, PortConfig, Vlan } from '@rackplanner/schema';
 
 /**
  * Shared by the demo customers. All names, addresses and numbers are made up; IP addresses come from
@@ -45,6 +45,23 @@ export class Kit {
     this.#hosts.set(vlan.id, host);
     const parts = (vlan.subnet ?? '').split('/')[0]?.split('.').map(Number) ?? [];
     return [...parts.slice(0, 3), (parts[3] ?? 0) + host].join('.');
+  }
+
+  /** Changes settings that were made earlier. */
+  adjust(port: Port, settings: Partial<PortConfig>): void {
+    const config = this.#b.dossier.portConfigs.find((c) => c.portId === port.id);
+    if (!config) throw new Error(`Port ${port.name} has no settings yet`);
+    Object.assign(config, settings);
+  }
+
+  /** Switches off every network port that has no cable, as a careful technician would. */
+  closeUnused(...devices: Device[]): void {
+    const { ports, portConfigs, cableEnds } = this.#b.dossier;
+    const done = new Set([...portConfigs.map((c) => c.portId), ...cableEnds.map((e) => e.portId)]);
+    for (const port of ports) {
+      if (port.function !== 'network' || done.has(port.id)) continue;
+      if (devices.some((d) => d.id === port.deviceId)) this.#b.configure(port, { adminState: 'off' });
+    }
   }
 
   /**

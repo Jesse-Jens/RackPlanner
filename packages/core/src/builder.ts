@@ -71,6 +71,7 @@ export class DossierBuilder {
       cableEnds: [],
       endpoints: [],
       vlans: [],
+      acceptances: [],
     };
   }
 

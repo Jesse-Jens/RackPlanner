@@ -1,3 +1,4 @@
+import { checkDossier, indexNetwork, type SolvedFinding } from '@rackplanner/core';
 import { templateById } from '@rackplanner/library';
 import type { Command, Dossier } from '@rackplanner/schema';
 import { describe, expect, it } from 'vitest';
@@ -180,5 +181,57 @@ describe('customers', () => {
     expect(dossier).toMatchObject({ customer: { name: 'Voorbeeldbakkerij' }, racks: [] });
     // Internal notes never travel with a dossier.
     expect(JSON.stringify(dossier)).not.toContain('Bellen');
+  });
+});
+
+describe('findings of the checks', () => {
+  const trunkAll = async () => {
+    const context = await setup();
+    const { send, read, one } = context;
+    const port = one.b.port(one.sw, 'uplink:25');
+    await send(
+      command(one.dossier, (edit) =>
+        edit.configure([port.id], { adminState: 'on', mode: 'trunk', allowedVlanMode: 'all' }),
+      ),
+    );
+    const dossier = await read();
+    const findings = checkDossier(indexNetwork(dossier), dossier);
+    const finding = findings.find((f) => f.code === 'trunk_all');
+    if (!finding) throw new Error('nothing to find');
+    return { ...context, dossier, port, finding, keys: new Set(findings.map((f) => f.key)) };
+  };
+
+  it('can be accepted with a reason, under the name of who is signed in', async () => {
+    const { app, send, read, dossier, finding, keys } = await trunkAll();
+    const accept = (reason: string) =>
+      command(dossier, (edit) => edit.accept(finding.key, reason, 'Somebody else', keys));
+    expect((await send(accept('Only one switch behind it'))).statusCode).toBe(200);
+    const [accepted] = (await read()).acceptances;
+    expect(accepted).toMatchObject({ reason: 'Only one switch behind it', acceptedBy: ADMIN.name });
+    // Two people decide about the same finding.
+    const second = await send(accept('Another reason'));
+    expect(second.statusCode).toBe(422);
+    expect(second.json()).toMatchObject({ problems: [{ code: 'already_accepted' }] });
+    const [entry] = (await app.inject('/api/audit')).json();
+    expect(entry).toMatchObject({
+      objectType: 'acceptances',
+      after: { finding: expect.stringContaining('trunk_all, SW1'), reason: 'Only one switch behind it' },
+    });
+  });
+
+  it('are remembered once somebody solved them, with the name and the date', async () => {
+    const { app, base, one, two, send, dossier, port } = await trunkAll();
+    const solved = async (url = base(one)) => (await app.inject(`${url}/solved`)).json() as SolvedFinding[];
+    expect(await solved()).toEqual([]);
+    const vlan = { vid: 20, name: 'Kantoor', purpose: 'users', color: '#2f6fd0', subnet: null } as const;
+    await send(
+      command(dossier, (edit) => {
+        const { id } = edit.addVlan(vlan);
+        edit.configure([port.id], { allowedVlanMode: 'list', allowedVlanIds: [id], nativeVlanId: id });
+      }),
+    );
+    // The port itself is still on without a cable; that one stays.
+    expect((await solved()).map((s) => [s.finding.code, s.solvedBy])).toEqual([['trunk_all', ADMIN.name]]);
+    expect(await solved(base(two))).toEqual([]);
   });
 });

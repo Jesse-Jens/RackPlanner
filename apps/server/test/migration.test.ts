@@ -40,6 +40,9 @@ function oldDatabase(file: string): void {
       VALUES ('p1', 'c', 'd', 'x', 'copper:1', '1', 'rj45', 'passthrough', NULL),
              ('p2', 'c', 'd', 'x', 'copper:1:back', '1', 'idc', 'passthrough', 'p1'),
              ('p3', 'c', 'd', 'x', 'uplink:1', 'SFP 1', 'sfp', 'network', NULL);
+    INSERT INTO endpoints (id, customer_id, drawing_id, name, kind) VALUES ('n', 'c', 'd', 'WP-01', 'workstation');
+    INSERT INTO ports (id, customer_id, drawing_id, endpoint_id, model_key, name, port_type, function)
+      VALUES ('p4', 'c', 'd', 'n', 'port:1', '1', 'rj45', 'network');
     INSERT INTO cables (id, customer_id, drawing_id, kind, color) VALUES ('q', 'c', 'd', 'cat6', '#000000');
     INSERT INTO cable_ends (id, customer_id, drawing_id, cable_id, side, lane, port_id)
       VALUES ('e', 'c', 'd', 'q', 'A', 1, 'p1');
@@ -54,11 +57,13 @@ it('keeps everything when a database of an earlier version is opened', () => {
   oldDatabase(file);
   const { $client: client } = openDatabase(file);
   const count = (table: string) => client.prepare(`SELECT count(*) FROM ${table}`).pluck().get();
-  expect(['devices', 'ports', 'cables', 'cable_ends', 'audit_events'].map(count)).toEqual([1, 3, 1, 1, 1]);
+  const tables = ['devices', 'endpoints', 'ports', 'cables', 'cable_ends', 'audit_events'];
+  expect(tables.map(count)).toEqual([1, 1, 4, 1, 1, 1]);
   expect(client.prepare('SELECT id, paired_port_id AS pair FROM ports ORDER BY id').all()).toEqual([
     { id: 'p1', pair: 'p2' },
     { id: 'p2', pair: 'p1' },
     { id: 'p3', pair: null },
+    { id: 'p4', pair: null },
   ]);
   expect(
     client.prepare('SELECT origin, model_id FROM device_models m JOIN devices ON model_id = m.id').all(),
@@ -71,7 +76,9 @@ it('keeps everything when a database of an earlier version is opened', () => {
   expect(() => again.exec('DELETE FROM audit_events')).toThrow(/append-only/);
   expect(() => again.exec("UPDATE ports SET port_type = 'token-ring' WHERE id = 'p3'")).toThrow(/CHECK/);
   expect(() => again.exec("UPDATE ports SET device_id = 'nothing' WHERE id = 'p3'")).toThrow(/FOREIGN KEY/);
+  expect(() => again.exec("UPDATE endpoints SET kind = 'toaster' WHERE id = 'n'")).toThrow(/CHECK/);
   again.exec("UPDATE ports SET port_type = 'qsfp56' WHERE id = 'p3'");
+  again.exec("UPDATE endpoints SET kind = 'guest' WHERE id = 'n'");
   again.exec("DELETE FROM customers WHERE id = 'c'");
   expect(again.prepare('SELECT count(*) FROM ports').pluck().get()).toBe(0);
   again.close();

@@ -1,13 +1,14 @@
 import type { Edit, NetworkIndex, NewRack } from '@rackplanner/core';
-import { rackLinks } from '@rackplanner/core';
+import { listUnknowns, rackLinks } from '@rackplanner/core';
 import type { Dossier, Rack } from '@rackplanner/schema';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { portLabel } from '../describe.ts';
+import { findingsOf } from '../findings.ts';
 import { countList, countOf, NAMES, nameOf } from '../i18n.ts';
 import { useRole } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
-import { EditForm, Facts, NoteField, RemoveButton, TextField } from '../ui.tsx';
-import { openRack, useView } from '../workspace/view.ts';
+import { EditForm, Facts, Link, NoteField, RemoveButton, TextField } from '../ui.tsx';
+import { checksUrl, openRack, useView } from '../workspace/view.ts';
 import { UprightSection } from './ModelPanels.tsx';
 import { AddRackDialog, type RackDraft, RackFields, rackSizes } from './RackForm.tsx';
 
@@ -175,6 +176,21 @@ function PlacePanel({ net, dossier, at }: { net: NetworkIndex; dossier: Dossier;
   );
 }
 
+/** How much the checks found in a rack or, without one, for the whole customer. */
+function ChecksSummary(props: { net: NetworkIndex; dossier: Dossier; rackId?: string }) {
+  const { net, dossier, rackId } = props;
+  const t = useTranslate();
+  const here = (item: { rackIds: string[] }) => !rackId || item.rackIds.includes(rackId);
+  const findings = findingsOf(net, dossier).filter((f) => !f.acceptance && here(f)).length;
+  const unknowns = useMemo(() => listUnknowns(net, dossier), [net, dossier]).filter(here).length;
+  return (
+    <p className="links">
+      <Link to={checksUrl('findings', rackId)}>{t('findingsCount', { n: findings })}</Link>
+      <Link to={checksUrl('unknowns', rackId)}>{t('unknownsCount', { n: unknowns })}</Link>
+    </p>
+  );
+}
+
 export function RackPanel({ net, dossier, rack }: { net: NetworkIndex; dossier: Dossier; rack: Rack }) {
   const t = useTranslate();
   const { canEdit } = useRole();
@@ -275,6 +291,7 @@ export function RackPanel({ net, dossier, rack }: { net: NetworkIndex; dossier: 
           )}
         </div>
       )}
+      {!editing && <ChecksSummary net={net} dossier={dossier} rackId={rack.id} />}
       {!editing && <UprightSection net={net} rack={rack} />}
     </section>
   );
@@ -313,7 +330,7 @@ function LinkPanel({ net, id }: { net: NetworkIndex; id: string }) {
 }
 
 /** Everything in the drawing as a list: the same as the map, for those who prefer or need text. */
-function PlaceTree({ dossier }: { dossier: Dossier }) {
+function PlaceTree({ net, dossier }: { net: NetworkIndex; dossier: Dossier }) {
   const t = useTranslate();
   const { canEdit } = useRole();
   const { edit, select } = useStore();
@@ -355,6 +372,7 @@ function PlaceTree({ dossier }: { dossier: Dossier }) {
           </li>
         ))}
       </ul>
+      {dossier.racks.length > 0 && <ChecksSummary net={net} dossier={dossier} />}
       {canEdit && adding !== 'site' && (
         <div className="actions">
           <button type="button" className="primary" onClick={() => setAdding('rack')}>
@@ -409,6 +427,6 @@ export function MapPanel({ net, dossier }: { net: NetworkIndex; dossier: Dossier
     case 'link':
       return <LinkPanel net={net} id={selection.id} />;
     default:
-      return <PlaceTree dossier={dossier} />;
+      return <PlaceTree net={net} dossier={dossier} />;
   }
 }
