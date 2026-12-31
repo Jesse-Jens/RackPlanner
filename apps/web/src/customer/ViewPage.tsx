@@ -5,7 +5,7 @@ import { type ReactNode, useEffect } from 'react';
 import { Inspector } from '../panels/Inspector.tsx';
 import { navigate } from '../router.ts';
 import { useSession } from '../session.ts';
-import { Failed, Notice } from '../shell.tsx';
+import { BrandName, Failed, Notice } from '../shell.tsx';
 import { type Shows, useShows, useStore, useTranslate } from '../store.ts';
 import { Link, Problem } from '../ui.tsx';
 import { useDownload } from '../views/FilesTab.tsx';
@@ -92,10 +92,11 @@ export function ViewPage(props: {
   );
 }
 
-function Brand() {
-  const appName = useSession((s) => s.info?.appName);
-  return <span className="brand">{appName}</span>;
-}
+const Brand = () => (
+  <span className="brand">
+    <BrandName />
+  </span>
+);
 
 /** Only there when a design was shared. Which of the two is open is always said in words. */
 function DrawingChoice({ meta, open }: { meta: ViewMeta; open: (designId: string | null) => void }) {

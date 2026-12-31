@@ -9,6 +9,8 @@ const flag = z
   .default('false')
   .transform((v) => v === 'true' || v === '1');
 
+const zDataDir = z.string().default(resolve(import.meta.dirname, '../../../data'));
+
 const zEnv = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
   APP_NAME: z.string().trim().min(1).max(60).default('RackPlanner'),
@@ -16,7 +18,8 @@ const zEnv = z.object({
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(0).max(65_535).default(3000),
   CUSTOMER_PORT: z.coerce.number().int().min(0).max(65_535).default(3001),
-  DATA_DIR: z.string().default(resolve(import.meta.dirname, '../../../data')),
+  DATA_DIR: zDataDir,
+  BACKUP_HOUR: z.coerce.number().int().min(0).max(23).default(3),
   AUTH_MODE: optional(z.enum(['cloudflare-access', 'local'])),
   PUBLIC_URL: optional(z.url()),
   CUSTOMER_PUBLIC_URL: optional(z.url()),
@@ -39,6 +42,8 @@ export interface Config {
   host: string;
   ports: Record<Entrance, number>;
   dataDir: string;
+  /** Local time at which the daily backup is made. */
+  backupHour: number;
   webDir: string;
   authMode: AuthMode;
   /** Address people type. Null in development, where any loopback name works. */
@@ -53,9 +58,14 @@ const refuse = (reason: string): never => {
 };
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
 
+/** Only this setting, for commands that do not start the application. */
+export const dataDirOf = (env: NodeJS.ProcessEnv): string => resolve(zDataDir.parse(env.DATA_DIR));
+
 /** Reads and checks all settings. Anything that would leave the app open or half configured is an error. */
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
-  const parsed = zEnv.parse(env);
+  const result = zEnv.safeParse(env);
+  if (!result.success) return refuse(`check these settings.\n${z.prettifyError(result.error)}`);
+  const parsed = result.data;
   const authMode: AuthMode = parsed.AUTH_MODE ?? 'development';
   if (authMode === 'development') {
     if (parsed.NODE_ENV !== 'development') refuse('set AUTH_MODE to "cloudflare-access" or "local".');
@@ -97,6 +107,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     host: parsed.HOST,
     ports: { staff: parsed.PORT, customer: parsed.CUSTOMER_PORT },
     dataDir: resolve(parsed.DATA_DIR),
+    backupHour: parsed.BACKUP_HOUR,
     webDir: resolve(import.meta.dirname, '../../web/dist'),
     authMode,
     publicUrls,

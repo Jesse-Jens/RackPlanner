@@ -10,6 +10,7 @@ import {
   zCreateUser,
 } from '@rackplanner/schema';
 import { and, asc, count, eq, gt, inArray, isNull, lt, ne } from 'drizzle-orm';
+import type { Config } from '../config.ts';
 import { type Actor, writeAudit } from '../db/audit.ts';
 import type { Db } from '../db/client.ts';
 import * as t from '../db/schema.ts';
@@ -33,6 +34,10 @@ export const mayEnter = (role: Role, entrance: Entrance) =>
 const toSessionUser = ({ id, name, role }: UserRow): SessionUser => ({ id, name, role });
 
 export type AccountError = 'not_found' | 'email_taken' | 'last_admin' | 'unknown_customer';
+
+/** Where somebody uses an invitation. Behind the #, so the token does not end up in the logs of a proxy. */
+export const setupUrl = ({ publicUrls }: Pick<Config, 'publicUrls'>, role: Role, token: string) =>
+  `${publicUrls[role === 'customer' ? 'customer' : 'staff']?.replace(/\/$/, '')}/setup#${token}`;
 
 export class Accounts {
   readonly #db: Db;

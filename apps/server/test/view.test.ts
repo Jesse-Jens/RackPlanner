@@ -103,6 +103,7 @@ describe('the customer entrance', () => {
     expect(await allRoutes(apps.customer)).toEqual(
       [
         'GET /healthz',
+        'GET /api/logo',
         'GET /api/session',
         // Only about the person's own account.
         'POST /api/auth/password',

@@ -92,7 +92,8 @@ export interface LocalAuthOptions {
   accounts: Accounts;
   cookies: SessionCookies;
   entrance: Entrance;
-  appName: string;
+  /** Asked again every time, because it is a setting. */
+  appName: () => string;
   publicUrl: string;
 }
 
@@ -209,7 +210,7 @@ export async function localAuthRoutes(app: FastifyInstance, options: LocalAuthOp
     return {
       profile: user && { name: user.name, email: user.email, role: user.role },
       totpSecret: invite.totpSecret,
-      totpUri: generateURI({ issuer: appName, label: user?.email ?? 'admin', secret: invite.totpSecret }),
+      totpUri: generateURI({ issuer: appName(), label: user?.email ?? 'admin', secret: invite.totpSecret }),
     } satisfies InviteInfo;
   });
 
@@ -231,7 +232,7 @@ export async function localAuthRoutes(app: FastifyInstance, options: LocalAuthOp
 
   const registrationOptions = async (email: string, name: string, subject: string, exclude: string[]) => {
     const webauthn = await generateRegistrationOptions({
-      rpName: appName,
+      rpName: appName(),
       rpID,
       userName: email,
       userDisplayName: name,

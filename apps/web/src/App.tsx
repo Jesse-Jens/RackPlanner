@@ -14,7 +14,7 @@ import { Users } from './pages/Users.tsx';
 import { allQueues } from './queue-db.ts';
 import { matchPath, usePath } from './router.ts';
 import { useRole, useSession } from './session.ts';
-import { AccountMenu, Failed, Notice, useSessionStart } from './shell.tsx';
+import { AccountMenu, BrandName, Failed, Notice, useSessionStart } from './shell.tsx';
 import { useStore, useTranslate } from './store.ts';
 import { Link } from './ui.tsx';
 import { DrawingTag } from './views/Drawings.tsx';
@@ -23,7 +23,7 @@ import { Workspace } from './workspace/Workspace.tsx';
 function Header() {
   const t = useTranslate();
   const path = usePath();
-  const { info, signOut } = useSession();
+  const { signOut } = useSession();
   const { isAdmin } = useRole();
   const dossier = useStore((s) => s.dossier);
   const leave = async () => {
@@ -35,7 +35,7 @@ function Header() {
   return (
     <header className="topbar">
       <Link to="/" className="brand">
-        {info?.appName}
+        <BrandName />
       </Link>
       {dossier && inDrawing && (
         <h1>

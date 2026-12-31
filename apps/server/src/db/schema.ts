@@ -645,6 +645,19 @@ export const invites = sqliteTable('invites', {
   expiresAt: integer('expires_at').notNull(),
 });
 
+/** The logo of the installation, drawn again as PNG. */
+export const logo = sqliteTable(
+  'logo',
+  {
+    id: integer('id').primaryKey(),
+    png: blob('png', { mode: 'buffer' }).notNull(),
+    hash: text('hash').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+  },
+  (t) => [check('logo_one_row', sql`${t.id} = 1`)],
+);
+
 /** Settings of the whole installation, in one row. */
 export const settings = sqliteTable(
   'settings',

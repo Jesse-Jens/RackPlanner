@@ -6,7 +6,8 @@
   --line: #d3d8de;
   --control: #f4f6f8;
   --petrol: #0e5a6b;
-  --petrol-dark: #0a4553;
+  --petrol-dark: color-mix(in srgb, var(--petrol) 78%, #000);
+  --bar: var(--ink);
   --mark: #00a5c0;
   --good: #1c7a46;
   --warn: #8a5a00;
@@ -192,8 +193,23 @@ textarea {
   align-items: center;
   gap: 20px;
   padding: 8px 16px;
-  background: var(--ink);
+  background: var(--bar);
   color: #fff;
+}
+
+.logo {
+  display: block;
+  width: auto;
+  max-width: 180px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.logo--on-white {
+  box-sizing: content-box;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fff;
 }
 
 .brand {
@@ -206,7 +222,7 @@ textarea {
   gap: 0.4em;
   min-width: 0;
   padding-left: 20px;
-  border-left: 1px solid #3a424c;
+  border-left: 1px solid rgb(255 255 255 / 22%);
   font-size: 1rem;
   font-weight: 500;
   white-space: nowrap;
@@ -223,7 +239,7 @@ textarea {
 }
 
 .topbar h1 span {
-  color: #aab4bf;
+  color: rgb(255 255 255 / 75%);
   font-weight: 400;
 }
 
@@ -242,7 +258,7 @@ textarea {
 }
 
 .topbar nav a[aria-current="page"] {
-  background: #2f3740;
+  background: rgb(255 255 255 / 16%);
 }
 
 .topbar .brand {
@@ -264,7 +280,7 @@ textarea {
   align-items: center;
   gap: 16px;
   margin-left: auto;
-  color: #c9d1d9;
+  color: rgb(255 255 255 / 82%);
   white-space: nowrap;
 }
 
@@ -273,8 +289,13 @@ textarea {
 }
 
 .topbar select {
-  border-color: #3a424c;
-  background: #20262d;
+  border-color: rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 8%);
+}
+
+.topbar select option {
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .workspace {
@@ -1465,8 +1486,22 @@ textarea {
   gap: 6px;
 }
 
-.settings-form {
+.settings-form,
+.settings-section {
   max-width: 720px;
+}
+
+.settings-section {
+  margin-top: 32px;
+}
+
+.color-setting input {
+  max-width: 120px;
+  padding: 3px;
+}
+
+.color-setting button {
+  justify-self: start;
 }
 
 .finding-head {
@@ -2182,19 +2217,25 @@ button[aria-pressed="true"]:not(.row-button, .star) {
 }
 
 @media (max-width: 720px) {
+  /* The name and the account on the first line, the menu below it. */
+  .topbar-end {
+    flex-wrap: wrap;
+    order: 1;
+  }
+
+  .topbar > :not(.brand, .topbar-end) {
+    order: 2;
+  }
+
   .app {
     height: auto;
     min-height: 100dvh;
   }
 
   .topbar h1 {
+    flex: 1 1 60%;
     padding-left: 0;
     border: 0;
-  }
-
-  .topbar-end {
-    flex-wrap: wrap;
-    margin-left: 0;
   }
 
   .page {

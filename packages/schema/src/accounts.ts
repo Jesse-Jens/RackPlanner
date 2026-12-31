@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { zId } from './entities.ts';
 import { type Entrance, ROLES, type Role } from './enums.ts';
-import type { Settings } from './settings.ts';
+import type { Brand, Settings } from './settings.ts';
 
 export const zEmail = z.email().max(254).toLowerCase();
 const zName = z.string().trim().min(1).max(120);
@@ -58,12 +58,15 @@ export type AuthMode = 'cloudflare-access' | 'local' | 'development';
 
 export interface SessionInfo {
   appName: string;
+  brand: Brand;
   sourceUrl: string;
   entrance: Entrance;
   authMode: AuthMode;
   user: SessionUser | null;
   /** Only for staff who are signed in. */
   settings: Settings | null;
+  /** For an administrator: the daily backup is missing or failed. */
+  backupAttention: boolean;
   /** True until the first administrator has been created. */
   needsSetup: boolean;
 }

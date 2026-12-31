@@ -1,3 +1,5 @@
+import { type ChildProcess, spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { type Browser, test as base, expect, type Page } from '@playwright/test';
 import type { CustomerSummary, Dossier } from '@rackplanner/schema';
 
@@ -17,6 +19,30 @@ export const test = base.extend<{ problems: string[] }>({
   ],
 });
 export { expect };
+
+/** A server with an empty database, for tests about the installation itself. Resolves when it wrote `ready`. */
+export async function ownServer(
+  port: number,
+  settings: Record<string, string>,
+  ready: RegExp,
+): Promise<[ChildProcess, string]> {
+  const DATA_DIR = `${import.meta.dirname}/../.e2e-data-${port}`;
+  rmSync(DATA_DIR, { recursive: true, force: true });
+  const ports = { PORT: String(port), CUSTOMER_PORT: String(port + 1) };
+  const env = { PATH: process.env.PATH, ...ports, DATA_DIR, ...settings };
+  const cwd = `${import.meta.dirname}/..`;
+  const server = spawn(process.execPath, ['../server/src/main.ts'], { cwd, env });
+  const found = await new Promise<string>((resolve, reject) => {
+    let output = '';
+    server.stdout?.on('data', (chunk) => {
+      output += chunk;
+      const match = ready.exec(output)?.[0];
+      if (match) resolve(match);
+    });
+    server.once('exit', () => reject(new Error(output)));
+  });
+  return [server, found];
+}
 
 /** Address of the first drawing of a customer, found by its short code. */
 export async function drawingOf(page: Page, code: string, origin = ''): Promise<string> {

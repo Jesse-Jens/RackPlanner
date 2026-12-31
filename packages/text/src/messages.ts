@@ -312,8 +312,8 @@ export const MESSAGES = {
   saved: ['Opgeslagen.', 'Saved.'],
   deleteCustomer: ['Klant verwijderen', 'Delete customer'],
   deleteCustomerText: [
-    'Dit verwijdert alle tekeningen, racks, kabels en foto’s van deze klant. Dat kan niet ongedaan worden gemaakt. Back-ups bevatten de gegevens nog totdat ze verlopen. Het auditlog bewaart alleen wie wat wanneer deed.',
-    'This deletes all drawings, racks, cables and photos of this customer. It cannot be undone. Backups still contain the data until they expire. The audit log only keeps who did what and when.',
+    'Dit verwijdert alle tekeningen, racks, kabels en foto’s van deze klant. Dat kan niet ongedaan worden gemaakt. In de back-ups op de server staan de gegevens nog tot {date}. Kopieën daarbuiten ruim je zelf op. Het auditlog bewaart alleen wie wat wanneer deed.',
+    'This deletes all drawings, racks, cables and photos of this customer. It cannot be undone. The backups on the server still contain the data until {date}. Copies outside the server you remove yourself. The audit log only keeps who did what and when.',
   ],
   typeName: ['Typ {name} om te bevestigen', 'Type {name} to confirm'],
   noCustomersYet: [
@@ -1701,6 +1701,69 @@ export const MESSAGES = {
   searchExamplesView: [
     'Bijvoorbeeld de naam van een apparaat, werkplek of kabel.',
     'For example the name of a device, workplace or cable.',
+  ],
+  // Style of the installation and backups
+  installationStyle: ['Huisstijl', 'Style'],
+  appNameLabel: ['Naam', 'Name'],
+  appNameHint: [
+    'Staat in de titel, in pdf’s en op de inlogpagina.',
+    'Used in the title, in PDF files and on the page to sign in.',
+  ],
+  accentColor: ['Kleur van knoppen en links', 'Colour of buttons and links'],
+  barColor: ['Kleur van de bovenbalk', 'Colour of the top bar'],
+  tooLight: [
+    'Deze kleur is te licht: witte tekst is er niet goed op te lezen.',
+    'This colour is too light: white text cannot be read well on it.',
+  ],
+  standardColor: ['Standaardkleur', 'Standard colour'],
+  logoOnWhite: ['Zet het logo op een wit vlak', 'Put the logo on a white area'],
+  logoOnWhiteHint: [
+    'Zet dit uit voor een wit of licht logo. Dat komt niet in pdf’s.',
+    'Switch this off for a white or light logo. That one is left out of PDF files.',
+  ],
+  logo: ['Logo', 'Logo'],
+  logoHint: [
+    'PNG, JPEG of WebP, tot 5 MB. Klanten zien het logo ook.',
+    'PNG, JPEG or WebP, up to 5 MB. Customers see the logo too.',
+  ],
+  chooseLogo: ['Logo kiezen', 'Choose logo'],
+  removeLogo: ['Logo verwijderen', 'Remove logo'],
+  notALogo: [
+    'Dit is geen PNG-, JPEG- of WebP-afbeelding van hoogstens 5 MB.',
+    'This is not a PNG, JPEG or WebP image of at most 5 MB.',
+  ],
+  limits: ['Controles en berekeningen', 'Checks and calculations'],
+  backups: ['Back-ups', 'Backups'],
+  backupsIntro: [
+    'Elke dag maakt de server een back-up van de database en de foto’s. Bewaar ook een versleutelde kopie buiten de server: gaat de schijf stuk, dan zijn deze back-ups ook weg.',
+    'Every day the server makes a backup of the database and the photos. Keep an encrypted copy outside the server as well: if the disk fails, these backups are gone too.',
+  ],
+  backupKeepDays: ['Bewaar back-ups', 'Keep backups'],
+  backupKeepHint: [
+    'Een verwijderde klant staat zo lang nog in de back-ups.',
+    'A deleted customer is still in the backups for this long.',
+  ],
+  days: ['dagen', 'days'],
+  backupNow: ['Nu een back-up maken', 'Make a backup now'],
+  backupBusy: ['Bezig met de back-up…', 'Making the backup…'],
+  backupDone: ['De back-up is gemaakt.', 'The backup was made.'],
+  backupFailed: [
+    'De back-up is mislukt. De reden staat in het logboek van de server.',
+    'The backup failed. The reason is in the log of the server.',
+  ],
+  backupFailedAt: ['De laatste poging is mislukt op {at}.', 'The last attempt failed at {at}.'],
+  backupAttention: [
+    'De dagelijkse back-up is mislukt of ouder dan twee dagen.',
+    'The daily backup failed or is more than two days old.',
+  ],
+  backupLook: ['Bekijk de back-ups', 'Look at the backups'],
+  noBackups: ['Er is nog geen back-up.', 'There is no backup yet.'],
+  backupMade: ['Gemaakt', 'Made'],
+  backupReason: ['Soort', 'Kind'],
+  backupSize: ['Database', 'Database'],
+  restoreHint: [
+    'Terugzetten gebeurt op de server, met de naam uit deze lijst. Zie docs/BACKUP.md.',
+    'Restoring is done on the server, with the name from this list. See docs/BACKUP.md.',
   ],
 } satisfies Record<string, readonly [nl: string, en: string]>;
 

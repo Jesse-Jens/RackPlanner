@@ -47,6 +47,15 @@ export function addPage(doc: Pdf, layout: 'portrait' | 'landscape' = 'portrait')
   doc.addPage({ size: 'A4', layout, margin: MARGIN });
 }
 
+/** In the corner opposite the title; the text goes on as if it is not there. */
+export function placeLogo(doc: Pdf, png: Buffer): void {
+  const { x, y } = doc;
+  const fit: [number, number] = [150, 42];
+  doc.image(png, doc.page.width - MARGIN - fit[0], y, { fit, align: 'right' });
+  doc.x = x;
+  doc.y = y;
+}
+
 /** Starts a new page when less than this is left. */
 export function room(doc: Pdf, heightPt: number): void {
   if (doc.y + heightPt > bottomOf(doc))

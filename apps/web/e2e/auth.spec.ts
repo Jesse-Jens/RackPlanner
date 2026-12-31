@@ -1,35 +1,16 @@
-import { type ChildProcess, spawn } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import type { ChildProcess } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import { generate } from 'otplib';
-import { expect, test } from './helpers.ts';
+import { expect, ownServer, test } from './helpers.ts';
 
 /** A server of its own with local accounts and an empty database. */
 const PORT = 3110;
-const DATA_DIR = `${import.meta.dirname}/../.e2e-data-local`;
 const BASE = `http://localhost:${PORT}`;
 let server: ChildProcess;
 let setupUrl = '';
 
 test.beforeAll(async () => {
-  rmSync(DATA_DIR, { recursive: true, force: true });
-  const env = {
-    PATH: process.env.PATH,
-    AUTH_MODE: 'local',
-    PORT: String(PORT),
-    CUSTOMER_PORT: String(PORT + 1),
-    DATA_DIR,
-  };
-  server = spawn(process.execPath, ['../server/src/main.ts'], { cwd: `${import.meta.dirname}/..`, env });
-  setupUrl = await new Promise<string>((resolve, reject) => {
-    let output = '';
-    server.stdout?.on('data', (chunk) => {
-      output += chunk;
-      const url = /http:\S+\/setup#\S+/.exec(output)?.[0];
-      if (url) resolve(url);
-    });
-    server.once('exit', () => reject(new Error(output)));
-  });
+  [server, setupUrl] = await ownServer(PORT, { AUTH_MODE: 'local' }, /http:\S+\/setup#\S+/);
 });
 test.afterAll(() => {
   server.kill();

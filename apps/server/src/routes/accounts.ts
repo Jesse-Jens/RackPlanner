@@ -2,7 +2,7 @@ import { zCreateUser, zUpdateUser } from '@rackplanner/schema';
 import type { FastifyInstance } from 'fastify';
 import { generateSecret } from 'otplib';
 import type { Services } from '../app.ts';
-import type { AccountError } from '../auth/accounts.ts';
+import { type AccountError, setupUrl } from '../auth/accounts.ts';
 import { readAudit, writeAudit } from '../db/audit.ts';
 import { parse, sendError } from '../http.ts';
 
@@ -38,9 +38,7 @@ export function accountRoutes(app: FastifyInstance, { config, db, accounts }: Se
     if (!user || user.disabledAt || config.authMode !== 'local') return sendError(reply, 404, 'not_found');
     const token = accounts.invite(user.id, generateSecret());
     writeAudit(db, request.user, { action: 'invite', objectType: 'user', objectId: user.id });
-    const base = config.publicUrls[user.role === 'customer' ? 'customer' : 'staff'];
-    // Behind the #, so the token does not end up in the logs of a proxy.
-    return reply.send({ url: `${base?.replace(/\/$/, '')}/setup#${token}` });
+    return reply.send({ url: setupUrl(config, user.role, token) });
   });
 
   app.get<{ Querystring: { customerId?: string; before?: string } }>('/audit', admin, (request) => {

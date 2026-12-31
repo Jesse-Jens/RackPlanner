@@ -187,3 +187,21 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **A customer file is a ZIP with a version number**, JSON and photos. Accounts, the audit log and copies of drawings for the paused view are not in it. An import always makes a new customer with new ids; it never overwrites anything.
 - **An import is checked completely before anything is stored.** Only expected names are read and never used as a path, sizes are counted while unpacking, photos are encoded again and the drawings go through the same checks as a change. One import runs at a time.
 - **A hint under a field describes the field and is not part of its name**, so a screen reader does not read it as the name.
+
+## 2026-12-31: part 11, container, backup, style and documentation
+
+- **A backup is a folder with a copy of the database, the photos and a list of checksums.** `VACUUM INTO` gives a consistent copy while people work. Photos never change, so they are hard links and take no extra space.
+- **A backup is only called a backup when it is complete**: it is written in another folder, checked and then renamed.
+- **The application makes the backups itself** instead of cron in the container. It looks every ten minutes whether one is due, so a server that was off at night makes it when it starts.
+- **An update first makes a backup and tries the migration on a copy.** When that fails the application does not start and the data is unchanged. A database from a newer version is refused.
+- **A restore is a command on the server and not a button**, because it replaces the data of all customers. It refuses while the application runs, checks the backup first and keeps what was there. All sessions and invitations end, because the backup may contain ones that were withdrawn since.
+- **Backups cannot be downloaded in the browser.** One stolen session of an administrator would otherwise be enough for all customers at once. The guide describes an encrypted copy with restic, which was tried including the way back to an empty server.
+- **How long backups are kept is a setting in the application**, 30 days at first, because the text on deleting a customer has to give the right date.
+- **Deleted data is overwritten in the database** (`secure_delete`), and the write-ahead log is emptied after a customer was deleted.
+- **A logo is an image of pixels.** SVG can contain scripts. It is decoded and encoded again as PNG, at most 800 by 240 pixels. Everybody can fetch it, because the page to sign in shows it.
+- **A colour has to be dark enough for white text**: a contrast of 4.5 for buttons and 7 for the top bar. Lighter colours are refused by the server too.
+- **The container has the source code and no build of the server**, because Node runs TypeScript itself. It runs as user `node`, with a read-only file system, without capabilities, and only writes in `/data`.
+- **In `docker-compose.yml` the application is in two networks.** The one it shares with the tunnel has no way out; the other is only there because the keys of Cloudflare Access have to be fetched. No port is published.
+- **`invite` on the server makes a new link for an administrator who is locked out.** Whoever can run it can already read the database.
+- **Packages with a known vulnerability are replaced with `overrides`** when the package that asks for them has no new version yet. That was needed for `glob` (through `@fastify/static`) and `esbuild` (through `drizzle-kit`, only for development).
+- **Actions in CI are fixed by commit**, not by tag. Dependabot proposes new versions.

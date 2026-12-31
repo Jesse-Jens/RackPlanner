@@ -29,6 +29,7 @@ import {
   type Pdf,
   type PdfCell,
   paragraph,
+  placeLogo,
   room,
   table,
   toBuffer,
@@ -38,6 +39,8 @@ import { drawElevation } from './rack-drawing.ts';
 
 export interface PrintSource extends TableSource {
   appName: string;
+  /** PNG, for a white page. */
+  logo: Buffer | null;
   /** For a design: the current drawing, to tell what has to be bought. */
   current: Dossier | null;
 }
@@ -51,6 +54,7 @@ function open(source: PrintSource, title: string, layout: 'portrait' | 'landscap
   const { customer, drawing } = dossier;
   const doc = openPdf(`${title} ${customer.name}`, appName);
   addPage(doc, layout);
+  if (source.logo) placeLogo(doc, source.logo);
   heading(doc, customer.name);
   heading(doc, title, 2);
   const name = drawing.kind === 'design' ? t('designNamed', { name: drawing.name }) : drawing.name;

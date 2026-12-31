@@ -1,6 +1,7 @@
 import type { SolvedFinding } from '@rackplanner/core';
 import { templateById } from '@rackplanner/library';
-import type { Dossier } from '@rackplanner/schema';
+import { DEFAULT_SETTINGS, type Dossier } from '@rackplanner/schema';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { DrawingStore } from '../src/db/drawing-store.ts';
 import * as t from '../src/db/schema.ts';
@@ -21,6 +22,11 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none' }> = {
   'POST /api/users/:id/invite': { ids: 'none' },
   'GET /api/audit': { ids: 'none' },
   'PUT /api/settings': { ids: 'none' },
+  'GET /api/logo': { ids: 'none' },
+  'PUT /api/logo': { ids: 'none' },
+  'DELETE /api/logo': { ids: 'none' },
+  'GET /api/backups': { ids: 'none' },
+  'POST /api/backups': { ids: 'none' },
   // The library is shared and says nothing about customers.
   'GET /api/models': { ids: 'none' },
   'GET /api/models/:modelId': { ids: 'none' },
@@ -223,13 +229,14 @@ describe('the audit log', () => {
 });
 
 describe('settings', () => {
-  const settings = { powerWarningPercent: 60, cableSlackMm: 300, checkIntervalMonths: 6 };
+  const changed = { powerWarningPercent: 60, cableSlackMm: 300, checkIntervalMonths: 6 };
+  const settings = { ...DEFAULT_SETTINGS, ...changed };
   const put = (payload: object) => ({ method: 'PUT', url: '/api/settings', payload }) as const;
 
   it('come with the session, with defaults until somebody changes them', async () => {
     const { app } = await testApp();
     const now = async () => (await app.inject('/api/session')).json().settings;
-    expect(await now()).toEqual({ powerWarningPercent: 80, cableSlackMm: 200, checkIntervalMonths: 12 });
+    expect(await now()).toEqual(DEFAULT_SETTINGS);
     expect((await app.inject(put(settings))).json()).toEqual(settings);
     expect(await now()).toEqual(settings);
     // Only what changed goes into the log.
@@ -241,20 +248,77 @@ describe('settings', () => {
         before: { cableSlackMm: 300 },
         after: { cableSlackMm: 200 },
       },
-      { before: { powerWarningPercent: 80, cableSlackMm: 200, checkIntervalMonths: 12 }, after: settings },
+      { before: { powerWarningPercent: 80, cableSlackMm: 200, checkIntervalMonths: 12 }, after: changed },
     ]);
   });
 
   it('are refused when incomplete or out of range', async () => {
     const { app } = await testApp();
-    for (const wrong of [{}, { ...settings, powerWarningPercent: 0 }, { ...settings, extra: 1 }]) {
-      expect((await app.inject(put(wrong))).statusCode).toBe(400);
-    }
+    const wrongs = [
+      {},
+      { ...settings, powerWarningPercent: 0 },
+      { ...settings, extra: 1 },
+      { ...settings, backupKeepDays: 0 },
+      // Too light for white text, and something that is not a colour.
+      { ...settings, accentColor: '#ffcc00' },
+      { ...settings, barColor: '#0e5a6b; background: url(https://example.com)' },
+    ];
+    for (const wrong of wrongs) expect((await app.inject(put(wrong))).statusCode).toBe(400);
+  });
+
+  it('have the name, colours and logo that everybody sees, also before signing in', async () => {
+    const { app, customerApp, db, one, base } = await testApp();
+    const style = { appName: 'Voorbeeld BV', accentColor: '#7a2048', barColor: '#1d1d3a' };
+    expect((await app.inject(put({ ...settings, ...style }))).statusCode).toBe(200);
+    const drawn = await sharp({ create: { width: 1600, height: 400, channels: 4, background: '#7a204880' } })
+      .withExif({ IFD0: { Artist: 'GEHEIM' } })
+      .png()
+      .toBuffer();
+    const send = (payload: Buffer, type = 'image/png') =>
+      app.inject({ method: 'PUT', url: '/api/logo', payload, headers: { 'content-type': type } });
+    expect((await send(drawn)).statusCode).toBe(200);
+    const session = (await customerApp.inject('/api/session')).json();
+    expect(session).toMatchObject({
+      ...{ appName: 'Voorbeeld BV', user: null, settings: null, backupAttention: false },
+      brand: {
+        accentColor: '#7a2048',
+        barColor: '#1d1d3a',
+        logo: { width: 800, height: 200, onWhite: true },
+      },
+    });
+    const file = await customerApp.inject('/api/logo');
+    expect(file.headers['content-type']).toBe('image/png');
+    expect((await sharp(file.rawPayload).metadata()).hasAlpha).toBe(true);
+    expect(file.rawPayload.includes('GEHEIM')).toBe(false);
+
+    // In a document only when it can be seen on white paper.
+    const pdf = async () =>
+      (await app.inject(`${base(one)}/export/findings.pdf?language=nl&planned=false`)).rawPayload;
+    expect((await pdf()).includes('/Subtype /Image')).toBe(true);
+    await app.inject(put({ ...settings, ...style, logoOnWhite: false }));
+    expect((await pdf()).includes('/Subtype /Image')).toBe(false);
+    await app.inject(put({ ...settings, ...style }));
+
+    // A drawing in XML could contain scripts, and a name says nothing about the contents.
+    expect((await send(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).statusCode).toBe(422);
+    expect((await send(Buffer.from('<svg/>'), 'image/svg+xml')).statusCode).toBe(415);
+    expect((await customerApp.inject('/api/session')).json().brand).toEqual(session.brand);
+    await app.inject({ method: 'DELETE', url: '/api/logo' });
+    expect((await customerApp.inject('/api/logo')).statusCode).toBe(404);
+    expect(
+      db
+        .select()
+        .from(t.auditEvents)
+        .all()
+        .filter((e) => e.objectId === 'logo')
+        .map((e) => e.action),
+    ).toEqual(['update', 'delete']);
   });
 
   it('are only for staff to see and for administrators to change', async () => {
     const technician = await testApp({ user: { ...ADMIN, role: 'technician' } });
     expect((await technician.app.inject(put(settings))).statusCode).toBe(403);
+    expect((await technician.app.inject({ method: 'DELETE', url: '/api/logo' })).statusCode).toBe(403);
     const { app, customerApp } = await testApp({
       user: null,
       customerUser: { id: 'c1', name: 'Klant', role: 'customer' },

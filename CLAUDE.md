@@ -13,6 +13,7 @@ pnpm check        # lint, typecheck and unit tests
 pnpm build        # typecheck and build the web app; the server serves apps/web/dist
 pnpm test:e2e     # browser tests; stop `pnpm dev` first
 pnpm db:generate  # new migration after a change in apps/server/src/db/schema.ts
+node apps/server/test/container.ts  # container, backup and restore; first `docker build -t rackplanner .`
 pnpm run netbox   # convert the NetBox device library again (needs internet)
 ```
 
@@ -22,15 +23,15 @@ pnpm run netbox   # convert the NetBox device library again (needs internet)
 
 ## Structure
 
-| Folder             | Content                                                                                                                                                                                                                       |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/schema`  | Zod schemas and types, shared by server and web                                                                                                                                                                               |
-| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes, checks. No React, no database                                                                                                                          |
-| `packages/library` | Device templates, modules and 3D parts as plain data. `data/` is made by `tools/netbox`, do not edit it by hand; import it only on the server, from `@rackplanner/library/netbox`                                             |
-| `packages/text`    | All words in Dutch and English, and how things in a network are described. Used by the web app and by exports                                                                                                                 |
-| `tools/netbox`     | Converts the NetBox device library; corrections with a source go in `src/known.ts`                                                                                                                                            |
-| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/export` makes PDF, CSV, labels and ZIP, `src/http.ts` protects every request |
-| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D, `src/library.ts` loads models                                                                                                 |
+| Folder             | Content                                                                                                                                                                                                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/schema`  | Zod schemas and types, shared by server and web                                                                                                                                                                                                                                                                        |
+| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes, checks. No React, no database                                                                                                                                                                                                                   |
+| `packages/library` | Device templates, modules and 3D parts as plain data. `data/` is made by `tools/netbox`, do not edit it by hand; import it only on the server, from `@rackplanner/library/netbox`                                                                                                                                      |
+| `packages/text`    | All words in Dutch and English, and how things in a network are described. Used by the web app and by exports                                                                                                                                                                                                          |
+| `tools/netbox`     | Converts the NetBox device library; corrections with a source go in `src/known.ts`                                                                                                                                                                                                                                     |
+| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/export` makes PDF, CSV, labels and ZIP, `src/backup` makes and restores backups, `src/cli.ts` has the commands of the container, `src/http.ts` protects every request |
+| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D, `src/library.ts` loads models                                                                                                                                                                                          |
 
 What a customer gets is made by `customerView` in `packages/core/src/customer-view.ts`, from a list of fields.
 A new field is hidden until it is on that list. `apps/web/src/customer` is the application for customers and is
@@ -38,6 +39,10 @@ also "view as customer"; shared parts call `useShows()` to leave out what is not
 
 A device in a rack has its own copy of its model, including the modules in its bays. Triggers of the database
 are in `apps/server/src/db/rules.sql` and are made again at every start, so migrations do not contain them.
+The server makes a backup and tries a migration on a copy first; when that fails it does not start.
+
+Name, logo, colours and limits are settings in the database (`packages/schema/src/settings.ts`). Node does not run
+TypeScript under `node_modules`, so the container keeps the packages in `packages/`.
 
 Units are millimetres. Face coordinates start top-left of the chassis with y down. Rack space has x to
 the right, y up and z towards the viewer; the origin is the middle of the bottom of the front rails.

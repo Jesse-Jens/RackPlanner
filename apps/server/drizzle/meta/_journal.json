@@ -78,6 +78,13 @@
       "when": 1798723838746,
       "tag": "0010_photos_and_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798725985024,
+      "tag": "0011_logo",
+      "breakpoints": true
     }
   ]
 }

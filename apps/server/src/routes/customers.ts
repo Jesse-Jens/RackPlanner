@@ -65,6 +65,8 @@ export function customerRoutes(app: FastifyInstance, { db, events, photos }: Ser
     deleteCustomer(db, customerId, request.user);
     events.emit('changed', customerId);
     await photos.removeAll(customerId);
+    // Otherwise the log next to the database still has the old pages.
+    db.$client.pragma('wal_checkpoint(TRUNCATE)');
     return { ok: true };
   });
 }

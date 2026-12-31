@@ -7,6 +7,7 @@ import type { Services } from '../app.ts';
 import { mayEnter } from '../auth/accounts.ts';
 import type { Authenticate } from '../auth/authenticate.ts';
 import { writeAudit } from '../db/audit.ts';
+import { appNameOf, logoForPaper } from '../db/brand.ts';
 import { current, findRack } from '../db/designs.ts';
 import { documentationPdf } from '../export/documents.ts';
 import { type AccessLevel, sendError } from '../http.ts';
@@ -105,7 +106,8 @@ export function viewRoutes(
           t: translator(language),
           language,
           shows: view.shows,
-          appName: settings.appName,
+          appName: appNameOf(db, settings),
+          logo: logoForPaper(db),
           current: now && dossierFromView(JSON.parse(now.json) as ViewReply),
         });
         return sendFile(reply, 'documentation.pdf', pdf);

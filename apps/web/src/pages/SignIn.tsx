@@ -6,6 +6,7 @@ import { renderSVG } from 'uqr';
 import { type ApiFailure, request } from '../api.ts';
 import { navigate } from '../router.ts';
 import { useSession } from '../session.ts';
+import { BrandName } from '../shell.tsx';
 import { useTranslate } from '../store.ts';
 import { Field, Problem } from '../ui.tsx';
 
@@ -26,10 +27,11 @@ function reasonKey(failure: ApiFailure): MessageKey {
 type Options<T> = { challengeId: string; options: T };
 
 export function Gate({ title, children }: { title: string; children: ReactNode }) {
-  const appName = useSession((s) => s.info?.appName);
   return (
     <main className="gate">
-      <p className="gate-brand">{appName}</p>
+      <p className="gate-brand">
+        <BrandName />
+      </p>
       <div className="gate-panel">
         <h1>{title}</h1>
         {children}

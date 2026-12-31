@@ -3,7 +3,7 @@ import { countOf, type MessageKey } from '@rackplanner/text';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { type ApiFailure, api, request } from '../api.ts';
 import { drawingUrl, navigate } from '../router.ts';
-import { useRole } from '../session.ts';
+import { useRole, useSession } from '../session.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Dialog, Field, Link, NoteField, Page, Problem, TextField } from '../ui.tsx';
 
@@ -16,6 +16,7 @@ export function Customers() {
   const t = useTranslate();
   const language = useStore((s) => s.language);
   const { canEdit } = useRole();
+  const backupAttention = useSession((s) => s.info?.backupAttention);
   const [customers, setCustomers] = useState<CustomerSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
@@ -58,6 +59,11 @@ export function Customers() {
         </>
       }
     >
+      {backupAttention && (
+        <p className="issue issue--warning">
+          {t('backupAttention')} <Link to="/settings">{t('backupLook')}</Link>
+        </p>
+      )}
       {failed && (
         <div>
           <p>{t('loadFailed')}</p>

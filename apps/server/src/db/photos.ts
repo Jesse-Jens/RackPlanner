@@ -1,6 +1,6 @@
 import { randomUUIDv7 } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Face, Photo, PhotoSize, SessionUser } from '@rackplanner/schema';
 import { and, asc, count, eq, sql } from 'drizzle-orm';
@@ -44,6 +44,23 @@ export async function redraw(bytes: Buffer): Promise<PhotoFiles | null> {
       .toBuffer();
   try {
     return { small: await at('small'), large: await at('large') };
+  } catch {
+    return null;
+  }
+}
+
+/** A logo keeps its transparent background. Large enough for a sharp print. */
+export async function redrawLogo(
+  bytes: Buffer,
+): Promise<{ png: Buffer; width: number; height: number } | null> {
+  if (!isPhoto(bytes)) return null;
+  try {
+    const { data, info } = await sharp(bytes, { limitInputPixels: MAX_PIXELS, failOn: 'error' })
+      .autoOrient()
+      .resize({ width: 800, height: 240, fit: 'inside', withoutEnlargement: true })
+      .png()
+      .toBuffer({ resolveWithObject: true });
+    return { png: data, width: info.width, height: info.height };
   } catch {
     return null;
   }
@@ -204,6 +221,25 @@ export class Photos {
     });
     await this.#unlink(customerId, photoId);
     return true;
+  }
+
+  /** Files without a record, for instance after the server stopped halfway. New ones may still get theirs. */
+  async removeStrays(now = new Date()): Promise<number> {
+    const files = await readdir(this.#dir, { recursive: true, withFileTypes: true }).catch(() => []);
+    const rows = this.#db.select({ customerId: t.photos.customerId, id: t.photos.id }).from(t.photos).all();
+    const known = new Set(
+      rows.flatMap((r) => (['small', 'large'] as const).map((size) => this.#path(r.customerId, r.id, size))),
+    );
+    let removed = 0;
+    for (const file of files) {
+      const path = join(file.parentPath, file.name);
+      if (!file.isFile() || known.has(path)) continue;
+      const { mtimeMs } = await stat(path);
+      if (now.getTime() - mtimeMs < 86_400_000) continue;
+      await rm(path, { force: true });
+      removed += 1;
+    }
+    return removed;
   }
 
   /** After the customer itself is gone; the records went with it. */

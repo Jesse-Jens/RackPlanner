@@ -91,7 +91,7 @@ export function CustomerFile({ id }: { id: string }) {
       {isAdmin && (
         <section className="stack">
           <h3>{t('deleteCustomer')}</h3>
-          <p>{t('deleteCustomerText')}</p>
+          <DeleteText />
           <div className="actions">
             <button type="button" className="danger" onClick={() => setDeleting(true)}>
               {t('deleteCustomer')}
@@ -181,6 +181,16 @@ function ArchiveSection({ id }: { id: string }) {
   );
 }
 
+/** What goes, and when it is gone from the backups too. */
+function DeleteText() {
+  const t = useTranslate();
+  const language = useStore((s) => s.language);
+  const { backupKeepDays } = useSettings();
+  const last = new Date();
+  last.setDate(last.getDate() + backupKeepDays);
+  return <p>{t('deleteCustomerText', { date: last.toLocaleDateString(language, { dateStyle: 'long' }) })}</p>;
+}
+
 function DeleteCustomer({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
   const t = useTranslate();
   const [typed, setTyped] = useState('');
@@ -196,7 +206,7 @@ function DeleteCustomer({ id, name, onClose }: { id: string; name: string; onClo
   return (
     <Dialog title={t('deleteCustomer')} onClose={onClose}>
       <form className="stack" onSubmit={(e) => void remove(e)}>
-        <p>{t('deleteCustomerText')}</p>
+        <DeleteText />
         <TextField label={t('typeName', { name })} value={typed} onChange={setTyped} />
         <Problem>{failed && t('requestFailed')}</Problem>
         <div className="actions">

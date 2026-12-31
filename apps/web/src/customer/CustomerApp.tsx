@@ -5,8 +5,7 @@ import { Account } from '../pages/Account.tsx';
 import { RackLink } from '../pages/RackLink.tsx';
 import { SetUp, SignIn } from '../pages/SignIn.tsx';
 import { matchPath, navigate, usePath } from '../router.ts';
-import { useSession } from '../session.ts';
-import { AccountMenu, Failed, Notice, useSessionStart } from '../shell.tsx';
+import { AccountMenu, BrandName, Failed, Notice, useSessionStart } from '../shell.tsx';
 import { useTranslate } from '../store.ts';
 import { Link, Page } from '../ui.tsx';
 import { ViewPage } from './ViewPage.tsx';
@@ -60,12 +59,11 @@ export function CustomerApp() {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const appName = useSession((s) => s.info?.appName);
   return (
     <div className="app">
       <header className="topbar">
         <Link to="/" className="brand">
-          {appName}
+          <BrandName />
         </Link>
         <div className="topbar-end">
           <AccountMenu />

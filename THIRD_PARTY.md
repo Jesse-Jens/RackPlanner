@@ -27,6 +27,9 @@ application and keep their own licence.
 | IBM Plex Sans, IBM Plex Mono (via Fontsource) | OFL-1.1    | Fonts                  |
 | IBM Plex Sans (via Expo Google Fonts)         | OFL-1.1    | Fonts in PDF files     |
 
+The container is built on the official Node.js image (Debian, Node.js under MIT). `docker-compose.yml` starts
+[cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0) next to it, as a separate program.
+
 The port parts and device templates in `packages/library` were made for this project. No drawings, photos
 or logos of manufacturers were used.
 

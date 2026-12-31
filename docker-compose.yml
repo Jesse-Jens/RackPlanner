@@ -1,0 +1,68 @@
+# RackPlanner behind Cloudflare Tunnel and Cloudflare Access. See docs/DEPLOY-CLOUDFLARE.md.
+# No port of this computer is opened: visitors come in through the tunnel only.
+name: rackplanner
+
+services:
+  app:
+    build: .
+    image: rackplanner
+    restart: unless-stopped
+    init: true
+    environment:
+      AUTH_MODE: cloudflare-access
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+      CUSTOMER_PUBLIC_URL: ${CUSTOMER_PUBLIC_URL:?set CUSTOMER_PUBLIC_URL in .env}
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:?set CF_ACCESS_TEAM_DOMAIN in .env}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:?set CF_ACCESS_AUD in .env}
+      CF_ACCESS_CUSTOMER_AUD: ${CF_ACCESS_CUSTOMER_AUD:?set CF_ACCESS_CUSTOMER_AUD in .env}
+      INITIAL_ADMIN_EMAILS: ${INITIAL_ADMIN_EMAILS:-}
+      TRUST_PROXY: "true"
+      APP_NAME: ${APP_NAME:-RackPlanner}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      TZ: ${TZ:-Europe/Amsterdam}
+    volumes:
+      - data:/data
+    networks:
+      # Shared with the tunnel, and not connected to anything else.
+      - inside
+      # Only to fetch the keys of Cloudflare Access; nothing can come in through it.
+      - outgoing
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - inside
+      - outgoing
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+networks:
+  inside:
+    internal: true
+  outgoing:
+
+volumes:
+  data:

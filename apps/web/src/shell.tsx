@@ -1,3 +1,4 @@
+import type { Brand } from '@rackplanner/schema';
 import { useEffect, useRef } from 'react';
 import { useSession } from './session.ts';
 import { useStore, useTranslate } from './store.ts';
@@ -16,7 +17,35 @@ export function useSessionStart() {
     if (info) document.title = info.appName;
     document.documentElement.lang = language;
   }, [info, language]);
+  useColors(info?.brand);
   return { info, status, refresh };
+}
+
+/** Style of the installation. The rest of the style sheet uses these names. */
+function useColors(brand: Brand | undefined) {
+  useEffect(() => {
+    const { style } = document.documentElement;
+    const set = (name: string, value: string | null | undefined) =>
+      value ? style.setProperty(name, value) : style.removeProperty(name);
+    set('--petrol', brand?.accentColor);
+    set('--bar', brand?.barColor);
+  }, [brand]);
+}
+
+/** The logo, or the name when there is none. */
+export function BrandName() {
+  const info = useSession((s) => s.info);
+  if (!info?.brand.logo) return info?.appName ?? '';
+  const { hash, width, height, onWhite } = info.brand.logo;
+  return (
+    <img
+      className={onWhite ? 'logo logo--on-white' : 'logo'}
+      src={`/api/logo?${hash}`}
+      width={width}
+      height={height}
+      alt={info.appName}
+    />
+  );
 }
 
 function LanguageChoice() {

@@ -1,6 +1,7 @@
 import type { ComparedType, FindingSeverity, MaterialGroup, UnknownKind } from '@rackplanner/core';
 import type {
   AllowedVlanMode,
+  BackupReason,
   CableKind,
   CableStatus,
   DepthSource,
@@ -274,6 +275,13 @@ const DRAWING_NAMES: Names<DrawingKind> = {
   design: ['Ontwerp', 'Design'],
 };
 
+export const BACKUP_NAMES: Names<BackupReason> = {
+  daily: ['Dagelijks', 'Daily'],
+  manual: ['Handmatig', 'By hand'],
+  update: ['Voor een update', 'Before an update'],
+  restore: ['Voor een herstel', 'Before a restore'],
+};
+
 /** Written by the server as short words; a word without a name here is shown as it is. */
 const AUDIT_ACTIONS: Record<string, readonly [string, string]> = {
   create: ['toegevoegd', 'added'],
@@ -288,12 +296,15 @@ const AUDIT_ACTIONS: Record<string, readonly [string, string]> = {
   remove_passkey: ['passkey verwijderd', 'passkey removed'],
   export: ['geëxporteerd', 'exported'],
   import: ['geïmporteerd', 'imported'],
+  backup: ['gemaakt', 'made'],
+  restore: ['teruggezet', 'restored'],
   'model.create': ['toegevoegd', 'added'],
   'model.update': ['gewijzigd', 'changed'],
   'model.delete': ['verwijderd', 'removed'],
 };
 const AUDIT_OBJECTS: Record<string, readonly [string, string]> = {
   user: ['Gebruiker', 'User'],
+  backup: ['Back-up', 'Backup'],
   model: ['Model', 'Model'],
   customers: ['Klant', 'Customer'],
   drawings: ['Tekening', 'Drawing'],
@@ -355,6 +366,11 @@ const FIELDS: Record<string, readonly [string, string]> = {
   measuredWatts: ['gemeten vermogen in W', 'measured power in W'],
   powerWarningPercent: ['waarschuwing stroom in %', 'power warning in %'],
   cableSlackMm: ['speling kabellengte in mm', 'cable length slack in mm'],
+  backupKeepDays: ['back-ups bewaren in dagen', 'keep backups in days'],
+  appName: ['naam', 'name'],
+  accentColor: ['kleur van knoppen', 'colour of buttons'],
+  barColor: ['kleur van de bovenbalk', 'colour of the top bar'],
+  logoOnWhite: ['logo op een wit vlak', 'logo on a white area'],
   checkIntervalMonths: ['rack opnieuw controleren na maanden', 'check rack again after months'],
   labelCode: ['code op labels', 'code on labels'],
   rack: ['rack', 'rack'],

@@ -1,4 +1,5 @@
 export * from './accounts.ts';
+export * from './backups.ts';
 export * from './changes.ts';
 export * from './customers.ts';
 export * from './entities.ts';

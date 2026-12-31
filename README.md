@@ -5,8 +5,8 @@ to endpoint.
 
 ![Front of the demo rack](docs/images/front.png)
 
-**Status: early development.** Docker and automatic backups do not exist yet, so do not enter real customer
-data.
+**Status: new.** Everything in the list below works and is tested, but it has not been used in practice for long. The
+sizes of most device models are approximate and marked as such; check the depth before you order something.
 
 ## What works
 
@@ -39,6 +39,8 @@ data.
 - Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
   audit log
+- A daily backup with a tested way back, and a backup before every update
+- Your own name, logo and colours
 - Dutch and English
 
 ![Path from an endpoint to the gateway](docs/images/trace.png)
@@ -47,7 +49,38 @@ data.
 
 ![Model builder](docs/images/builder.png)
 
-## Start
+## Install
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```bash
+git clone https://github.com/jesse-jens/rackplanner.git && cd rackplanner
+```
+
+```bash
+docker compose -f docker-compose.local.yml up -d --build
+```
+
+```bash
+docker compose -f docker-compose.local.yml logs app | grep setup
+```
+
+Open the address from the last command to make the first administrator, with a passkey or a password. RackPlanner is on
+<http://localhost:3000> and starts empty. Two made-up customers to look around in:
+
+```bash
+docker compose -f docker-compose.local.yml run --rm app demo
+```
+
+Then read:
+
+- [Local installation](docs/INSTALL-LOCAL.md): other computers, HTTPS, updates and settings
+- [Behind Cloudflare](docs/DEPLOY-CLOUDFLARE.md): a tunnel, Entra ID, MFA and a separate address for customers
+- [Backup and restore](docs/BACKUP.md): **the daily backup is on the same disk, so also keep an encrypted copy elsewhere**
+
+The name, logo and colours of your own organisation are under **Settings**.
+
+## Develop
 
 You need [Node.js 26](https://nodejs.org) and pnpm.
 
@@ -67,6 +100,9 @@ Open <http://127.0.0.1:5173> for the application of staff, and <http://127.0.0.1
 customers, where you choose a made-up customer to sign in as. The demo data is created the first time. It is
 stored in `data/`; stop the server and delete that folder to start over.
 
+`CLAUDE.md` describes the commands and structure, `docs/SPEC.md` (Dutch) is the specification,
+`docs/DECISIONS.md` explains the choices and [CONTRIBUTING.md](CONTRIBUTING.md) says how to add a model.
+
 ## Measure the 3D speed
 
 Open <http://127.0.0.1:5173/dev/benchmark> while `pnpm dev` is running. It draws three full 49U racks with
@@ -85,11 +121,6 @@ This converts the NetBox data again, with the commit and vendors from `tools/net
 ```bash
 pnpm run netbox
 ```
-
-## Develop
-
-`CLAUDE.md` describes the commands and structure, `docs/SPEC.md` (Dutch) is the specification and
-`docs/DECISIONS.md` explains the choices.
 
 ## Licence
 

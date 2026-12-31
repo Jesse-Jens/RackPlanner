@@ -10,3 +10,7 @@ catalog:
 allowBuilds:
   better-sqlite3: true
   esbuild: true
+overrides:
+  # Older versions that other packages still ask for, with a known vulnerability.
+  glob: ^15.0.14
+  esbuild@<0.25.0: ^0.25.12

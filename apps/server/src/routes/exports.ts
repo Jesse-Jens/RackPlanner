@@ -10,6 +10,7 @@ import { ALL_SHOWN, type Language, TABLE_NAMES, tableOf, translator } from '@rac
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Services } from '../app.ts';
 import { writeAudit } from '../db/audit.ts';
+import { appNameOf, logoForPaper } from '../db/brand.ts';
 import { contents, current } from '../db/designs.ts';
 import { DrawingStore } from '../db/drawing-store.ts';
 import { readSettings } from '../db/settings.ts';
@@ -67,7 +68,8 @@ export function exportRoutes(app: FastifyInstance, services: Services): void {
       t: translator(language),
       language,
       shows: ALL_SHOWN,
-      appName: config.appName,
+      appName: appNameOf(db, config),
+      logo: logoForPaper(db),
       current: now ? contents(db, now) : null,
     };
   };
@@ -127,7 +129,7 @@ export function exportRoutes(app: FastifyInstance, services: Services): void {
     const base = config.publicUrls[body.opensFor] ?? `${request.protocol}://${request.headers.host}`;
     const pdf = await labelsPdf({
       title: translator(body.language)('labels'),
-      appName: config.appName,
+      appName: appNameOf(db, config),
       labels,
       sheet: body.sheet,
       skip: body.skip,
