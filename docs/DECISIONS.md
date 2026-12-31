@@ -216,3 +216,7 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **The browser tests run in three parts in CI, with more time to wait there.** The first run on GitHub showed that its computers draw 3D several times slower. The limits that belong to a requirement, such as five seconds for the customer view, are the same everywhere.
 - **The automatic test of the benchmark draws on a small canvas.** It only shows that the measurement works; a person measures the speed at 1080p.
 - **The status says "waiting for connection" only after the browser stored the change.** A slow computer in CI showed that it said so a moment too early, and closing the page in that moment lost the change. When the browser cannot store anything, as in some private windows, the status says to keep the tab open and the browser asks before it closes.
+
+## 2026-12-31: neutral names
+
+- **The repository names no company that uses the application.** It is a tool for one company first and may become open source later, so the specification now speaks of an IT service provider. Name, logo and colours of a company belong in the settings, which are stored in the database and not in the repository.

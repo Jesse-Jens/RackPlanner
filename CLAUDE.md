@@ -73,6 +73,7 @@ component or a route.
 ## Working method
 
 - Code, commits and technical documentation in English. The interface is Dutch (default) and English; both languages in `packages/text`.
+- No name, logo or data of a company that uses the application in code, documentation or commits; those are settings.
 - Only made-up data in examples, tests and screenshots. IP addresses from `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`.
 - Colour is never the only sign. Everything in 3D can also be reached in 2D or a table.
 - A part is done when the tests pass, the build works and it was looked at in a browser. Say honestly what does not work or was not tested. Acceptance points 1, 4 and 8 of chapter 19.2 need a person.
