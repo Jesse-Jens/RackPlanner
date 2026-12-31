@@ -1,7 +1,8 @@
 import type { AuditEntry, Customer } from '@rackplanner/schema';
 import { useCallback, useEffect, useState } from 'react';
 import { api, request } from '../api.ts';
-import { auditActionName, auditObjectName } from '../i18n.ts';
+import { plainValue } from '../describe.ts';
+import { auditActionName, auditObjectName, fieldName, type Language } from '../i18n.ts';
 import { useStore, useTranslate } from '../store.ts';
 import { Field, Page } from '../ui.tsx';
 
@@ -9,19 +10,15 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Only what differs, as "field: before → after". */
-function changes({ before, after }: AuditEntry): string[] {
+function changes({ before, after }: AuditEntry, language: Language): string[] {
   const [a, b] = [isRecord(before) ? before : {}, isRecord(after) ? after : {}];
-  const show = (value: unknown) =>
-    value === null || value === undefined || value === ''
-      ? '–'
-      : typeof value === 'object'
-        ? JSON.stringify(value)
-        : String(value);
   const hidden = /^(id|customerId|drawingId|originId)$|Id$/;
   return [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter((key) => !hidden.test(key) && JSON.stringify(a[key]) !== JSON.stringify(b[key]))
     .map((key) =>
-      before && after ? `${key}: ${show(a[key])} → ${show(b[key])}` : `${key}: ${show(b[key] ?? a[key])}`,
+      before && after
+        ? `${fieldName(key, language)}: ${plainValue(key, a[key], language)} → ${plainValue(key, b[key], language)}`
+        : `${fieldName(key, language)}: ${plainValue(key, b[key] ?? a[key], language)}`,
     );
 }
 
@@ -87,7 +84,7 @@ export function Audit() {
               </td>
               <td>{entry.customerName ?? '–'}</td>
               <td className="audit-changes">
-                {changes(entry).map((line) => (
+                {changes(entry, language).map((line) => (
                   <span key={line}>{line}</span>
                 ))}
               </td>

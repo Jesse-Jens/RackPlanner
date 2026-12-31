@@ -54,3 +54,17 @@ Small technical decisions, newest part last. Format: choice, then the reason.
 - **Passkeys need a name, not an address.** Use `localhost` instead of `127.0.0.1` to try local mode.
 - **Secrets for the 6-digit codes are stored readable in the database.** The server needs them to check a code; encrypting them with a key next to the database adds nothing. Backups therefore have to be protected.
 - **Translations are one table with both languages on a line.** A missing translation is an error of the compiler.
+
+## 2026-12-31: part 3, customers, places and several racks
+
+- **One kind of request for every change to a drawing: a command.** It lists the rows that are added, changed or removed, with their old values. The rules in `packages/core` check it in the browser and again on the server. A new action in the interface therefore needs no new route.
+- **A command has an id and is carried out once.** After a lost connection the browser can send it again without doing it twice.
+- **Every rack has a revision, and so has the drawing.** Two people can work in different racks of a customer at the same time. When they change the same rack, the second one sees both sides and chooses; nothing is overwritten silently.
+- **Undo sends the opposite command.** It goes through the same checks and shows up in the audit log like any other change.
+- **Changes that wait for a connection are kept in the browser (IndexedDB)**, only those changes and not the whole drawing. Signing out removes them. Working fully offline is not a goal (chapter 2).
+- **Sizes of a new rack are never filled in.** The form refuses to save without the distance between the rails and offers to copy the sizes of another rack. Only the free cable space starts at 100 mm, as the specification says.
+- **A rack, site or device is removed without asking when it is empty**, because it can be undone. With contents the app says what else will disappear. Removing a customer cannot be undone and asks to type the name.
+- **The overview map is an ordinary SVG with a small layout of its own.** Lines between racks move up until their labels no longer touch. Next to it is the same content as a list.
+- **The open rack and section are in the address**, so a link or a reload opens the same thing. The address contains ids, never the name of a customer.
+- **Notes warn when they look like they contain a password or key** and still save. The check is a guess, so it cannot refuse.
+- **The demo customer accounts only work in development mode.** They have no password, and the screen to choose one does not exist in production.

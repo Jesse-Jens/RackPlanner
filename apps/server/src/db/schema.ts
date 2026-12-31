@@ -61,6 +61,7 @@ export const drawings = sqliteTable(
     basedOnId: text('based_on_id'),
     archivedAt: text('archived_at'),
     revision: integer('revision').notNull().default(0),
+    changedAt: text('changed_at').notNull().default('1970-01-01T00:00:00.000Z'),
   },
   (t) => [
     unique('drawings_scope').on(t.customerId, t.id),
@@ -433,6 +434,24 @@ export const photos = sqliteTable(
       foreignColumns: [racks.customerId, racks.drawingId, racks.id],
     }).onDelete('cascade'),
     check('photos_side', oneOf(t.side, e.FACES)),
+  ],
+);
+
+/** Commands that were carried out, so one that is sent twice counts once. */
+export const appliedCommands = sqliteTable(
+  'applied_commands',
+  {
+    ...scope(),
+    commandId: text('command_id').notNull(),
+    at: text('at').notNull().default(now),
+    result: text('result', { mode: 'json' })
+      .$type<{ revision: number; revisions: Record<string, number> }>()
+      .notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.customerId, t.drawingId, t.commandId] }),
+    inDrawing(t),
+    index('applied_commands_by_date').on(t.at),
   ],
 );
 

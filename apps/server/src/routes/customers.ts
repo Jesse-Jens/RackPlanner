@@ -1,18 +1,52 @@
+import { zCreateCustomer, zUpdateCustomer } from '@rackplanner/schema';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Services } from '../app.ts';
-import { deleteCustomer, listCustomers } from '../db/customers.ts';
+import {
+  createCustomer,
+  deleteCustomer,
+  findCustomer,
+  listCustomers,
+  updateCustomer,
+} from '../db/customers.ts';
 import { parse, sendError } from '../http.ts';
 
 const read = { config: { access: 'read' } } as const;
+const write = { config: { access: 'write' } } as const;
 const admin = { config: { access: 'admin' } } as const;
+const STATUS = { not_found: 404, code_taken: 409 } as const;
+type OfCustomer = { Params: { customerId: string } };
 
 export function customerRoutes(app: FastifyInstance, { db, events }: Services): void {
   app.get('/customers', read, () => listCustomers(db));
 
-  app.delete<{ Params: { customerId: string } }>('/customers/:customerId', admin, (request, reply) => {
+  app.post('/customers', write, (request, reply) => {
+    const schema = zCreateCustomer.extend({ drawingName: z.string().trim().min(1).max(120) });
+    const body = parse(schema, request, reply);
+    if (!body) return reply;
+    const result = createCustomer(db, body, request.user);
+    return result.ok ? reply.send(result) : sendError(reply, STATUS[result.error], result.error);
+  });
+
+  app.get<OfCustomer>(
+    '/customers/:customerId',
+    read,
+    (request, reply) => findCustomer(db, request.params.customerId) ?? sendError(reply, 404, 'not_found'),
+  );
+
+  app.patch<OfCustomer>('/customers/:customerId', write, (request, reply) => {
     const { customerId } = request.params;
-    const customer = listCustomers(db).find((c) => c.id === customerId);
+    const body = parse(zUpdateCustomer, request, reply);
+    if (!body) return reply;
+    const result = updateCustomer(db, customerId, body, request.user);
+    if (!result.ok) return sendError(reply, STATUS[result.error], result.error);
+    events.emit('changed', customerId);
+    return reply.send(result);
+  });
+
+  app.delete<OfCustomer>('/customers/:customerId', admin, (request, reply) => {
+    const { customerId } = request.params;
+    const customer = findCustomer(db, customerId);
     if (!customer) return sendError(reply, 404, 'not_found');
     // Typing the name prevents removing the wrong one.
     const body = parse(z.strictObject({ name: z.literal(customer.name) }), request, reply);

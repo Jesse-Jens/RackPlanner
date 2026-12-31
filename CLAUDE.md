@@ -21,16 +21,21 @@ pnpm db:generate  # new migration after a change in apps/server/src/db/schema.ts
 
 ## Structure
 
-| Folder             | Content                                                                                                                                       |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/schema`  | Zod schemas and types, shared by server and web                                                                                               |
-| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes. No React, no database                                                  |
-| `packages/library` | Device templates and 3D parts as plain data                                                                                                   |
-| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/auth` signs in, `src/http.ts` protects every request |
-| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D                                                |
+| Folder             | Content                                                                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/schema`  | Zod schemas and types, shared by server and web                                                                                                                                  |
+| `packages/core`    | All rules without framework: layout, placement, tracing, cable routes. No React, no database                                                                                     |
+| `packages/library` | Device templates and 3D parts as plain data                                                                                                                                      |
+| `apps/server`      | Fastify API and SQLite. `src/db/drawing-store.ts` is the only way to customer data, `src/demo` is the made-up content, `src/auth` signs in, `src/http.ts` protects every request |
+| `apps/web`         | React. `src/scene` is 3D (`build.ts` is plain data, `graph.ts` is Three.js), `src/views` is 2D                                                                                   |
 
 Units are millimetres. Face coordinates start top-left of the chassis with y down. Rack space has x to
 the right, y up and z towards the viewer; the origin is the middle of the bottom of the front rails.
+
+Every change to a drawing is a command: a list of rows with their old and new values. In the web app call
+`edit((e) => e.moveDevice(…))` from `src/store.ts`; `Edit` in `packages/core/src/edit.ts` builds the
+command and `validate.ts` checks it, in the browser and again on the server. Add rules there, not in a
+component or a route.
 
 ## Fixed decisions (chapter 2)
 

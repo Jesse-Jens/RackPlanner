@@ -1,24 +1,52 @@
-import { randomUUIDv7 } from 'node:crypto';
-import { checkPlacement, isPlaceable, type PlacementIssue, portsForDevice } from '@rackplanner/core';
-import type { Customer, Device, Dossier, Drawing, Rack, SessionUser } from '@rackplanner/schema';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { type ApplyFailure, applyCommand, type NetworkIndex } from '@rackplanner/core';
+import {
+  type Change,
+  type Command,
+  type Device,
+  type Dossier,
+  type Drawing,
+  ENTITY_TYPES,
+  type EntityType,
+  type PortConfig,
+  type SessionUser,
+} from '@rackplanner/schema';
+import { and, eq, lt, sql } from 'drizzle-orm';
 import type { AnySQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
-import { writeAudit } from './audit.ts';
+import { type AuditRecord, writeAudit } from './audit.ts';
 import type { Db } from './client.ts';
-import { findModel } from './library.ts';
 import * as t from './schema.ts';
 
-export type Rejection =
-  | { error: 'not_found' }
-  | { error: 'conflict'; revision: number }
-  | { error: 'has_cables'; cableIds: string[] }
-  | { error: 'not_placeable'; issues: PlacementIssue[] };
-
-export type Result<T> = ({ ok: true } & T) | ({ ok: false } & Rejection);
-
-const reject = <R extends Rejection>(r: R) => ({ ok: false, ...r }) as const;
+export interface Applied {
+  /** Of the drawing. */
+  revision: number;
+  /** Of the racks that changed. */
+  revisions: Record<string, number>;
+}
+export type CommandResult = ({ ok: true } & Applied) | ({ ok: false } & ApplyFailure);
 
 const INSERT_CHUNK = 500;
+/** Longer than a device can reasonably stay without a connection. */
+const REMEMBER_COMMANDS_MS = 90 * 24 * 3_600_000;
+
+type ScopedTable = SQLiteTable & { customerId: AnySQLiteColumn; drawingId: AnySQLiteColumn };
+/** In the order in which rows depend on each other. */
+const TABLES = {
+  sites: t.sites,
+  rooms: t.rooms,
+  rackRows: t.rackRows,
+  racks: t.racks,
+  devices: t.devices,
+  endpoints: t.endpoints,
+  ports: t.ports,
+  vlans: t.vlans,
+  portConfigs: t.portConfigs,
+  transceivers: t.transceivers,
+  cables: t.cables,
+  cableEnds: t.cableEnds,
+} satisfies Record<EntityType, ScopedTable>;
+
+const keyColumn = (type: EntityType): AnySQLiteColumn =>
+  type === 'portConfigs' ? t.portConfigs.portId : (TABLES[type] as typeof t.sites).id;
 
 /**
  * The only way to reach customer data. An instance is bound to one customer and one drawing,
@@ -27,21 +55,19 @@ const INSERT_CHUNK = 500;
 export class DrawingStore {
   readonly #db: Db;
   readonly #scope: { customerId: string; drawingId: string };
-  readonly #user: SessionUser;
 
-  private constructor(db: Db, scope: { customerId: string; drawingId: string }, user: SessionUser) {
+  private constructor(db: Db, scope: { customerId: string; drawingId: string }) {
     this.#db = db;
     this.#scope = scope;
-    this.#user = user;
   }
 
-  static open(db: Db, customerId: string, drawingId: string, user: SessionUser): DrawingStore | null {
+  static open(db: Db, customerId: string, drawingId: string): DrawingStore | null {
     const found = db
       .select({ id: t.drawings.id })
       .from(t.drawings)
       .where(and(eq(t.drawings.customerId, customerId), eq(t.drawings.id, drawingId)))
       .get();
-    return found ? new DrawingStore(db, { customerId, drawingId }, user) : null;
+    return found ? new DrawingStore(db, { customerId, drawingId }) : null;
   }
 
   #mine(table: { customerId: AnySQLiteColumn; drawingId: AnySQLiteColumn }) {
@@ -49,9 +75,7 @@ export class DrawingStore {
   }
 
   /** Rows of a drawing-bound table, in creation order. */
-  #all<T extends SQLiteTable & { customerId: AnySQLiteColumn; drawingId: AnySQLiteColumn }>(
-    table: T,
-  ): T['$inferSelect'][] {
+  #all<T extends ScopedTable>(table: T): T['$inferSelect'][] {
     return this.#db
       .select()
       .from(table)
@@ -67,215 +91,208 @@ export class DrawingStore {
         .select({ id: t.customers.id, name: t.customers.name, shortCode: t.customers.shortCode })
         .from(t.customers)
         .where(eq(t.customers.id, customerId))
-        .get() as Customer;
+        .get() as Dossier['customer'];
       const drawing = this.#db.select().from(t.drawings).where(eq(t.drawings.id, drawingId)).get() as Drawing;
       const allowed = Map.groupBy(this.#all(t.portAllowedVlans), (r) => r.portId);
-      return {
-        customer,
-        drawing,
-        sites: this.#all(t.sites),
-        rooms: this.#all(t.rooms),
-        rackRows: this.#all(t.rackRows),
-        racks: this.#all(t.racks),
-        devices: this.#all(t.devices),
-        ports: this.#all(t.ports),
-        portConfigs: this.#all(t.portConfigs).map((c) => ({
-          ...c,
-          allowedVlanIds: (allowed.get(c.portId) ?? []).map((r) => r.vlanId),
-        })),
-        transceivers: this.#all(t.transceivers),
-        cables: this.#all(t.cables),
-        cableEnds: this.#all(t.cableEnds),
-        endpoints: this.#all(t.endpoints),
-        vlans: this.#all(t.vlans),
-      };
+      const lists = Object.fromEntries(ENTITY_TYPES.map((type) => [type, this.#all(TABLES[type])]));
+      const portConfigs = this.#all(t.portConfigs).map((c) => ({
+        ...c,
+        allowedVlanIds: (allowed.get(c.portId) ?? []).map((r) => r.vlanId),
+      }));
+      return { customer, drawing, ...lists, portConfigs } as unknown as Dossier;
     });
   }
 
-  #rack(rackId: string): Rack | undefined {
-    return this.#db
-      .select()
-      .from(t.racks)
-      .where(and(this.#mine(t.racks), eq(t.racks.id, rackId)))
-      .get();
-  }
-
-  #device(deviceId: string): Device | undefined {
-    return this.#db
-      .select()
-      .from(t.devices)
-      .where(and(this.#mine(t.devices), eq(t.devices.id, deviceId)))
-      .get();
-  }
-
-  #devicesIn(rackId: string): Device[] {
-    return this.#db
-      .select()
-      .from(t.devices)
-      .where(and(this.#mine(t.devices), eq(t.devices.rackId, rackId)))
-      .all();
-  }
-
-  /** Raises the revision of the rack and the drawing. Returns the new rack revision. */
-  #touch(rackId: string): number {
-    this.#db
-      .update(t.drawings)
-      .set({ revision: sql`${t.drawings.revision} + 1` })
-      .where(eq(t.drawings.id, this.#scope.drawingId))
-      .run();
-    const row = this.#db
-      .update(t.racks)
-      .set({ revision: sql`${t.racks.revision} + 1` })
-      .where(and(this.#mine(t.racks), eq(t.racks.id, rackId)))
-      .returning({ revision: t.racks.revision })
-      .get();
-    return row?.revision ?? 0;
-  }
-
-  #audit(action: string, objectType: string, objectId: string, before: unknown, after: unknown): void {
-    const { customerId } = this.#scope;
-    writeAudit(this.#db, this.#user, { customerId, action, objectType, objectId, before, after });
-  }
-
-  placeDevice(
-    rackId: string,
-    input: Pick<Device, 'name' | 'mount' | 'positionU' | 'shelfDeviceId' | 'xMm'> & {
-      modelId: string;
-      expectedRevision: number;
-    },
-  ): Result<{ deviceId: string; revision: number; issues: PlacementIssue[] }> {
-    return this.#db.transaction(() => {
-      const rack = this.#rack(rackId);
-      const model = findModel(this.#db, input.modelId);
-      if (!rack || !model) return reject({ error: 'not_found' });
-      if (rack.revision !== input.expectedRevision)
-        return reject({ error: 'conflict', revision: rack.revision });
-      const { expectedRevision: _, ...fields } = input;
-      const device: Device = {
-        ...fields,
-        ...this.#scope,
-        id: randomUUIDv7(),
-        originId: null,
-        rackId,
-        mac: null,
-        serial: null,
-        externalId: null,
-        managementIp: null,
-        notes: '',
-        model: model.definition,
-      };
-      const issues = checkPlacement(rack, this.#devicesIn(rackId), device);
-      if (!isPlaceable(issues)) return reject({ error: 'not_placeable', issues });
-      this.#db.insert(t.devices).values(device).run();
-      const ports = portsForDevice(device.model, { ...this.#scope, deviceId: device.id }, randomUUIDv7);
-      if (ports.length > 0) this.#db.insert(t.ports).values(ports).run();
-      this.#audit('place', 'device', device.id, null, summary(device));
-      return { ok: true, deviceId: device.id, revision: this.#touch(rackId), issues };
-    });
-  }
-
-  moveDevice(
-    deviceId: string,
-    input: Pick<Device, 'mount' | 'positionU'> & { expectedRevision: number },
-  ): Result<{ revision: number; issues: PlacementIssue[] }> {
-    return this.#db.transaction(() => {
-      const device = this.#device(deviceId);
-      const rack = device && this.#rack(device.rackId);
-      if (!device || !rack) return reject({ error: 'not_found' });
-      if (rack.revision !== input.expectedRevision)
-        return reject({ error: 'conflict', revision: rack.revision });
-      const items = this.#devicesIn(rack.id);
-      const moved: Device = { ...device, mount: input.mount, positionU: input.positionU };
-      // Whatever stands on a shelf moves along with it.
-      const riders = items
-        .filter((d) => d.shelfDeviceId === deviceId)
-        .map((d) => ({ ...d, positionU: input.positionU }));
-      const changed = [moved, ...riders];
-      const next = items.map((d) => changed.find((c) => c.id === d.id) ?? d);
-      const issues = changed.flatMap((d) => checkPlacement(rack, next, d));
-      if (!isPlaceable(issues)) return reject({ error: 'not_placeable', issues });
-      for (const { id, mount, positionU } of changed) {
-        this.#db
-          .update(t.devices)
-          .set({ mount, positionU })
-          .where(and(this.#mine(t.devices), eq(t.devices.id, id)))
-          .run();
-      }
-      this.#audit('move', 'device', deviceId, summary(device), summary(moved));
-      return { ok: true, revision: this.#touch(rack.id), issues };
-    });
-  }
-
-  removeDevice(
-    deviceId: string,
-    input: { expectedRevision: number; removeCables: boolean },
-  ): Result<{ revision: number }> {
-    return this.#db.transaction(() => {
-      const device = this.#device(deviceId);
-      const rack = device && this.#rack(device.rackId);
-      if (!device || !rack) return reject({ error: 'not_found' });
-      if (rack.revision !== input.expectedRevision)
-        return reject({ error: 'conflict', revision: rack.revision });
-      const items = this.#devicesIn(rack.id);
-      const riders = items.filter((d) => d.shelfDeviceId === deviceId);
-      const removed = [...riders, device];
-      const portIds = this.#db
-        .select({ id: t.ports.id })
-        .from(t.ports)
-        .where(
-          and(
-            this.#mine(t.ports),
-            inArray(
-              t.ports.deviceId,
-              removed.map((d) => d.id),
-            ),
-          ),
-        );
-      const cableIds = this.#db
-        .selectDistinct({ id: t.cableEnds.cableId })
-        .from(t.cableEnds)
-        .where(and(this.#mine(t.cableEnds), inArray(t.cableEnds.portId, portIds)))
-        .all()
-        .map((c) => c.id);
-      if (cableIds.length > 0 && !input.removeCables) return reject({ error: 'has_cables', cableIds });
-      for (const id of cableIds) {
-        const cable = this.#db
-          .select()
-          .from(t.cables)
-          .where(and(this.#mine(t.cables), eq(t.cables.id, id)))
+  /** Carries out all changes of a command, or none. */
+  execute(command: Command, user: SessionUser): CommandResult {
+    return this.#db.transaction(
+      (): CommandResult => {
+        const known = this.#db
+          .select({ result: t.appliedCommands.result })
+          .from(t.appliedCommands)
+          .where(and(this.#mine(t.appliedCommands), eq(t.appliedCommands.commandId, command.id)))
           .get();
-        this.#audit('remove', 'cable', id, cable, null);
+        if (known) return { ok: true, ...known.result };
+
+        const dossier = this.dossier();
+        const result = applyCommand(dossier, command);
+        if (!result.ok) return result;
+        this.#db.run(sql`pragma defer_foreign_keys = on`);
+        this.#write(command.changes);
+        assertCablesComplete(this.#db, this.#scope.drawingId);
+        for (const record of describe(command.changes, dossier, result.net)) {
+          writeAudit(this.#db, user, { customerId: this.#scope.customerId, ...record });
+        }
+
+        for (const [id, revision] of Object.entries(result.revisions)) {
+          this.#db
+            .update(t.racks)
+            .set({ revision })
+            .where(and(this.#mine(t.racks), eq(t.racks.id, id)))
+            .run();
+        }
+        const { revision } = result.dossier.drawing;
+        const at = new Date().toISOString();
         this.#db
-          .delete(t.cables)
-          .where(and(this.#mine(t.cables), eq(t.cables.id, id)))
+          .update(t.drawings)
+          .set({ revision, changedAt: at })
+          .where(eq(t.drawings.id, this.#scope.drawingId))
           .run();
-      }
-      for (const d of removed) {
-        this.#audit('remove', 'device', d.id, summary(d), null);
+        const applied = { revision, revisions: result.revisions };
+        const old = new Date(Date.now() - REMEMBER_COMMANDS_MS).toISOString();
+        this.#db.delete(t.appliedCommands).where(lt(t.appliedCommands.at, old)).run();
         this.#db
-          .delete(t.devices)
-          .where(and(this.#mine(t.devices), eq(t.devices.id, d.id)))
+          .insert(t.appliedCommands)
+          .values({ ...this.#scope, commandId: command.id, at, result: applied })
           .run();
+        return { ok: true, ...applied };
+      },
+      // Take the write lock at once: what was read must still be true while writing.
+      { behavior: 'immediate' },
+    );
+  }
+
+  #write(changes: readonly Change[]): void {
+    const byType = Map.groupBy(changes, (c) => c.type);
+    const row = (type: EntityType, key: string) => and(this.#mine(TABLES[type]), eq(keyColumn(type), key));
+    for (const type of ENTITY_TYPES.toReversed()) {
+      for (const change of byType.get(type) ?? []) {
+        if (change.op === 'delete') this.#db.delete(TABLES[type]).where(row(type, change.key)).run();
       }
-      return { ok: true, revision: this.#touch(rack.id) };
-    });
+    }
+    // Unplug first, so two cables can trade places without being in one port for a moment.
+    for (const change of byType.get('cableEnds') ?? []) {
+      if (change.op !== 'update') continue;
+      this.#db.update(t.cableEnds).set({ portId: null }).where(row('cableEnds', change.key)).run();
+    }
+    for (const type of ENTITY_TYPES) {
+      const added: object[] = [];
+      for (const change of byType.get(type) ?? []) {
+        if (change.op === 'insert') added.push(change.value);
+        if (change.op !== 'update') continue;
+        const { allowedVlanIds: _, ...set } = change.set as Record<string, unknown>;
+        if (Object.keys(set).length > 0) {
+          this.#db
+            .update(TABLES[type])
+            .set(set as never)
+            .where(row(type, change.key))
+            .run();
+        }
+      }
+      insertRows(this.#db, TABLES[type], added);
+    }
+    for (const change of byType.get('portConfigs') ?? []) {
+      if (change.op === 'delete') continue;
+      const { allowedVlanIds } = (change.op === 'insert' ? change.value : change.set) as Partial<PortConfig>;
+      if (!allowedVlanIds) continue;
+      const mine = and(this.#mine(t.portAllowedVlans), eq(t.portAllowedVlans.portId, change.key));
+      this.#db.delete(t.portAllowedVlans).where(mine).run();
+      const rows = allowedVlanIds.map((vlanId) => ({ ...this.#scope, portId: change.key, vlanId }));
+      insertRows(this.#db, t.portAllowedVlans, rows);
+    }
   }
 }
 
-/** The model snapshot is large and never changes when a device moves, so the audit log leaves it out. */
-function summary({ model, ...device }: Device) {
-  return { ...device, model: `${model.vendor} ${model.model}`.trim() };
+/** Names instead of ids where that helps the reader of the audit log. */
+function describe(
+  changes: readonly Change[],
+  before: Dossier,
+  after: NetworkIndex,
+): Omit<AuditRecord, 'customerId'>[] {
+  const labels = new Map<string, string>();
+  for (const list of [
+    before.sites,
+    before.rooms,
+    before.rackRows,
+    before.racks,
+    before.devices,
+    before.endpoints,
+  ]) {
+    for (const { id, name } of list) labels.set(id, name);
+  }
+  for (const map of [after.racks, after.devices, after.endpoints]) {
+    for (const { id, name } of map.values()) labels.set(id, name);
+  }
+  const oldPorts = new Map(before.ports.map((p) => [p.id, p]));
+  const portName = (id: string | null) => {
+    const port = id ? (after.ports.get(id) ?? oldPorts.get(id)) : undefined;
+    return port ? `${labels.get(port.deviceId ?? port.endpointId ?? '') ?? '?'} ${port.name}` : null;
+  };
+  const oldEnds = Map.groupBy(before.cableEnds, (e) => e.cableId);
+  const endsOf = (ends: Dossier['cableEnds'] | undefined) =>
+    ends && {
+      from: portName(ends.find((e) => e.side === 'A')?.portId ?? null),
+      to:
+        ends
+          .filter((e) => e.side === 'B')
+          .map((e) => portName(e.portId))
+          .join(', ') || null,
+    };
+
+  const records: Omit<AuditRecord, 'customerId'>[] = [];
+  const written = new Set(changes.filter((c) => c.type === 'cables').map((c) => c.key));
+  for (const change of changes) {
+    const { type, key } = change;
+    // Ports come and go with their owner; ends are described with their cable.
+    if (type === 'ports' && change.op !== 'update') continue;
+    if (type === 'cableEnds') {
+      const cableId = (after.endById.get(key) ?? before.cableEnds.find((e) => e.id === key))?.cableId;
+      if (!cableId || written.has(cableId)) continue;
+      written.add(cableId);
+      records.push({
+        action: 'update',
+        objectType: 'cables',
+        objectId: cableId,
+        before: endsOf(oldEnds.get(cableId)),
+        after: endsOf(after.endsByCable.get(cableId)),
+      });
+      continue;
+    }
+    const was = change.op === 'insert' ? null : readable(change.was);
+    const now = change.op === 'delete' ? null : readable(change.op === 'insert' ? change.value : change.set);
+    const cable = type === 'cables';
+    records.push({
+      action: change.op,
+      objectType: type,
+      objectId: key,
+      before: was && { ...was, ...(cable && change.op === 'delete' && endsOf(oldEnds.get(key))) },
+      after: now && { ...now, ...(cable && change.op === 'insert' && endsOf(after.endsByCable.get(key))) },
+    });
+    const last = records.at(-1) as { before: object | null; after: object | null };
+    const name = labels.get(key) ?? (type === 'portConfigs' || type === 'ports' ? portName(key) : null);
+    if (name && change.op === 'update') {
+      // Say which one it was, also when the name itself did not change.
+      last.before = { name, ...last.before };
+      last.after = { name, ...last.after };
+    }
+  }
+  return records;
+}
+
+/** The model snapshot is large, so only its name goes into the log. */
+function readable(value: object): Record<string, unknown> {
+  const {
+    customerId: _,
+    drawingId: __,
+    originId: ___,
+    revision: ____,
+    ...rest
+  } = value as Record<string, unknown>;
+  const model = rest.model as Device['model'] | undefined;
+  return model ? { ...rest, model: `${model.vendor} ${model.model}`.trim() } : rest;
+}
+
+function insertRows<T extends SQLiteTable>(db: Db, table: T, rows: readonly object[]): void {
+  for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+    db.insert(table)
+      .values(rows.slice(i, i + INSERT_CHUNK) as T['$inferInsert'][])
+      .run();
+  }
 }
 
 /** Stores a complete dossier in one transaction, for the demo data and later for imports. */
 export function insertDossier(db: Db, dossier: Dossier): void {
-  const insert = <T extends SQLiteTable>(table: T, rows: readonly T['$inferInsert'][]) => {
-    for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
-      db.insert(table)
-        .values(rows.slice(i, i + INSERT_CHUNK) as T['$inferInsert'][])
-        .run();
-    }
-  };
+  const insert = <T extends SQLiteTable>(table: T, rows: readonly object[]) => insertRows(db, table, rows);
   db.transaction(() => {
     // Paired ports refer to each other, also across insert batches; checked at commit instead.
     db.run(sql`pragma defer_foreign_keys = on`);

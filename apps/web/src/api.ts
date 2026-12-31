@@ -1,18 +1,8 @@
-import type { PlacementIssue } from '@rackplanner/core';
-import type {
-  Customer,
-  Dossier,
-  Drawing,
-  LibraryModel,
-  MoveDeviceRequest,
-  PlaceDeviceRequest,
-  RemoveDeviceRequest,
-} from '@rackplanner/schema';
+import type { ApplyFailure } from '@rackplanner/core';
+import type { Command, CustomerDetails, CustomerSummary, Dossier, LibraryModel } from '@rackplanner/schema';
 
 export type ApiFailure =
-  | { error: 'conflict'; revision: number }
-  | { error: 'has_cables'; cableIds: string[] }
-  | { error: 'not_placeable'; issues: PlacementIssue[] }
+  | ApplyFailure
   /** status 0: no connection. */
   | { error: 'other'; status: number; reason: string };
 
@@ -24,7 +14,7 @@ export const whenSignedOut = (callback: () => void) => {
   onSignedOut = callback;
 };
 
-const DETAILED = ['conflict', 'has_cables', 'not_placeable'];
+const DETAILED = ['conflict', 'invalid'];
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
   const other = (status: number, reason: string): ApiResult<T> => ({
@@ -48,7 +38,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     }
     const data = await response.json();
     if (response.ok) return { ok: true, data: data as T };
-    if (DETAILED.includes(data?.error)) return { ok: false, failure: data };
+    if (response.status !== 400 && DETAILED.includes(data?.error)) return { ok: false, failure: data };
     return other(response.status, data?.error ?? 'unknown');
   } catch {
     return other(0, 'offline');
@@ -60,16 +50,10 @@ async function reasonOf(response: Response): Promise<string> {
   return data?.error ?? 'unauthorized';
 }
 
-type Changed = { revision: number; issues?: PlacementIssue[] };
-
 export const api = {
   models: () => request<LibraryModel[]>('GET', '/models'),
-  customers: () => request<(Customer & { drawings: Drawing[] })[]>('GET', '/customers'),
-  dossier: (base: string) => request<Dossier>('GET', base),
-  place: (base: string, rackId: string, body: PlaceDeviceRequest) =>
-    request<Changed & { deviceId: string }>('POST', `${base}/racks/${rackId}/devices`, body),
-  move: (base: string, deviceId: string, body: MoveDeviceRequest) =>
-    request<Changed>('PATCH', `${base}/devices/${deviceId}`, body),
-  remove: (base: string, deviceId: string, body: RemoveDeviceRequest) =>
-    request<Changed>('DELETE', `${base}/devices/${deviceId}`, body),
+  customers: () => request<CustomerSummary[]>('GET', '/customers'),
+  customer: (id: string) => request<CustomerDetails>('GET', `/customers/${id}`),
+  dossier: (drawing: string) => request<Dossier>('GET', drawing),
+  command: (drawing: string, command: Command) => request('POST', `${drawing}/commands`, command),
 };

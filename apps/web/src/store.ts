@@ -1,17 +1,29 @@
 import {
+  applyCommand,
+  Edit,
   type FullTrace,
   indexNetwork,
+  invertChanges,
   type NetworkIndex,
+  rackLinks,
+  rebaseChanges,
+  revisionsFor,
   traceMembers,
   traceToGateway,
 } from '@rackplanner/core';
-import type { Dossier, Face, LibraryModel, Mount } from '@rackplanner/schema';
+import type { Change, Command, Dossier, Face, LibraryModel } from '@rackplanner/schema';
 import { create } from 'zustand';
-import { type ApiFailure, api } from './api.ts';
+import { api } from './api.ts';
+import { problemText } from './describe.ts';
 import { type Language, type MessageKey, type Translate, translator } from './i18n.ts';
+import { loadQueue, saveQueue } from './queue-db.ts';
+import { useSession } from './session.ts';
 
 export type Selection =
   | { kind: 'port' | 'cable' | 'endpoint' | 'device'; id: string }
+  | { kind: 'site' | 'room' | 'row' | 'rack'; id: string }
+  /** Everything between two racks. The id is the two rack ids with "|" in between. */
+  | { kind: 'link'; id: string }
   | { kind: 'slot'; rackId: string; u: number; side: Face };
 
 export interface Highlight {
@@ -20,7 +32,7 @@ export interface Highlight {
   deviceIds: ReadonlySet<string>;
 }
 
-export type CameraRequest = { view: 'fit' | 'side' | 'selection' } | { view: 'port'; portId: string };
+export type CameraRequest = { view: 'fit' | 'row' | 'side' | 'selection' } | { view: 'port'; portId: string };
 
 export interface Notice {
   id: number;
@@ -28,35 +40,66 @@ export interface Notice {
   text: string;
 }
 
+/** A cable that is being plugged in: choose the second port in any view. */
+export interface CableDraft {
+  fromPortId: string;
+  toPortId: string | null;
+  /** Set when an existing cable gets this end. */
+  endId: string | null;
+}
+
+/** "offline" also covers a server that does not answer; the changes wait in the browser. */
+export type Sync = 'saved' | 'saving' | 'offline' | 'conflict';
+
 interface State {
-  status: 'loading' | 'ready' | 'empty' | 'failed';
+  status: 'idle' | 'loading' | 'ready' | 'missing' | 'failed';
   models: LibraryModel[];
+  /** The drawing with all own changes, whether the server has them yet or not. */
   dossier: Dossier | null;
   net: NetworkIndex | null;
+  /** The drawing as the server last confirmed it. */
+  confirmed: Dossier | null;
+  pending: Command[];
+  sync: Sync;
+  /** What the server has now, when that differs from what the pending changes were based on. */
+  theirs: Dossier | null;
+  undoable: Change[][];
+  redoable: Change[][];
+
   rackId: string | null;
   side: Face;
   selection: Selection | null;
   trace: FullTrace | null;
   highlight: Highlight | null;
   hover: Selection | null;
+  draft: CableDraft | null;
   camera: (CameraRequest & { serial: number }) | null;
   language: Language;
   notice: Notice | null;
-  busy: boolean;
 
-  load(): Promise<void>;
+  open(customerId: string, drawingId: string, rackId?: string | null): Promise<void>;
   reload(): Promise<void>;
+  /** Carries out one step. Returns false when it is not possible; the reason is shown. */
+  edit(change: (edit: Edit) => void, done?: string): boolean;
+  undo(): void;
+  redo(): void;
+  resolveConflict(keepMine: boolean): void;
+  flush(): Promise<void>;
+  close(): void;
+
+  showRack(rackId: string): void;
   select(selection: Selection | null): void;
+  setDraft(draft: CableDraft | null): void;
   setHover(hover: Selection | null): void;
   setSide(side: Face): void;
   requestCamera(request: CameraRequest): void;
   setLanguage(language: Language): void;
-  place(input: { modelId: string; name: string; mount: Mount; positionU: number }): Promise<boolean>;
-  move(deviceId: string, mount: Mount, positionU: number): Promise<boolean>;
-  remove(deviceId: string, removeCables: boolean): Promise<ApiFailure | null>;
+  notify(tone: Notice['tone'], text: string): void;
 }
 
 const LANGUAGE_KEY = 'rackplanner.language';
+const UNDO_STEPS = 200;
+const RETRY_MS = [2000, 5000, 10_000, 30_000];
 
 function storedLanguage(): Language {
   try {
@@ -67,12 +110,13 @@ function storedLanguage(): Language {
 }
 
 function resolveSelection(
+  dossier: Dossier | null,
   net: NetworkIndex | null,
   selection: Selection | null,
 ): Pick<State, 'selection' | 'trace' | 'highlight'> {
   const none = { selection: null, trace: null, highlight: null };
-  if (!net || !selection) return none;
-  if (selection.kind === 'slot') return { ...none, selection };
+  if (!dossier || !net || !selection) return none;
+  if (selection.kind === 'slot') return net.racks.has(selection.rackId) ? { ...none, selection } : none;
   if (selection.kind === 'device') {
     if (!net.devices.has(selection.id)) return none;
     const ports = net.portsByOwner.get(selection.id) ?? [];
@@ -83,6 +127,17 @@ function resolveSelection(
       highlight: { portIds: new Set(), cableIds, deviceIds: new Set([selection.id]) },
     };
   }
+  if (selection.kind === 'link') {
+    const link = rackLinks(net).find((l) => l.rackIds.join('|') === selection.id);
+    if (!link) return none;
+    const cableIds = new Set(link.cables.map((c) => c.id));
+    return { selection, trace: null, highlight: { portIds: new Set(), cableIds, deviceIds: new Set() } };
+  }
+  if (selection.kind === 'rack') return net.racks.has(selection.id) ? { ...none, selection } : none;
+  if (selection.kind === 'site' || selection.kind === 'room' || selection.kind === 'row') {
+    const list = { site: dossier.sites, room: dossier.rooms, row: dossier.rackRows }[selection.kind];
+    return list.some((p) => p.id === selection.id) ? { ...none, selection } : none;
+  }
   const exists = { port: net.ports, cable: net.cables, endpoint: net.endpoints }[selection.kind].has(
     selection.id,
   );
@@ -92,68 +147,302 @@ function resolveSelection(
   return { selection, trace, highlight: { ...members, deviceIds: new Set() } };
 }
 
+/** Rack that has to be in view for this selection. Null when what is shown can stay. */
+function rackOf(
+  net: NetworkIndex,
+  selection: Selection,
+  highlight: Highlight | null,
+  shown: string | null,
+): string | null {
+  if (selection.kind === 'slot') return selection.rackId;
+  if (selection.kind === 'rack') return selection.id;
+  if (selection.kind === 'device') return net.devices.get(selection.id)?.rackId ?? null;
+  const ports =
+    selection.kind === 'port'
+      ? [selection.id]
+      : selection.kind === 'cable'
+        ? (net.endsByCable.get(selection.id) ?? []).flatMap((e) => e.portId ?? [])
+        : selection.kind === 'endpoint'
+          ? [...(highlight?.portIds ?? [])]
+          : [];
+  const racks = ports.flatMap((id) => net.devices.get(net.ports.get(id)?.deviceId ?? '')?.rackId ?? []);
+  return shown && racks.includes(shown) ? null : (racks[0] ?? null);
+}
+
+export const newId = () => crypto.randomUUID();
 let serial = 0;
 
 export const useStore = create<State>()((set, get) => {
+  let sending: Promise<void> | null = null;
+  let failures = 0;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  /** Raised when another drawing is opened, so late answers for the previous one are ignored. */
+  let session = 0;
+
+  const text = (key: MessageKey, values?: Record<string, string | number>) =>
+    translator(get().language)(key, values);
   const base = () => {
-    const { dossier } = get();
-    return dossier ? `/customers/${dossier.customer.id}/drawings/${dossier.drawing.id}` : '';
+    const { confirmed } = get();
+    return confirmed ? `/customers/${confirmed.customer.id}/drawings/${confirmed.drawing.id}` : null;
   };
-  const revision = () => {
-    const { net, rackId } = get();
-    return (rackId && net?.racks.get(rackId)?.revision) || 0;
-  };
-  const notify = (tone: Notice['tone'], key: MessageKey, values?: Record<string, string>) =>
-    set({ notice: { id: ++serial, tone, text: translator(get().language)(key, values) } });
-  const show = (dossier: Dossier) => {
-    const net = indexNetwork(dossier);
-    const { rackId, selection } = get();
+  const show = (dossier: Dossier, net = indexNetwork(dossier)) => {
+    const { rackId, selection, draft } = get();
     const rack = (rackId && net.racks.get(rackId)) || dossier.racks[0];
-    set({ dossier, net, rackId: rack?.id ?? null, status: 'ready', ...resolveSelection(net, selection) });
+    set({
+      dossier,
+      net,
+      rackId: rack?.id ?? null,
+      draft: draft && net.ports.has(draft.fromPortId) ? draft : null,
+      ...resolveSelection(dossier, net, selection),
+    });
   };
-  /** Handles the outcomes that are the same for every change. */
-  const settle = async (failure: ApiFailure | null) => {
-    if (!failure || failure.error === 'conflict') await get().reload();
-    if (failure?.error === 'conflict') notify('problem', 'conflict');
-    else if (failure && failure.error !== 'has_cables') notify('problem', 'requestFailed');
-    set({ busy: false });
+  const persist = () => {
+    const { confirmed, pending } = get();
+    const userId = useSession.getState().info?.user?.id;
+    if (!confirmed || !userId) return;
+    const { customer, drawing } = confirmed;
+    saveQueue({ customerId: customer.id, drawingId: drawing.id, userId, commands: pending }).catch(() => {
+      // Private browsing without storage: the changes are still sent, they just do not survive a reload.
+    });
+  };
+  /** Applies commands on top of a version. Stops at the first one that no longer fits. */
+  const replay = (dossier: Dossier, commands: readonly Command[]) => {
+    let current = dossier;
+    for (const command of commands) {
+      const result = applyCommand(current, command);
+      if (!result.ok) return null;
+      current = result.dossier;
+    }
+    return current;
+  };
+  const enqueue = (changes: Change[]): boolean => {
+    const { dossier, net, pending, sync } = get();
+    if (!dossier || !net || sync === 'conflict') return false;
+    const command: Command = { id: newId(), changes, revisions: revisionsFor(dossier, changes) };
+    const result = applyCommand(dossier, command, net);
+    if (!result.ok) {
+      const [problem] = result.error === 'invalid' ? result.problems : [];
+      get().notify('problem', problem ? problemText(problem, net, text) : text('requestFailed'));
+      return false;
+    }
+    set({ pending: [...pending, command], sync: sync === 'offline' ? 'offline' : 'saving' });
+    show(result.dossier, result.net);
+    persist();
+    void get().flush();
+    return true;
+  };
+  const startConflict = async (commands: Command[]) => {
+    const url = base();
+    const theirs = url ? await api.dossier(url) : null;
+    if (!theirs?.ok) return waitForConnection();
+    set({ theirs: theirs.data, pending: commands, sync: 'conflict' });
+  };
+  const waitForConnection = () => {
+    set({ sync: 'offline' });
+    clearTimeout(retry);
+    retry = setTimeout(() => void get().flush(), RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)]);
+  };
+
+  /** Sends the waiting commands one by one, in order. */
+  const send = async (mine: number) => {
+    for (;;) {
+      const { pending, confirmed, sync } = get();
+      const [command, ...rest] = pending;
+      const url = base();
+      if (!command || !confirmed || !url || sync === 'conflict' || mine !== session) return;
+      const result = await api.command(url, command);
+      if (mine !== session) return;
+      if (result.ok) {
+        failures = 0;
+        const next = replay(confirmed, [command]);
+        // New commands may have been added while this one was on its way.
+        const waiting = get().pending.slice(1);
+        set({ pending: waiting, sync: waiting.length > 0 ? 'saving' : 'saved' });
+        if (next) set({ confirmed: next });
+        else await get().reload();
+        persist();
+      } else if (result.failure.error === 'conflict') {
+        return startConflict(get().pending);
+      } else if (result.failure.error === 'invalid' || [400, 403, 404, 413].includes(result.failure.status)) {
+        // The server will never accept this one. Take it back and keep the rest.
+        set({ pending: get().pending.slice(1) });
+        get().notify('problem', text('changeRefused'));
+        if (rest.length > 0) return startConflict(get().pending);
+        set({ sync: 'saved', undoable: [], redoable: [] });
+        persist();
+        await get().reload();
+      } else {
+        return waitForConnection();
+      }
+    }
   };
 
   return {
-    status: 'loading',
+    status: 'idle',
     models: [],
     dossier: null,
     net: null,
+    confirmed: null,
+    pending: [],
+    sync: 'saved',
+    theirs: null,
+    undoable: [],
+    redoable: [],
     rackId: null,
     side: 'front',
     selection: null,
     trace: null,
     highlight: null,
     hover: null,
+    draft: null,
     camera: null,
     language: storedLanguage(),
     notice: null,
-    busy: false,
 
-    async load() {
-      set({ status: 'loading' });
-      const [models, customers] = await Promise.all([api.models(), api.customers()]);
-      if (!models.ok || !customers.ok) return set({ status: 'failed' });
-      set({ models: models.data });
-      const customer = customers.data.find((c) => c.drawings.length > 0);
-      const drawing = customer?.drawings.find((d) => d.kind === 'existing') ?? customer?.drawings[0];
-      if (!customer || !drawing) return set({ status: 'empty' });
-      const dossier = await api.dossier(`/customers/${customer.id}/drawings/${drawing.id}`);
-      if (!dossier.ok) return set({ status: 'failed' });
-      show(dossier.data);
+    async open(customerId, drawingId, rackId = null) {
+      const { confirmed, status, models: known } = get();
+      if (confirmed?.drawing.id === drawingId && status === 'ready') {
+        if (rackId) get().showRack(rackId);
+        return;
+      }
+      get().close();
+      const mine = ++session;
+      set({ status: 'loading', rackId });
+      const url = `/customers/${customerId}/drawings/${drawingId}`;
+      const queue = await loadQueue(drawingId).catch(() => undefined);
+      const userId = useSession.getState().info?.user?.id;
+      let waiting = queue?.userId === userId ? (queue?.commands ?? []) : [];
+      // First send what was left behind; the server knows which of them it already has.
+      let clash = false;
+      while (waiting[0] && !clash) {
+        const result = await api.command(url, waiting[0]);
+        if (result.ok) waiting = waiting.slice(1);
+        else if (result.failure.error === 'other' && ![400, 403, 404, 413].includes(result.failure.status))
+          break;
+        else clash = true;
+      }
+      const [models, dossier] = await Promise.all([
+        known.length > 0 ? { ok: true as const, data: known } : api.models(),
+        api.dossier(url),
+      ]);
+      if (mine !== session) return;
+      if (!dossier.ok || !models.ok) {
+        const missing = !dossier.ok && dossier.failure.error === 'other' && dossier.failure.status === 404;
+        return set({ status: missing ? 'missing' : 'failed' });
+      }
+      set({ models: models.data, confirmed: dossier.data, status: 'ready', pending: waiting });
+      const local = replay(dossier.data, waiting);
+      show(local ?? dossier.data);
+      if (!local) set({ theirs: dossier.data, sync: 'conflict' });
+      else if (waiting.length > 0) waitForConnection();
+      else persist();
     },
 
     async reload() {
-      const result = await api.dossier(base());
-      if (result.ok) show(result.data);
+      const url = base();
+      const mine = session;
+      const result = url ? await api.dossier(url) : null;
+      if (!result?.ok || mine !== session) return;
+      const local = replay(result.data, get().pending);
+      if (!local) return set({ theirs: result.data, sync: 'conflict' });
+      set({ confirmed: result.data });
+      show(local);
     },
 
-    select: (selection) => set(resolveSelection(get().net, selection)),
+    edit(change, done) {
+      const { dossier, net, undoable } = get();
+      if (!dossier || !net) return false;
+      const edit = new Edit(dossier, net, newId);
+      change(edit);
+      const { changes } = edit;
+      if (changes.length === 0) return true;
+      if (!enqueue(changes)) return false;
+      set({ undoable: [...undoable, changes].slice(-UNDO_STEPS), redoable: [] });
+      if (done) get().notify('ok', done);
+      return true;
+    },
+
+    undo() {
+      const { undoable, redoable } = get();
+      const changes = undoable.at(-1);
+      if (!changes) return;
+      if (enqueue(invertChanges(changes))) {
+        set({ undoable: undoable.slice(0, -1), redoable: [...redoable, changes] });
+      }
+    },
+    redo() {
+      const { undoable, redoable } = get();
+      const changes = redoable.at(-1);
+      if (changes && enqueue(changes)) {
+        set({ redoable: redoable.slice(0, -1), undoable: [...undoable, changes] });
+      }
+    },
+
+    resolveConflict(keepMine) {
+      const { theirs, pending } = get();
+      if (!theirs) return;
+      set({ theirs: null, sync: 'saved', confirmed: theirs, pending: [], undoable: [], redoable: [] });
+      show(theirs);
+      persist();
+      if (!keepMine) return;
+      // One new command for all of them: its id has never been used.
+      for (const command of pending) {
+        const { dossier } = get();
+        const changes = dossier ? rebaseChanges(dossier, command.changes) : [];
+        if (changes.length > 0) enqueue(changes);
+      }
+    },
+
+    async flush() {
+      clearTimeout(retry);
+      if (sending) return sending;
+      sending = send(session).finally(() => {
+        sending = null;
+        // Another drawing may have been opened, and changed, while this was busy.
+        if (get().sync === 'saving') void get().flush();
+      });
+      return sending;
+    },
+
+    close() {
+      session++;
+      clearTimeout(retry);
+      set({
+        status: 'idle',
+        dossier: null,
+        net: null,
+        confirmed: null,
+        pending: [],
+        sync: 'saved',
+        theirs: null,
+        undoable: [],
+        redoable: [],
+        rackId: null,
+        side: 'front',
+        draft: null,
+        hover: null,
+        ...resolveSelection(null, null, null),
+      });
+    },
+
+    showRack(rackId) {
+      if (get().net?.racks.has(rackId)) set({ rackId });
+    },
+    select(selection) {
+      const { dossier, net, draft, rackId } = get();
+      // While a cable is being connected only another port counts; clicking beside one changes nothing.
+      if (draft && selection && selection.kind !== 'port') return;
+      if (draft && selection?.kind === 'port' && net) {
+        const taken = selection.id === draft.fromPortId || net.endByPort.has(selection.id);
+        if (taken) get().notify('problem', text('portTaken'));
+        else set({ draft: { ...draft, toPortId: selection.id } });
+        return;
+      }
+      const resolved = resolveSelection(dossier, net, selection);
+      const next = net && selection ? rackOf(net, selection, resolved.highlight, rackId) : null;
+      set({ ...resolved, draft: null, ...(next && { rackId: next }) });
+    },
+    setDraft: (draft) => set({ draft }),
     setHover(hover) {
       const old = get().hover;
       if (JSON.stringify(old) !== JSON.stringify(hover)) set({ hover });
@@ -168,37 +457,14 @@ export const useStore = create<State>()((set, get) => {
       }
       set({ language });
     },
-
-    async place(input) {
-      const { rackId } = get();
-      if (!rackId) return false;
-      set({ busy: true });
-      const result = await api.place(base(), rackId, { ...input, expectedRevision: revision() });
-      await settle(result.ok ? null : result.failure);
-      if (!result.ok) return false;
-      get().select({ kind: 'device', id: result.data.deviceId });
-      notify('ok', 'placed', { name: input.name });
-      return true;
-    },
-
-    async move(deviceId, mount, positionU) {
-      set({ busy: true });
-      const name = get().net?.devices.get(deviceId)?.name ?? '';
-      const result = await api.move(base(), deviceId, { mount, positionU, expectedRevision: revision() });
-      await settle(result.ok ? null : result.failure);
-      if (result.ok) notify('ok', 'moved', { name });
-      return result.ok;
-    },
-
-    async remove(deviceId, removeCables) {
-      set({ busy: true });
-      const name = get().net?.devices.get(deviceId)?.name ?? '';
-      const result = await api.remove(base(), deviceId, { removeCables, expectedRevision: revision() });
-      await settle(result.ok ? null : result.failure);
-      if (result.ok) notify('ok', 'removed', { name });
-      return result.ok ? null : result.failure;
-    },
+    notify: (tone, message) => set({ notice: { id: ++serial, tone, text: message } }),
   };
+});
+
+window.addEventListener('online', () => void useStore.getState().flush());
+window.addEventListener('beforeunload', (event) => {
+  // Waiting changes are kept, but the person should know that others do not see them yet.
+  if (useStore.getState().sync === 'saving') event.preventDefault();
 });
 
 export function useTranslate(): Translate {

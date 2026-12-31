@@ -1,0 +1,27 @@
+/** Jacket colours to choose from. The name goes along everywhere, because colour is never the only sign. */
+export const CABLE_COLORS: readonly { hex: string; nl: string; en: string }[] = [
+  { hex: '#2f6fd0', nl: 'blauw', en: 'blue' },
+  { hex: '#9aa1ab', nl: 'grijs', en: 'grey' },
+  { hex: '#e0b020', nl: 'geel', en: 'yellow' },
+  { hex: '#2e9a57', nl: 'groen', en: 'green' },
+  { hex: '#c93a32', nl: 'rood', en: 'red' },
+  { hex: '#dd7a1f', nl: 'oranje', en: 'orange' },
+  { hex: '#8250c4', nl: 'paars', en: 'purple' },
+  { hex: '#d65a9c', nl: 'roze', en: 'pink' },
+  { hex: '#25a9a9', nl: 'aqua', en: 'aqua' },
+  { hex: '#24282e', nl: 'zwart', en: 'black' },
+  { hex: '#e8eaed', nl: 'wit', en: 'white' },
+];
+
+const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+
+/** Name of the closest colour in the list. */
+export function colorName(hex: string, language: 'nl' | 'en'): string {
+  const [r = 0, g = 0, b = 0] = channels(hex);
+  const distance = (other: string) => {
+    const [x = 0, y = 0, z = 0] = channels(other);
+    return (r - x) ** 2 + (g - y) ** 2 + (b - z) ** 2;
+  };
+  const best = CABLE_COLORS.reduce((a, c) => (distance(c.hex) < distance(a.hex) ? c : a));
+  return best[language];
+}

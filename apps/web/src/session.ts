@@ -1,6 +1,7 @@
 import type { SessionInfo } from '@rackplanner/schema';
 import { create } from 'zustand';
 import { request, whenSignedOut } from './api.ts';
+import { clearQueues } from './queue-db.ts';
 
 interface Session {
   status: 'loading' | 'ready' | 'failed';
@@ -20,6 +21,8 @@ export const useSession = create<Session>()((set, get) => ({
   },
 
   async signOut() {
+    // Nothing of a customer stays behind on this device.
+    await clearQueues().catch(() => {});
     await request('POST', '/auth/sign-out');
     await get().refresh();
   },

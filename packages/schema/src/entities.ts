@@ -31,6 +31,7 @@ export const zDrawing = z.object({
   basedOnId: zId.nullable(),
   archivedAt: z.string().nullable(),
   revision: z.number().int().min(0),
+  changedAt: z.string(),
 });
 
 export const zSite = z.object({ ...drawingBound, name, address: z.string().max(400) });

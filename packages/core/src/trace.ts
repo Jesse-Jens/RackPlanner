@@ -146,7 +146,7 @@ const FORWARDS: ReadonlySet<DeviceCategory> = new Set(['switch', 'gateway', 'rou
 
 export interface GatewayRoute {
   gatewayId: string;
-  /** One path per hop between active devices, nearest device first. Empty when starting at the gateway. */
+  /** One path per hop between active devices, nearest device first, each one read towards the gateway. Empty when starting at the gateway. */
   segments: TracePath[];
 }
 
@@ -168,12 +168,19 @@ export function routeToGateway(net: NetworkIndex, deviceId: string): GatewayRout
       for (const path of traceFromPort(net, port.id)) {
         const next = farDevice(net, path, current);
         if (!next || cameFrom.has(next)) continue;
-        cameFrom.set(next, { deviceId: current, path });
+        cameFrom.set(next, { deviceId: current, path: startingAt(net, path, current) });
         queue.push(next);
       }
     }
   }
   return null;
+}
+
+/** Reads a path between two devices from the given one onwards. */
+function startingAt(net: NetworkIndex, path: TracePath, deviceId: string): TracePath {
+  const [a, b] = path.ends;
+  if (net.ports.get(a.portId ?? '')?.deviceId === deviceId) return path;
+  return { hops: path.hops.toReversed(), ends: [b, a] };
 }
 
 function farDevice(net: NetworkIndex, path: TracePath, fromDeviceId: string): string | null {

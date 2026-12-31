@@ -1,119 +1,14 @@
+import type { Dossier } from '@rackplanner/schema';
 import { describe, expect, it } from 'vitest';
 import * as t from '../src/db/schema.ts';
-import { ADMIN, allRoutes, testApp } from './helpers.ts';
+import { ADMIN, allRoutes, command, testApp } from './helpers.ts';
 
-const place = (over: object = {}) => ({
-  modelId: 'tpl-ups-2u-short',
-  name: 'UPS1',
-  mount: 'rear',
-  positionU: 9,
-  expectedRevision: 0,
-  ...over,
-});
-
-describe('placing devices', () => {
-  it('accepts 325 + 300 mm and refuses 325 + 480 mm', async () => {
-    const { app, base, one } = await testApp();
-    const url = `${base(one)}/racks/${one.rack.id}/devices`;
-    const refused = await app.inject({ method: 'POST', url, payload: place({ modelId: 'tpl-ups-2u' }) });
-    expect(refused.statusCode).toBe(422);
-    expect(refused.json()).toMatchObject({
-      error: 'not_placeable',
-      issues: [{ code: 'depth_conflict', neededMm: 905, availableMm: 740 }],
-    });
-    const accepted = await app.inject({ method: 'POST', url, payload: place() });
-    expect(accepted.json()).toMatchObject({ ok: true, revision: 1, issues: [] });
-    const dossier = (await app.inject(base(one))).json();
-    expect(dossier.devices).toHaveLength(3);
-    const { deviceId } = accepted.json();
-    expect(dossier.ports.filter((p: { deviceId: string }) => p.deviceId === deviceId)).toHaveLength(10);
-  });
-
-  it('refuses a change based on an old revision and reports the current one', async () => {
-    const { app, base, one } = await testApp();
-    const url = `${base(one)}/racks/${one.rack.id}/devices`;
-    await app.inject({ method: 'POST', url, payload: place() });
-    const stale = await app.inject({ method: 'POST', url, payload: place({ positionU: 20 }) });
-    expect(stale.statusCode).toBe(409);
-    expect(stale.json()).toEqual({ error: 'conflict', revision: 1 });
-  });
-
-  it('moves a device and checks the new place', async () => {
-    const { app, base, one } = await testApp();
-    const url = `${base(one)}/devices/${one.sw.id}`;
-    const move = (positionU: number, expectedRevision: number) =>
-      app.inject({ method: 'PATCH', url, payload: { mount: 'front', positionU, expectedRevision } });
-    expect((await move(11, 0)).json()).toMatchObject({
-      error: 'not_placeable',
-      issues: [{ code: 'u_occupied' }],
-    });
-    expect((await move(5, 0)).json()).toMatchObject({ ok: true, revision: 1 });
-  });
-
-  it('moves and removes what stands on a shelf together with the shelf', async () => {
-    const { app, base, one } = await testApp();
-    const url = `${base(one)}/racks/${one.rack.id}/devices`;
-    const shelf = (
-      await app.inject({
-        method: 'POST',
-        url,
-        payload: place({ modelId: 'tpl-shelf', mount: 'front', positionU: 20 }),
-      })
-    ).json();
-    const rider = place({
-      modelId: 'tpl-desktop-8',
-      mount: 'shelf',
-      positionU: 20,
-      shelfDeviceId: shelf.deviceId,
-      xMm: 10,
-      expectedRevision: 1,
-    });
-    const { deviceId } = (await app.inject({ method: 'POST', url, payload: rider })).json();
-    const shelfUrl = `${base(one)}/devices/${shelf.deviceId}`;
-    const moved = await app.inject({
-      method: 'PATCH',
-      url: shelfUrl,
-      payload: { mount: 'front', positionU: 25, expectedRevision: 2 },
-    });
-    expect(moved.json()).toMatchObject({ ok: true, revision: 3 });
-    const devices = async () =>
-      (await app.inject(base(one))).json().devices as { id: string; positionU: number }[];
-    expect((await devices()).find((d) => d.id === deviceId)?.positionU).toBe(25);
-    const removed = await app.inject({ method: 'DELETE', url: shelfUrl, payload: { expectedRevision: 3 } });
-    expect(removed.json()).toMatchObject({ ok: true });
-    expect(await devices()).toHaveLength(2);
-  });
-
-  it('asks what to do with cables before removing a device, and logs what happened', async () => {
-    const { app, base, one, db } = await testApp();
-    const url = `${base(one)}/devices/${one.sw.id}`;
-    const first = await app.inject({ method: 'DELETE', url, payload: { expectedRevision: 0 } });
-    expect(first.statusCode).toBe(409);
-    expect(first.json()).toEqual({ error: 'has_cables', cableIds: [one.patch.id] });
-    const second = await app.inject({
-      method: 'DELETE',
-      url,
-      payload: { expectedRevision: 0, removeCables: true },
-    });
-    expect(second.json()).toEqual({ ok: true, revision: 1 });
-    const dossier = (await app.inject(base(one))).json();
-    expect([dossier.devices.length, dossier.cables.length, dossier.cableEnds.length]).toEqual([1, 0, 0]);
-    const log = db.select().from(t.auditEvents).all();
-    expect(log.map((e) => `${e.action} ${e.objectType}`)).toEqual(['remove cable', 'remove device']);
-    expect(log[0]).toMatchObject({ actorId: ADMIN.id, customerId: one.dossier.customer.id });
-  });
-
-  it('refuses unknown fields and invalid values', async () => {
-    const { app, base, one } = await testApp();
-    const url = `${base(one)}/racks/${one.rack.id}/devices`;
-    for (const payload of [place({ positionU: 99 }), place({ customerId: 'x' }), place({ name: ' ' }), {}]) {
-      expect((await app.inject({ method: 'POST', url, payload })).statusCode).toBe(400);
-    }
-  });
-});
+/** Puts a name on the first site: the smallest possible change. */
+const rename = (dossier: Dossier, name = 'Elders') =>
+  command(dossier, (edit) => edit.update('sites', dossier.sites[0]?.id ?? '', { name }));
 
 /** How to call every route with ids of another customer. A route that is missing here fails the test. */
-const FOREIGN: Record<string, { ids: 'own-customer' | 'none'; payload?: object }> = {
+const FOREIGN: Record<string, { ids: 'own-customer' | 'none' }> = {
   'GET /healthz': { ids: 'none' },
   'GET /api/session': { ids: 'none' },
   // Accounts belong to no customer; only administrators get this far.
@@ -124,21 +19,13 @@ const FOREIGN: Record<string, { ids: 'own-customer' | 'none'; payload?: object }
   'GET /api/audit': { ids: 'none' },
   'GET /api/models': { ids: 'none' },
   'GET /api/customers': { ids: 'none' },
-  // Removing needs the name of the customer in the address, so there is no id to mix up.
+  'POST /api/customers': { ids: 'none' },
+  // Staff may open every customer, and there is no second id in the address to mix up.
+  'GET /api/customers/:customerId': { ids: 'none' },
+  'PATCH /api/customers/:customerId': { ids: 'none' },
   'DELETE /api/customers/:customerId': { ids: 'none' },
   'GET /api/customers/:customerId/drawings/:drawingId': { ids: 'own-customer' },
-  'POST /api/customers/:customerId/drawings/:drawingId/racks/:id/devices': {
-    ids: 'own-customer',
-    payload: place(),
-  },
-  'PATCH /api/customers/:customerId/drawings/:drawingId/devices/:id': {
-    ids: 'own-customer',
-    payload: { mount: 'front', positionU: 30, expectedRevision: 0 },
-  },
-  'DELETE /api/customers/:customerId/drawings/:drawingId/devices/:id': {
-    ids: 'own-customer',
-    payload: { expectedRevision: 0, removeCables: true },
-  },
+  'POST /api/customers/:customerId/drawings/:drawingId/commands': { ids: 'own-customer' },
 };
 
 describe('isolation between customers', () => {
@@ -150,22 +37,64 @@ describe('isolation between customers', () => {
   it('answers 404 for ids of another customer and changes nothing', async () => {
     const { app, base, one, two } = await testApp();
     const before = (await app.inject(base(two))).json();
-    const foreignId = (route: string) => (route.includes('/racks/') ? two.rack.id : two.sw.id);
-    for (const [route, { ids, payload }] of Object.entries(FOREIGN)) {
+    const [a, b] = [one.dossier, two.dossier];
+    for (const [route, { ids }] of Object.entries(FOREIGN)) {
       if (ids === 'none') continue;
       const [method = '', path = ''] = route.split(' ');
-      const fill = (customer: string, drawing: string) =>
-        path.replace(':customerId', customer).replace(':drawingId', drawing).replace(':id', foreignId(route));
-      const [a, b] = [one.dossier, two.dossier];
-      const attempts = [fill(a.customer.id, b.drawing.id), fill(b.customer.id, a.drawing.id)];
-      if (path.includes(':id')) attempts.push(fill(a.customer.id, a.drawing.id));
-      for (const url of attempts) {
+      for (const [customer, drawing] of [
+        [a.customer.id, b.drawing.id],
+        [b.customer.id, a.drawing.id],
+      ] as const) {
+        const url = path.replace(':customerId', customer).replace(':drawingId', drawing);
+        const payload = method === 'GET' ? undefined : rename(b);
         const response = await app.inject({ method: method as 'GET', url, ...(payload && { payload }) });
         expect(response.statusCode, `${method} ${url}`).toBe(404);
         expect(response.json()).toEqual({ error: 'not_found' });
       }
     }
     expect((await app.inject(base(two))).json()).toEqual(before);
+  });
+
+  it('does not let a command reach into another dossier', async () => {
+    const { app, base, one, two } = await testApp();
+    const before = (await app.inject(base(two))).json();
+    const url = `${base(one)}/commands`;
+    const [mine, theirs] = [one.dossier, two.dossier];
+    const site = mine.sites[0];
+    if (!site) throw new Error();
+    const attempts = [
+      // Changes and removals of records of the other customer.
+      rename(theirs),
+      command(theirs, (edit) => edit.remove('devices', two.sw.id)),
+      // New records in the other dossier, or pointing at it.
+      {
+        ...rename(mine),
+        changes: [{ op: 'insert', type: 'sites', key: 'x', value: { ...theirs.sites[0], id: 'x' } }],
+      },
+      command(mine, (edit) => edit.update('devices', one.sw.id, { rackId: two.rack.id })),
+      command(mine, (edit) =>
+        edit.update('cableEnds', mine.cableEnds[0]?.id ?? '', { portId: two.dossier.ports[5]?.id ?? '' }),
+      ),
+      // Moving an own record to the other dossier.
+      {
+        ...rename(mine),
+        changes: [
+          {
+            op: 'update',
+            type: 'sites',
+            key: site.id,
+            was: { customerId: site.customerId },
+            set: { customerId: theirs.customer.id },
+          },
+        ],
+      },
+    ];
+    for (const payload of attempts) {
+      const response = await app.inject({ method: 'POST', url, payload });
+      expect([400, 409, 422], response.body).toContain(response.statusCode);
+    }
+    expect((await app.inject(base(two))).json()).toEqual(before);
+    expect((await app.inject(base(one))).json()).toEqual(mine);
   });
 });
 
@@ -181,9 +110,9 @@ describe('access', () => {
 
   it('lets readers read only', async () => {
     const { app, base, one } = await testApp({ user: { ...ADMIN, role: 'reader' } });
-    const url = `${base(one)}/racks/${one.rack.id}/devices`;
+    const request = { method: 'POST', url: `${base(one)}/commands`, payload: rename(one.dossier) } as const;
     expect((await app.inject(base(one))).statusCode).toBe(200);
-    expect((await app.inject({ method: 'POST', url, payload: place() })).statusCode).toBe(403);
+    expect((await app.inject(request)).statusCode).toBe(403);
   });
 
   it('keeps accounts, the audit log and removing customers for administrators', async () => {
@@ -197,9 +126,9 @@ describe('access', () => {
 
   it('refuses changes that do not come from one of our own pages', async () => {
     const { apps, base, one } = await testApp();
-    const request = { method: 'POST', url: `${base(one)}/racks/${one.rack.id}/devices` } as const;
+    const request = { method: 'POST', url: `${base(one)}/commands` } as const;
     for (const headers of [{}, { origin: 'https://evil.example' }, { 'sec-fetch-site': 'cross-site' }]) {
-      const response = await apps.staff.inject({ ...request, headers, payload: place() });
+      const response = await apps.staff.inject({ ...request, headers, payload: rename(one.dossier) });
       expect(response.statusCode).toBe(403);
     }
   });
@@ -215,7 +144,7 @@ describe('access', () => {
 describe('the audit log', () => {
   it('cannot be changed, not even by the application', async () => {
     const { db, app, base, one } = await testApp();
-    await app.inject({ method: 'POST', url: `${base(one)}/racks/${one.rack.id}/devices`, payload: place() });
+    await app.inject({ method: 'POST', url: `${base(one)}/commands`, payload: rename(one.dossier) });
     expect(() => db.update(t.auditEvents).set({ actorName: 'Someone else' }).run()).toThrow(/append-only/);
     expect(() =>
       db
@@ -225,14 +154,14 @@ describe('the audit log', () => {
     ).toThrow(/append-only/);
     expect(() => db.delete(t.auditEvents).run()).toThrow(/append-only/);
     expect((await app.inject('/api/audit')).json()).toMatchObject([
-      { action: 'place', objectType: 'device', actorName: ADMIN.name, after: { name: 'UPS1' } },
+      { action: 'update', objectType: 'sites', actorName: ADMIN.name, after: { name: 'Elders' } },
     ]);
   });
 
   it('keeps who, what and when after removing a customer, but not the contents', async () => {
     const { app, db, base, one, two } = await testApp();
     for (const c of [one, two]) {
-      await app.inject({ method: 'POST', url: `${base(c)}/racks/${c.rack.id}/devices`, payload: place() });
+      await app.inject({ method: 'POST', url: `${base(c)}/commands`, payload: rename(c.dossier) });
     }
     const url = `/api/customers/${one.dossier.customer.id}`;
     const wrong = await app.inject({ method: 'DELETE', url, payload: { name: 'Something else' } });
@@ -243,10 +172,12 @@ describe('the audit log', () => {
     const log = db.select().from(t.auditEvents).all();
     const mine = log.filter((e) => e.customerId === one.dossier.customer.id);
     expect(mine.map((e) => [e.action, e.actorName, e.before, e.after])).toEqual([
-      ['place', ADMIN.name, null, null],
-      ['remove', ADMIN.name, null, null],
+      ['update', ADMIN.name, null, null],
+      ['delete', ADMIN.name, null, null],
     ]);
-    expect(log.find((e) => e.customerId === two.dossier.customer.id)?.after).toMatchObject({ name: 'UPS1' });
+    expect(log.find((e) => e.customerId === two.dossier.customer.id)?.after).toMatchObject({
+      name: 'Elders',
+    });
     const left = db.select().from(t.devices).all();
     expect(new Set(left.map((d) => d.customerId))).toEqual(new Set([two.dossier.customer.id]));
   });

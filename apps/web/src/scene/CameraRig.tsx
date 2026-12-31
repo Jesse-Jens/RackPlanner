@@ -1,4 +1,4 @@
-import type { Vec3 } from '@rackplanner/core';
+import { U_MM, type Vec3 } from '@rackplanner/core';
 import { useFrame, useThree } from '@react-three/fiber';
 import CameraControls from 'camera-controls';
 import { useEffect, useRef } from 'react';
@@ -29,6 +29,18 @@ function highlightBounds(data: SceneData, highlight: Highlight | null): Bounds |
   return box.expandByScalar(40);
 }
 
+/** One rack of the row, or the whole row when it is not in this scene. */
+function rackBounds(data: SceneData, rackId: string | null): Bounds {
+  const { min, max } = data.bounds;
+  const scene = data.racks.find((r) => r.rack.id === rackId);
+  if (!scene) return data.bounds;
+  const half = scene.rack.widthMm / 2;
+  return {
+    min: { ...min, x: scene.x - half },
+    max: { ...max, x: scene.x + half, y: scene.rack.heightU * U_MM + 120 },
+  };
+}
+
 export function CameraRig({ data }: { data: SceneData }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const element = useThree((s) => s.gl.domElement);
@@ -52,13 +64,20 @@ export function CameraRig({ data }: { data: SceneData }) {
     c.addEventListener('control', wake);
     c.addEventListener('update', wake);
     controls.current = c;
-    look(c, camera, latest.current.bounds, angleFor(useStore.getState().side), false);
-    invalidate();
     return () => {
       controls.current = null;
       c.dispose();
     };
   }, [camera, element, invalidate]);
+
+  // Another row of racks: start with all of it in view.
+  const row = data.racks.map((r) => r.rack.id).join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only for another row, not for every change in it
+  useEffect(() => {
+    if (!controls.current) return;
+    look(controls.current, camera, latest.current.bounds, angleFor(useStore.getState().side), false);
+    invalidate();
+  }, [row, camera, invalidate]);
 
   const firstSide = useRef(side);
   useEffect(() => {
@@ -71,9 +90,12 @@ export function CameraRig({ data }: { data: SceneData }) {
   useEffect(() => {
     const c = controls.current;
     if (!request || !c) return;
-    const { highlight, side: current } = useStore.getState();
-    const { bounds, portCentres } = latest.current;
+    const { highlight, side: current, rackId } = useStore.getState();
+    const { portCentres } = latest.current;
+    const row = latest.current.bounds;
+    const bounds = rackBounds(latest.current, rackId);
     if (request.view === 'fit') look(c, camera, bounds, angleFor(current), true);
+    if (request.view === 'row') look(c, camera, row, angleFor(current), true);
     if (request.view === 'side') look(c, camera, bounds, Math.PI / 2, true);
     if (request.view === 'selection') {
       look(c, camera, highlightBounds(latest.current, highlight) ?? bounds, angleFor(current), true);
@@ -89,6 +111,8 @@ export function CameraRig({ data }: { data: SceneData }) {
       }
     }
     invalidate();
+    // Otherwise it would be carried out again when the 3D view is opened the next time.
+    useStore.setState({ camera: null });
   }, [request, camera, invalidate]);
 
   useFrame((_, delta) => {

@@ -1,58 +1,37 @@
-import { zMoveDeviceRequest, zPlaceDeviceRequest, zRemoveDeviceRequest } from '@rackplanner/schema';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { z } from 'zod';
+import { parseChanges, zCommand } from '@rackplanner/schema';
+import type { FastifyInstance } from 'fastify';
 import type { Services } from '../app.ts';
-import { DrawingStore, type Rejection } from '../db/drawing-store.ts';
+import { DrawingStore } from '../db/drawing-store.ts';
 import { parse, sendError } from '../http.ts';
 
-const read = { config: { access: 'read' } } as const;
-const write = { config: { access: 'write' } } as const;
-const STATUS = { not_found: 404, conflict: 409, has_cables: 409, not_placeable: 422 } as const;
+type OfDrawing = { Params: { customerId: string; drawingId: string } };
+/** Copying a full rack sends every port of every device. */
+const COMMAND_LIMIT = 16 * 1024 * 1024;
 
-type Params = { customerId: string; drawingId: string; id: string };
-
-function sendRejection(reply: FastifyReply, rejection: Rejection) {
-  const { ok: _, ...body } = rejection as Rejection & { ok?: false };
-  return reply.code(STATUS[rejection.error]).send(body);
-}
-
-export function drawingRoutes(app: FastifyInstance, { db }: Services): void {
+export function drawingRoutes(app: FastifyInstance, { db, events }: Services): void {
   const drawing = '/customers/:customerId/drawings/:drawingId';
 
-  /** Validates the body and opens the store, so no handler can touch data without a customer. */
-  const mutation =
-    <S extends z.ZodType>(
-      schema: S,
-      run: (store: DrawingStore, id: string, body: z.output<S>) => { ok: true } | ({ ok: false } & Rejection),
-    ) =>
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      const { customerId, drawingId, id } = request.params as Params;
-      const body = parse(schema, request, reply);
-      if (body === undefined) return reply;
-      const store = DrawingStore.open(db, customerId, drawingId, request.user);
-      if (!store) return sendError(reply, 404, 'not_found');
-      const result = run(store, id, body);
-      return result.ok ? result : sendRejection(reply, result);
-    };
-
-  app.get<{ Params: Params }>(drawing, read, (request, reply) => {
+  app.get<OfDrawing>(drawing, { config: { access: 'read' } }, (request, reply) => {
     const { customerId, drawingId } = request.params;
-    const store = DrawingStore.open(db, customerId, drawingId, request.user);
-    return store ? store.dossier() : sendError(reply, 404, 'not_found');
+    return DrawingStore.open(db, customerId, drawingId)?.dossier() ?? sendError(reply, 404, 'not_found');
   });
-  app.post(
-    `${drawing}/racks/:id/devices`,
-    write,
-    mutation(zPlaceDeviceRequest, (store, rackId, body) => store.placeDevice(rackId, body)),
-  );
-  app.patch(
-    `${drawing}/devices/:id`,
-    write,
-    mutation(zMoveDeviceRequest, (store, deviceId, body) => store.moveDevice(deviceId, body)),
-  );
-  app.delete(
-    `${drawing}/devices/:id`,
-    write,
-    mutation(zRemoveDeviceRequest, (store, deviceId, body) => store.removeDevice(deviceId, body)),
+
+  /** Every change to a drawing comes in here, so checking, logging and conflicts work the same for all. */
+  app.post<OfDrawing>(
+    `${drawing}/commands`,
+    { config: { access: 'write' }, bodyLimit: COMMAND_LIMIT },
+    (request, reply) => {
+      const { customerId, drawingId } = request.params;
+      const store = DrawingStore.open(db, customerId, drawingId);
+      if (!store) return sendError(reply, 404, 'not_found');
+      const command = parse(zCommand, request, reply);
+      if (!command) return reply;
+      const changes = parseChanges(command.changes);
+      if (!changes) return sendError(reply, 400, 'invalid');
+      const result = store.execute({ ...command, changes }, request.user);
+      if (!result.ok) return reply.code(result.error === 'conflict' ? 409 : 422).send(result);
+      events.emit('changed', customerId);
+      return reply.send(result);
+    },
   );
 }

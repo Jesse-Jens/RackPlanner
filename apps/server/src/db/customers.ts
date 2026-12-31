@@ -1,17 +1,124 @@
-import type { Customer, Drawing, SessionUser } from '@rackplanner/schema';
-import { asc, eq, isNull } from 'drizzle-orm';
+import { randomUUIDv7 } from 'node:crypto';
+import {
+  type CreateCustomer,
+  type CustomerDetails,
+  type CustomerSummary,
+  type Drawing,
+  type SessionUser,
+  type UpdateCustomer,
+  zCreateCustomer,
+} from '@rackplanner/schema';
+import { asc, count, eq, isNull, max, sql } from 'drizzle-orm';
 import { writeAudit } from './audit.ts';
 import type { Db } from './client.ts';
 import * as t from './schema.ts';
 
-export function listCustomers(db: Db): (Customer & { drawings: Drawing[] })[] {
-  const drawings = db.select().from(t.drawings).where(isNull(t.drawings.archivedAt)).all();
+export function listCustomers(db: Db): CustomerSummary[] {
+  const drawings: Drawing[] = db.select().from(t.drawings).where(isNull(t.drawings.archivedAt)).all();
+  const counts = (table: typeof t.racks | typeof t.devices) =>
+    new Map(
+      db
+        .select({ id: table.drawingId, n: count() })
+        .from(table)
+        .groupBy(table.drawingId)
+        .all()
+        .map((r) => [r.id, r.n]),
+    );
+  const [racks, devices] = [counts(t.racks), counts(t.devices)];
+  const changed = new Map(
+    db
+      .select({ id: t.drawings.customerId, at: max(t.drawings.changedAt) })
+      .from(t.drawings)
+      .groupBy(t.drawings.customerId)
+      .all()
+      .map((r) => [r.id, r.at]),
+  );
   return db
     .select({ id: t.customers.id, name: t.customers.name, shortCode: t.customers.shortCode })
     .from(t.customers)
-    .orderBy(asc(t.customers.name))
+    .orderBy(asc(sql`lower(${t.customers.name})`))
     .all()
-    .map((c) => ({ ...c, drawings: drawings.filter((d) => d.customerId === c.id) }));
+    .map((c) => {
+      const own = drawings.filter((d) => d.customerId === c.id);
+      const current = own.find((d) => d.kind === 'existing')?.id ?? '';
+      return {
+        ...c,
+        drawings: own,
+        racks: racks.get(current) ?? 0,
+        devices: devices.get(current) ?? 0,
+        lastChangedAt: changed.get(c.id) ?? null,
+      };
+    });
+}
+
+export function findCustomer(db: Db, id: string): CustomerDetails | undefined {
+  const row = db.select().from(t.customers).where(eq(t.customers.id, id)).get();
+  if (!row) return undefined;
+  const { createdAt: _, ...details } = row;
+  return details;
+}
+
+const codeTaken = (db: Db, shortCode: string, exceptId?: string) =>
+  db
+    .select({ id: t.customers.id })
+    .from(t.customers)
+    .where(sql`lower(${t.customers.shortCode}) = ${shortCode.toLowerCase()}`)
+    .all()
+    .some((c) => c.id !== exceptId);
+
+/** A new customer starts with an empty drawing of the existing network. */
+export function createCustomer(
+  db: Db,
+  input: CreateCustomer & { drawingName: string },
+  actor: SessionUser,
+): { ok: true; id: string; drawingId: string } | { ok: false; error: 'code_taken' } {
+  const { drawingName, ...fields } = input;
+  const values = zCreateCustomer.parse(fields);
+  return db.transaction(() => {
+    if (codeTaken(db, values.shortCode)) return { ok: false, error: 'code_taken' };
+    const [id, drawingId] = [randomUUIDv7(), randomUUIDv7()];
+    const changedAt = new Date().toISOString();
+    db.insert(t.customers)
+      .values({ id, ...values })
+      .run();
+    db.insert(t.drawings)
+      .values({ id: drawingId, customerId: id, name: drawingName, kind: 'existing', changedAt })
+      .run();
+    writeAudit(db, actor, {
+      customerId: id,
+      action: 'insert',
+      objectType: 'customers',
+      objectId: id,
+      after: values,
+    });
+    return { ok: true, id, drawingId };
+  });
+}
+
+export function updateCustomer(
+  db: Db,
+  id: string,
+  input: UpdateCustomer,
+  actor: SessionUser,
+): { ok: true } | { ok: false; error: 'not_found' | 'code_taken' } {
+  return db.transaction(() => {
+    const current = findCustomer(db, id);
+    if (!current) return { ok: false, error: 'not_found' };
+    if (input.shortCode && codeTaken(db, input.shortCode, id)) return { ok: false, error: 'code_taken' };
+    const names = (Object.keys(input) as (keyof UpdateCustomer)[]).filter((k) => input[k] !== current[k]);
+    if (names.length === 0) return { ok: true };
+    const pick = (source: object) => Object.fromEntries(names.map((k) => [k, (source as never)[k]]));
+    db.update(t.customers).set(pick(input)).where(eq(t.customers.id, id)).run();
+    writeAudit(db, actor, {
+      customerId: id,
+      action: 'update',
+      objectType: 'customers',
+      objectId: id,
+      before: pick(current),
+      after: pick(input),
+    });
+    return { ok: true };
+  });
 }
 
 /**
@@ -23,7 +130,7 @@ export function deleteCustomer(db: Db, id: string, actor: SessionUser): boolean 
     const removed = db.delete(t.customers).where(eq(t.customers.id, id)).run().changes > 0;
     if (!removed) return false;
     db.update(t.auditEvents).set({ before: null, after: null }).where(eq(t.auditEvents.customerId, id)).run();
-    writeAudit(db, actor, { customerId: id, action: 'remove', objectType: 'customer', objectId: id });
+    writeAudit(db, actor, { customerId: id, action: 'delete', objectType: 'customers', objectId: id });
     return true;
   });
 }

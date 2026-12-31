@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { insertDossier } from '../src/db/drawing-store.ts';
 import * as t from '../src/db/schema.ts';
-import { demoRack } from '../src/demo.ts';
+import { demoCustomers } from '../src/demo/index.ts';
 import { smallCustomer, testDb } from './helpers.ts';
 
 function setup() {
@@ -188,7 +188,8 @@ describe('other rules', () => {
     expect(() => db.delete(t.auditEvents).run()).toThrow(/append-only/);
   });
 
-  it('accepts the demo rack', () => {
-    expect(() => insertDossier(testDb(), demoRack())).not.toThrow();
+  it('accepts the demo data', () => {
+    const db = testDb();
+    for (const { dossier } of demoCustomers()) expect(() => insertDossier(db, dossier)).not.toThrow();
   });
 });

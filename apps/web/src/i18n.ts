@@ -4,8 +4,12 @@ import type {
   EndpointKind,
   LengthSource,
   Mount,
+  PortFunction,
   PortMode,
+  RackType,
   Role,
+  TransceiverKind,
+  UNumbering,
 } from '@rackplanner/schema';
 import { MESSAGES, type MessageKey } from './messages.ts';
 
@@ -77,6 +81,31 @@ const MODE_NAMES: Names<PortMode> = {
   unknown: ['modus onbekend', 'mode unknown'],
 };
 
+const FUNCTION_NAMES: Names<PortFunction> = {
+  network: ['netwerk', 'network'],
+  passthrough: ['doorgaand', 'pass-through'],
+  power_in: ['stroom in', 'power in'],
+  power_out: ['stroom uit', 'power out'],
+  console: ['console', 'console'],
+  other: ['overig', 'other'],
+};
+const RACK_TYPE_NAMES: Names<RackType> = {
+  cabinet: ['Staande kast', 'Cabinet'],
+  wall: ['Wandkast', 'Wall cabinet'],
+  open_frame: ['Open frame', 'Open frame'],
+};
+const NUMBERING_NAMES: Names<UNumbering> = {
+  bottom_up: ['U1 onderaan', 'U1 at the bottom'],
+  top_down: ['U1 bovenaan', 'U1 at the top'],
+};
+const TRANSCEIVER_NAMES: Names<TransceiverKind> = {
+  sr: ['SR, multi-mode', 'SR, multi-mode'],
+  lr: ['LR, single-mode', 'LR, single-mode'],
+  'bx-u': ['BX-U, één vezel', 'BX-U, single strand'],
+  'bx-d': ['BX-D, één vezel', 'BX-D, single strand'],
+  rj45: ['RJ45-module', 'RJ45 module'],
+};
+
 const ROLE_NAMES: Names<Role> = {
   admin: ['Beheerder', 'Administrator'],
   technician: ['Technicus', 'Technician'],
@@ -87,11 +116,9 @@ const ROLE_NAMES: Names<Role> = {
 /** Written by the server as short words; a word without a name here is shown as it is. */
 const AUDIT_ACTIONS: Record<string, readonly [string, string]> = {
   create: ['toegevoegd', 'added'],
+  insert: ['toegevoegd', 'added'],
   update: ['gewijzigd', 'changed'],
   delete: ['verwijderd', 'removed'],
-  remove: ['verwijderd', 'removed'],
-  place: ['geplaatst', 'placed'],
-  move: ['verplaatst', 'moved'],
   sign_in: ['ingelogd', 'signed in'],
   sign_in_refused: ['inloggen geweigerd', 'sign-in refused'],
   invite: ['uitgenodigd', 'invited'],
@@ -101,13 +128,92 @@ const AUDIT_ACTIONS: Record<string, readonly [string, string]> = {
 };
 const AUDIT_OBJECTS: Record<string, readonly [string, string]> = {
   user: ['Gebruiker', 'User'],
-  customer: ['Klant', 'Customer'],
-  device: ['Apparaat', 'Device'],
+  customers: ['Klant', 'Customer'],
+  drawings: ['Tekening', 'Drawing'],
+  sites: ['Locatie', 'Site'],
+  rooms: ['Ruimte', 'Room'],
+  rackRows: ['Rij', 'Row'],
+  racks: ['Rack', 'Rack'],
+  devices: ['Apparaat', 'Device'],
+  ports: ['Poort', 'Port'],
+  portConfigs: ['Poortconfiguratie', 'Port configuration'],
+  transceivers: ['Transceiver', 'Transceiver'],
+  cables: ['Kabel', 'Cable'],
+  cableEnds: ['Kabeluiteinde', 'Cable end'],
+  endpoints: ['Endpoint', 'Endpoint'],
+  vlans: ['VLAN', 'VLAN'],
+};
+/** Field names as they appear in differences and in the audit log. */
+const FIELDS: Record<string, readonly [string, string]> = {
+  name: ['naam', 'name'],
+  shortCode: ['korte code', 'short code'],
+  internalNotes: ['interne notities', 'internal notes'],
+  email: ['e-mailadres', 'email address'],
+  role: ['rol', 'role'],
+  disabled: ['geblokkeerd', 'blocked'],
+  customerIds: ['klantdossiers', 'customer files'],
+  address: ['adres', 'address'],
+  floor: ['verdieping', 'floor'],
+  note: ['notitie', 'note'],
+  notes: ['notities', 'notes'],
+  siteId: ['locatie', 'site'],
+  roomId: ['ruimte', 'room'],
+  rowId: ['rij', 'row'],
+  rackId: ['rack', 'rack'],
+  sortOrder: ['volgorde', 'order'],
+  positionInRow: ['plaats in rij', 'position in row'],
+  heightU: ['hoogte in U', 'height in U'],
+  type: ['type', 'type'],
+  widthMm: ['breedte in mm', 'width in mm'],
+  outerDepthMm: ['buitendiepte in mm', 'outer depth in mm'],
+  railDistanceMm: ['stijlafstand in mm', 'rail distance in mm'],
+  frontRailToDoorMm: ['voorste stijl tot deur in mm', 'front rail to door in mm'],
+  rearRailToDoorMm: ['achterste stijl tot deur in mm', 'rear rail to door in mm'],
+  cableClearanceMm: ['vrije kabelruimte in mm', 'free cable space in mm'],
+  numbering: ['U-nummering', 'U numbering'],
+  lastCheckedAt: ['laatst gecontroleerd op', 'last checked at'],
+  lastCheckedBy: ['laatst gecontroleerd door', 'last checked by'],
+  mount: ['montage', 'mounting'],
+  positionU: ['U-positie van onder', 'U position from the bottom'],
+  shelfDeviceId: ['legbord', 'shelf'],
+  xMm: ['plaats op legbord in mm', 'position on shelf in mm'],
+  mac: ['MAC-adres', 'MAC address'],
+  ip: ['IP-adres', 'IP address'],
+  serial: ['serienummer', 'serial number'],
+  externalId: ['extern nummer', 'external number'],
+  managementIp: ['beheer-IP', 'management IP'],
+  model: ['model', 'model'],
+  portType: ['soort poort', 'port type'],
+  function: ['functie', 'function'],
+  adminState: ['aan of uit', 'on or off'],
+  mode: ['modus', 'mode'],
+  nativeVlanId: ['native VLAN', 'native VLAN'],
+  allowedVlanMode: ['toegestane VLANs', 'allowed VLANs'],
+  allowedVlanIds: ['lijst van VLANs', 'list of VLANs'],
+  speedMbps: ['snelheid in Mbit/s', 'speed in Mbit/s'],
+  poe: ['PoE', 'PoE'],
+  lagGroup: ['LAG-groep', 'LAG group'],
+  dot1x: ['802.1X', '802.1X'],
+  description: ['omschrijving', 'description'],
+  label: ['label', 'label'],
+  kind: ['soort', 'type'],
+  color: ['kleur', 'colour'],
+  lengthMm: ['lengte', 'length'],
+  lengthSource: ['bron van de lengte', 'source of the length'],
+  status: ['status', 'status'],
+  portId: ['poort', 'port'],
+  from: ['van', 'from'],
+  to: ['naar', 'to'],
+  poeWatts: ['PoE-behoefte in W', 'PoE demand in W'],
+  vid: ['nummer', 'number'],
+  subnet: ['subnet', 'subnet'],
+  purpose: ['doel', 'purpose'],
 };
 const wordOf = (names: Record<string, readonly [string, string]>) => (word: string, language: Language) =>
   names[word]?.[language === 'nl' ? 0 : 1] ?? word;
 export const auditActionName = wordOf(AUDIT_ACTIONS);
 export const auditObjectName = wordOf(AUDIT_OBJECTS);
+export const fieldName = wordOf(FIELDS);
 
 export const NAMES = {
   role: ROLE_NAMES,
@@ -117,13 +223,47 @@ export const NAMES = {
   endpointKind: ENDPOINT_NAMES,
   mount: MOUNT_NAMES,
   portMode: MODE_NAMES,
+  portFunction: FUNCTION_NAMES,
+  rackType: RACK_TYPE_NAMES,
+  numbering: NUMBERING_NAMES,
+  transceiver: TRANSCEIVER_NAMES,
 };
 
 export function nameOf<K extends string>(names: Names<K>, key: K, language: Language): string {
   return names[key][language === 'nl' ? 0 : 1];
 }
 
+const NOUNS = {
+  site: ['locatie', 'locaties', 'site', 'sites'],
+  room: ['ruimte', 'ruimtes', 'room', 'rooms'],
+  rack: ['rack', 'racks', 'rack', 'racks'],
+  device: ['apparaat', 'apparaten', 'device', 'devices'],
+  cable: ['kabel', 'kabels', 'cable', 'cables'],
+  endpoint: ['endpoint', 'endpoints', 'endpoint', 'endpoints'],
+} as const;
+
+/** "1 kabel" or "3 kabels". */
+export function countOf(noun: keyof typeof NOUNS, n: number, language: Language): string {
+  return `${n} ${NOUNS[noun][(language === 'nl' ? 0 : 2) + (n === 1 ? 0 : 1)]}`;
+}
+
+/** "2 racks, 14 apparaten en 60 kabels", without the kinds that are zero. */
+export function countList(
+  counts: Partial<Record<keyof typeof NOUNS, number>>,
+  language: Language,
+): string | null {
+  const parts = Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .map(([noun, n]) => countOf(noun as keyof typeof NOUNS, n, language));
+  return parts.length > 0 ? new Intl.ListFormat(language).format(parts) : null;
+}
+
 export function formatLength(mm: number, language: Language): string {
   const metres = new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(mm / 1000);
   return `${metres} m`;
+}
+
+/** The keys of a list with their names, for a drop-down list. */
+export function optionsOf<K extends string>(names: Names<K>, language: Language): [K, string][] {
+  return (Object.keys(names) as K[]).map((key) => [key, nameOf(names, key, language)]);
 }

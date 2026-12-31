@@ -1,4 +1,4 @@
-import type { CableKind, Port, PortType, Transceiver } from '@rackplanner/schema';
+import { CABLE_KINDS, type CableKind, type Port, type PortType, type Transceiver } from '@rackplanner/schema';
 import type { NetworkIndex } from './network.ts';
 import type { Severity } from './placement.ts';
 import { PORT_SPECS } from './port-specs.ts';
@@ -141,6 +141,34 @@ export function checkConnection(
     issues.push({ code: 'transceiver_mismatch', severity: 'error', portId: b.port.id });
   }
   return issues;
+}
+
+/** A port as the connection check wants it. The cable that is being changed does not count as in use. */
+export function connectionEnd(net: NetworkIndex, portId: string, ownCableId?: string): ConnectionEnd | null {
+  const port = net.ports.get(portId);
+  if (!port) return null;
+  const cableId = net.endByPort.get(portId)?.cableId;
+  return {
+    port,
+    transceiver: net.transceivers.get(portId) ?? null,
+    inUse: cableId !== undefined && cableId !== ownCableId,
+  };
+}
+
+const PREFERRED: readonly CableKind[] = ['cat6', 'dac', 'fiber-om4', 'fiber-os2', 'cat6a'];
+
+/** Kinds of cable that can connect these ports, the most likely one first. */
+export function possibleCableKinds(a: ConnectionEnd, bs: readonly ConnectionEnd[]): CableKind[] {
+  const rank = (kind: CableKind) => {
+    const issues = checkConnection(kind, a, bs);
+    if (issues.some((i) => i.severity === 'error')) return null;
+    const place = PREFERRED.indexOf(kind);
+    return issues.length * 100 + (place < 0 ? PREFERRED.length : place);
+  };
+  return CABLE_KINDS.map((kind) => [kind, rank(kind)] as const)
+    .filter((entry): entry is [CableKind, number] => entry[1] !== null)
+    .toSorted((x, y) => x[1] - y[1])
+    .map(([kind]) => kind);
 }
 
 /** Checks that only make sense over the whole path, such as transceivers on both sides of a fibre panel. */

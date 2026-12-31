@@ -62,6 +62,15 @@ export function SceneLabels({ data, layer }: { data: SceneData; layer: RefObject
         node.className = `scene-label scene-label--${label.tone}`;
         const text = document.createElement('span');
         text.textContent = label.text;
+        const { portId } = label;
+        if (label.tone === 'exit' && portId) {
+          // Jumps to the other side. The same step is in the list of the path, for the keyboard.
+          text.onclick = () => {
+            const { select, requestCamera } = useStore.getState();
+            select({ kind: 'port', id: portId });
+            requestCamera({ view: 'port', portId });
+          };
+        }
         node.append(document.createElement('i'), text);
         return node;
       }),

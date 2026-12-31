@@ -2,11 +2,14 @@ import { indexNetwork } from '@rackplanner/core';
 import { addAfterEffect, Canvas, useFrame } from '@react-three/fiber';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Workspace } from '../App.tsx';
+import { api } from '../api.ts';
+import { drawingUrl } from '../pages/Customers.tsx';
+import { navigate } from '../router.ts';
 import { buildScene, type SceneData } from '../scene/build.ts';
 import { CANVAS_OPTIONS, Floor, hasWebgl, Lighting, Racks } from '../scene/RackView.tsx';
 import { loadLabelFonts } from '../scene/text.ts';
 import { useStore } from '../store.ts';
+import { Workspace } from '../workspace/Workspace.tsx';
 import { BENCHMARK, benchmarkDossier } from './benchmark-data.ts';
 import {
   type BenchmarkResult,
@@ -246,7 +249,9 @@ async function measureSelection(): Promise<BenchmarkResult['selection']> {
 function AppStage({ onDone }: { onDone: (selection: BenchmarkResult['selection'] | Error) => void }) {
   const latest = useRef(onDone);
   latest.current = onDone;
+  const { net, dossier } = useStore();
   useEffect(() => {
+    navigate('/dev/benchmark?view=rack', { replace: true });
     measureSelection().then(
       (result) => latest.current(result),
       (error: Error) => latest.current(error),
@@ -254,7 +259,7 @@ function AppStage({ onDone }: { onDone: (selection: BenchmarkResult['selection']
   }, []);
   return (
     <div className="app" style={{ width: WIDTH, height: HEIGHT }}>
-      <Workspace />
+      {net && dossier && <Workspace net={net} dossier={dossier} />}
     </div>
   );
 }
@@ -263,15 +268,22 @@ function AppStage({ onDone }: { onDone: (selection: BenchmarkResult['selection']
 function LoadStage({ onDone }: { onDone: (ms: number | null) => void }) {
   const [startedAt] = useState(() => performance.now());
   const frame = useRef<HTMLIFrameElement>(null);
+  const [url, setUrl] = useState<string>();
   const latest = useRef(onDone);
   latest.current = onDone;
   useEffect(() => {
+    void api.customers().then((result) => {
+      const demo = result.ok ? result.data.toSorted((a, b) => b.devices - a.devices)[0] : undefined;
+      const drawing = demo?.drawings[0];
+      if (demo && drawing) setUrl(`${drawingUrl(demo.id, drawing.id)}?view=rack`);
+      else latest.current(null);
+    });
     until(() => frame.current?.contentDocument?.querySelector('.scene[data-visible="true"]'), 20_000).then(
       () => latest.current(performance.now() - startedAt),
       () => latest.current(null),
     );
   }, [startedAt]);
-  return <iframe ref={frame} src="/" title="RackPlanner" width={WIDTH} height={HEIGHT} />;
+  return <iframe ref={frame} src={url} title="RackPlanner" width={WIDTH} height={HEIGHT} />;
 }
 
 function Report({ result }: { result: BenchmarkResult }) {

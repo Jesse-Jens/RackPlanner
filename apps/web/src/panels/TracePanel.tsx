@@ -9,7 +9,7 @@ import type { Dossier } from '@rackplanner/schema';
 import { configText, ownerName, roomName, visibleEnds } from '../describe.ts';
 import { formatLength, NAMES, nameOf } from '../i18n.ts';
 import { useStore, useTranslate } from '../store.ts';
-import { DeviceFace } from './DeviceFace.tsx';
+import { DeviceFace } from '../views/DeviceFace.tsx';
 
 type Step = { type: 'port'; portIds: string[] } | { type: 'cable'; cableId: string; lane: number };
 

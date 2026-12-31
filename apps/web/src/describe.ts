@@ -1,7 +1,23 @@
-import type { NetworkIndex, PlacementIssue, TracePath } from '@rackplanner/core';
-import { displayU } from '@rackplanner/core';
+import {
+  type ChangeProblem,
+  type ConnectionIssue,
+  colorName,
+  type Difference,
+  displayU,
+  type NetworkIndex,
+  type PlacementIssue,
+  type TracePath,
+} from '@rackplanner/core';
 import type { Dossier, Port, Rack } from '@rackplanner/schema';
-import { type Language, NAMES, nameOf, type Translate } from './i18n.ts';
+import {
+  auditObjectName,
+  fieldName,
+  formatLength,
+  type Language,
+  NAMES,
+  nameOf,
+  type Translate,
+} from './i18n.ts';
 
 /** Readable names for things in the network, shared by the 2D, 3D and table views. */
 
@@ -20,9 +36,15 @@ export function roomName(dossier: Dossier, roomId: string | null): string | null
   return dossier.rooms.find((r) => r.id === roomId)?.name ?? null;
 }
 
-/** "PP1 · Port 03" or, for something outside the racks, "WCD-005 · Kantoor". */
+/** "Magazijn, MG-01: PP1 · Port 03" or, for something outside the racks, "WCD-005 · Kantoor". */
 export function placeOf(net: NetworkIndex, dossier: Dossier, portId: string | null): string {
   const port = portId ? net.ports.get(portId) : undefined;
+  const rack = net.racks.get(net.devices.get(port?.deviceId ?? '')?.rackId ?? '');
+  if (rack && dossier.racks.length > 1) {
+    const row = dossier.rackRows.find((r) => r.id === rack.rowId);
+    const place = [roomName(dossier, row?.roomId ?? null), rack.name].filter(Boolean).join(', ');
+    return `${place}: ${portLabel(net, portId)}`;
+  }
   const endpoint = port?.endpointId ? net.endpoints.get(port.endpointId) : undefined;
   const room = endpoint && roomName(dossier, endpoint.roomId);
   return room ? `${endpoint.name} · ${room}` : portLabel(net, portId);
@@ -54,7 +76,12 @@ export function configText(
   return parts.join(', ');
 }
 
-export function issueText(issue: PlacementIssue, net: NetworkIndex, rack: Rack, t: Translate): string {
+export function issueText(
+  issue: PlacementIssue,
+  net: NetworkIndex,
+  rack: Pick<Rack, 'heightU' | 'numbering'>,
+  t: Translate,
+): string {
   const name = (id: string | null) => net.devices.get(id ?? '')?.name ?? '?';
   switch (issue.code) {
     case 'u_occupied':
@@ -90,4 +117,88 @@ export function visibleEnds(net: NetworkIndex, path: TracePath): string[] {
   );
   const [first, last] = [inRack[0], inRack.at(-1)];
   return first === undefined ? [] : last === undefined || last === first ? [first] : [first, last];
+}
+
+export function connectionText(issue: ConnectionIssue, net: NetworkIndex, t: Translate): string {
+  return t(`connection_${issue.code}`, { port: portLabel(net, issue.portId) });
+}
+
+/** Why a change was refused, in one sentence. */
+export function problemText(problem: ChangeProblem, net: NetworkIndex, t: Translate): string {
+  switch (problem.code) {
+    case 'placement': {
+      const rack = net.racks.get(net.devices.get(problem.issue.deviceId)?.rackId ?? '');
+      const numbering = rack ?? { heightU: 52, numbering: 'bottom_up' as const };
+      return `${problem.name}: ${issueText(problem.issue, net, numbering, t)}`;
+    }
+    case 'connection':
+      return connectionText(problem.issue, net, t);
+    case 'rack_name_taken':
+      return t('rackNameTaken', { name: problem.name });
+    case 'vlan_taken':
+      return t('vlanTaken', { vid: problem.vid });
+    default:
+      return t('requestFailed');
+  }
+}
+
+/** Value of a field as a person would write it. */
+export function plainValue(field: string, value: unknown, language: Language): string {
+  if (value === null || value === undefined || value === '') return '–';
+  if (typeof value === 'boolean') return language === 'nl' ? (value ? 'ja' : 'nee') : value ? 'yes' : 'no';
+  if (field === 'color') return colorName(String(value), language);
+  if (field === 'lengthMm') return formatLength(Number(value), language);
+  if (field === 'model') {
+    const { vendor, model } = value as { vendor: string; model: string };
+    return `${vendor} ${model}`.trim();
+  }
+  if (Array.isArray(value) && value.every((v) => typeof v !== 'object')) return value.join(', ') || '–';
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+/** The same, with the names of what an id refers to. */
+export function valueText(field: string, value: unknown, dossier: Dossier, language: Language): string {
+  if (value !== null && value !== undefined && (field.endsWith('Id') || field.endsWith('Ids'))) {
+    const lists = [
+      dossier.sites,
+      dossier.rooms,
+      dossier.rackRows,
+      dossier.racks,
+      dossier.devices,
+      dossier.vlans,
+    ];
+    const names = [value].flat().map((id) => {
+      for (const list of lists) {
+        const found = list.find((x) => x.id === id);
+        if (found) return found.name;
+      }
+      return '?';
+    });
+    return names.join(', ') || '–';
+  }
+  return plainValue(field, value, language);
+}
+
+/** Lines such as "SW1: naam SW1 → Core". Ports and cable ends are left to the things they belong to. */
+export function differenceTexts(
+  differences: readonly Difference[],
+  before: Dossier,
+  after: Dossier,
+  t: Translate,
+  language: Language,
+): string[] {
+  return differences.flatMap(({ type, before: a, after: b, fields }) => {
+    if ((type === 'ports' && (!a || !b)) || type === 'cableEnds' || type === 'transceivers') return [];
+    const row = (b ?? a) as { name?: string; label?: string; portId?: string };
+    const port = row.portId && [...after.ports, ...before.ports].find((p) => p.id === row.portId);
+    const name = row.name ?? row.label ?? (port ? port.name : '');
+    const kind = auditObjectName(type, language);
+    if (!a) return [`${kind} ${name}: ${t('added')}`];
+    if (!b) return [`${kind} ${name}: ${t('gone')}`];
+    const parts = fields.map(
+      ({ field, before: x, after: y }) =>
+        `${fieldName(field, language)} ${valueText(field, x, before, language)} → ${valueText(field, y, after, language)}`,
+    );
+    return [`${kind} ${(a as { name?: string }).name ?? name}: ${parts.join('; ')}`];
+  });
 }

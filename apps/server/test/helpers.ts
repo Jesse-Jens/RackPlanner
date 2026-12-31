@@ -1,6 +1,7 @@
-import { DossierBuilder, sequentialIds } from '@rackplanner/core';
+import { randomUUID } from 'node:crypto';
+import { DossierBuilder, Edit, indexNetwork, revisionsFor, sequentialIds } from '@rackplanner/core';
 import { LIBRARY, templateById } from '@rackplanner/library';
-import type { SessionUser } from '@rackplanner/schema';
+import type { Command, Dossier, SessionUser } from '@rackplanner/schema';
 import type { FastifyInstance, InjectOptions } from 'fastify';
 import { type AppOptions, buildApp } from '../src/app.ts';
 import { type Config, loadConfig } from '../src/config.ts';
@@ -26,6 +27,14 @@ export function smallCustomer(prefix: string) {
   const panel = b.device(rack, 'PP1', templateById('tpl-panel-24'), 11);
   const patch = b.cable('cat6', b.port(sw, 'copper:1'), b.port(panel, 'copper:1'));
   return { b, dossier: b.dossier, site, row, rack, sw, panel, patch };
+}
+
+/** What the interface sends for one step of a person. */
+export function command(dossier: Dossier, change: (edit: Edit) => void): Command {
+  const edit = new Edit(dossier, indexNetwork(dossier), randomUUID);
+  change(edit);
+  const { changes } = edit;
+  return { id: randomUUID(), changes, revisions: revisionsFor(dossier, changes) };
 }
 
 /** Behaves like a page of the application itself, which is what the check on changes asks for. */

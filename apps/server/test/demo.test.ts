@@ -1,38 +1,40 @@
-import { checkPath, checkRack, indexNetwork, trace, traceToGateway } from '@rackplanner/core';
+import {
+  checkPath,
+  checkRack,
+  indexNetwork,
+  looksLikeSecret,
+  trace,
+  traceToGateway,
+} from '@rackplanner/core';
+import type { Dossier } from '@rackplanner/schema';
 import { zDossier } from '@rackplanner/schema';
 import { describe, expect, it } from 'vitest';
-import { demoRack } from '../src/demo.ts';
+import { bakery, demoCustomers, logistics } from '../src/demo/index.ts';
 
-const dossier = demoRack();
-const net = indexNetwork(dossier);
+const count = (dossier: Dossier, category: string) =>
+  dossier.devices.filter((d) => d.model.category === category).length;
+const ofKind = (dossier: Dossier, ...kinds: string[]) =>
+  dossier.endpoints.filter((e) => kinds.includes(e.kind));
 
-describe('demo rack', () => {
+describe.each(demoCustomers())('demo customer $dossier.customer.name', ({ dossier, internalNotes }) => {
+  const net = indexNetwork(dossier);
+
   it('matches the shared schema', () => {
     expect(zDossier.safeParse(dossier).error?.issues ?? []).toEqual([]);
   });
 
-  it('is what checkpoint 1 asks for', () => {
-    const count = (category: string) => dossier.devices.filter((d) => d.model.category === category).length;
-    expect(dossier.racks).toMatchObject([{ heightU: 42 }]);
-    expect([count('gateway'), count('switch'), count('patch_panel'), count('ups')]).toEqual([1, 2, 2, 1]);
-    expect(dossier.devices.find((d) => d.model.category === 'ups')?.mount).toBe('rear');
-    expect(dossier.cables.filter((c) => c.label.startsWith('P-'))).toHaveLength(48);
-  });
-
   it('fits without any placement issue', () => {
-    const rack = dossier.racks[0];
-    expect(rack && checkRack(rack, dossier.devices)).toEqual([]);
+    for (const rack of dossier.racks) {
+      expect(checkRack(rack, net.devicesByRack.get(rack.id) ?? []), rack.name).toEqual([]);
+    }
   });
 
   it('leads from every connected endpoint to the gateway', () => {
     const gateway = dossier.devices.find((d) => d.model.category === 'gateway');
-    const kinds = new Set(['workstation', 'phone', 'printer', 'access_point', 'camera']);
-    const endpoints = dossier.endpoints.filter((e) => kinds.has(e.kind));
-    expect(endpoints).toHaveLength(42);
-    for (const { id } of endpoints) {
+    for (const { id, name } of ofKind(dossier, 'workstation', 'phone', 'printer', 'access_point', 'camera')) {
       const result = traceToGateway(net, { kind: 'endpoint', id });
-      expect(result.paths[0]?.hops).toHaveLength(9);
-      expect(result.gateway?.gatewayId).toBe(gateway?.id);
+      expect(result.paths[0]?.hops, name).toHaveLength(9);
+      expect(result.gateway?.gatewayId, name).toBe(gateway?.id);
     }
   });
 
@@ -42,11 +44,46 @@ describe('demo rack', () => {
     }
   });
 
-  it('only uses documentation addresses', () => {
+  it('only uses documentation addresses and no secrets', () => {
     const ips = [...dossier.endpoints.map((e) => e.ip), ...dossier.devices.map((d) => d.managementIp)];
     for (const ip of ips) if (ip) expect(ip).toMatch(/^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$/);
     const macs = [...dossier.endpoints, ...dossier.devices].flatMap((o) => o.mac ?? []);
     for (const mac of macs) expect(mac).toMatch(/^00:00:5E:00:53:[0-9A-F]{2}$/);
     expect(new Set(macs).size).toBe(macs.length);
+    expect(looksLikeSecret(internalNotes)).toBe(false);
+  });
+});
+
+describe('demo content', () => {
+  it('has the bakery of chapter 21', () => {
+    const dossier = bakery();
+    expect(dossier.racks).toMatchObject([{ heightU: 12, type: 'wall' }]);
+    expect(['gateway', 'switch', 'patch_panel'].map((c) => count(dossier, c))).toEqual([1, 1, 1]);
+    const kinds = ['access_point', 'camera', 'workstation'];
+    expect(kinds.map((k) => ofKind(dossier, k).length)).toEqual([3, 4, 8]);
+  });
+
+  it('has the logistics customer of chapter 21, with a fibre link to the warehouse', () => {
+    const dossier = logistics();
+    expect(dossier.racks.map((r) => [r.name, r.heightU])).toEqual([
+      ['SR-01', 42],
+      ['SR-02', 42],
+      ['MG-01', 12],
+    ]);
+    expect(dossier.devices.filter((d) => d.mount === 'rear').map((d) => d.name)).toEqual([
+      'UPS1',
+      'SW4',
+      'UPS2',
+    ]);
+    const net = indexNetwork(dossier);
+    const uplink = dossier.devices.find((d) => d.name === 'SW5');
+    const port = net.portsByOwner.get(uplink?.id ?? '')?.find((p) => p.modelKey === 'uplink:25');
+    const [path] = trace(net, { kind: 'port', id: port?.id ?? '' });
+    const racks = new Set(
+      path?.hops.flatMap((h) =>
+        h.type === 'port' ? net.devices.get(net.ports.get(h.portId)?.deviceId ?? '')?.rackId : [],
+      ),
+    );
+    expect(racks.size).toBe(2);
   });
 });

@@ -113,5 +113,5 @@ test('sets up the first administrator with a passkey, invites someone and signs 
 
   await menu.getByRole('link', { name: 'Auditlog' }).click();
   await expect(page.getByRole('row', { name: /Tweede Technicus.*ingelogd/ }).first()).toBeVisible();
-  await expect(page.getByRole('row', { name: /disabled: false → true/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /geblokkeerd: nee → ja/ })).toBeVisible();
 });

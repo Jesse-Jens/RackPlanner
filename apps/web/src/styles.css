@@ -193,14 +193,6 @@ textarea {
   font-weight: 400;
 }
 
-.topbar h1 strong {
-  margin-left: 6px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: #2f3740;
-  font-weight: 500;
-}
-
 .topbar nav {
   display: flex;
   gap: 4px;
@@ -344,6 +336,8 @@ textarea {
 
 .scene-label--exit span {
   background: var(--petrol);
+  cursor: pointer;
+  pointer-events: auto;
 }
 
 .scene-label--hover span {
@@ -1043,6 +1037,325 @@ h3 {
   font-size: 0.9rem;
 }
 
+/* Workspace: a bar with its sections, the drawings and the details */
+
+.workspace-page {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
+}
+
+.workspace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.workspace-bar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.workspace-bar nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 12px;
+  border-radius: var(--radius);
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.workspace-bar nav a:hover {
+  background: var(--control);
+}
+
+.workspace-bar nav a[aria-current="page"] {
+  background: var(--control);
+  box-shadow: inset 0 -2px var(--petrol);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.workspace-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.sync {
+  min-width: 96px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.sync--saved {
+  color: var(--good);
+}
+
+.sync--offline {
+  color: var(--warn);
+  font-weight: 500;
+}
+
+.sync--conflict {
+  color: var(--bad);
+  font-weight: 500;
+}
+
+.workspace--wide {
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+
+.workspace--wide .pane--details {
+  border-left: 1px solid var(--line);
+}
+
+.filter {
+  width: 280px;
+  max-width: 100%;
+}
+
+.count {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.workspace td .tag {
+  margin-left: 6px;
+}
+
+.kicker {
+  margin-bottom: -8px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form--page {
+  max-width: 720px;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+.form .field {
+  min-width: 0;
+}
+
+textarea {
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.color-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.color-field .swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.quick button {
+  padding: 0 9px;
+}
+
+.quick button[aria-pressed="true"] {
+  border-color: var(--petrol);
+  background: #d9f1f5;
+}
+
+.tree ul {
+  margin-left: 11px;
+  padding-left: 11px;
+  border-left: 1px solid var(--line);
+}
+
+.tree-item {
+  width: 100%;
+  padding: 0 8px;
+  border-color: transparent;
+  text-align: left;
+}
+
+.tree-item:hover {
+  background: var(--control);
+}
+
+.rows .row-button {
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+}
+
+.list-link {
+  color: inherit;
+  font-weight: 600;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.differences li {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+/* Overview map */
+
+.map {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+  background: var(--desk);
+}
+
+.map svg {
+  display: block;
+}
+
+.map-site {
+  fill: var(--paper);
+  stroke: var(--line);
+}
+
+.map-room {
+  fill: var(--control);
+  stroke: var(--line);
+}
+
+.map-site-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.map-room-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.map-note {
+  fill: var(--ink-soft);
+  font-size: 12px;
+}
+
+.map-title,
+.map-row,
+.map-rack,
+.map-link {
+  cursor: pointer;
+}
+
+.map-title:hover text:first-child,
+.map-row:hover {
+  text-decoration: underline;
+}
+
+.map-room.is-selected,
+.map-rack.is-selected .map-rack-frame,
+.map-rack:focus-visible .map-rack-frame {
+  stroke: var(--mark);
+  stroke-width: 3;
+}
+
+.map-row.is-selected,
+.map-title.is-selected text {
+  fill: var(--petrol);
+}
+
+.map-rack:focus-visible,
+.map-link:focus-visible {
+  outline: none;
+}
+
+.map-rack-frame {
+  fill: #23282f;
+}
+
+.map-rack-inside {
+  fill: #0f1216;
+}
+
+.map-rack-name {
+  dominant-baseline: central;
+  fill: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+
+.map-device--rear {
+  opacity: 0.55;
+}
+
+.map-line path {
+  fill: none;
+  stroke: var(--petrol);
+  stroke-width: 2.5;
+}
+
+.map-line .map-line-case {
+  stroke: var(--control);
+  stroke-width: 7;
+}
+
+.map-line.is-selected path:last-child {
+  stroke-width: 4;
+}
+
+.map-link rect {
+  fill: var(--paper);
+  stroke: var(--petrol);
+}
+
+.map-link text {
+  dominant-baseline: central;
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.map svg :focus {
+  outline: none;
+}
+
+.map-link:hover rect {
+  fill: #d9f1f5;
+}
+
+.map-link.is-selected rect,
+.map-link:focus-visible rect {
+  stroke: var(--mark);
+  stroke-width: 3;
+}
+
 /* Messages */
 
 .notices {
@@ -1075,6 +1388,16 @@ h3 {
   .workspace {
     grid-template-columns: minmax(340px, 42%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .workspace--wide {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .workspace--wide .pane--details {
+    grid-column: auto;
+    border-top: 0;
   }
 
   .pane--scene {
@@ -1111,9 +1434,26 @@ h3 {
     padding: 16px;
   }
 
+  .workspace-page {
+    display: block;
+  }
+
+  .workspace-bar-end {
+    margin-left: 0;
+  }
+
   .workspace {
     display: flex;
     flex-direction: column;
+  }
+
+  .workspace--wide .pane:first-child {
+    max-height: 70dvh;
+  }
+
+  .workspace--wide .pane--details {
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 
   .pane--plan {
@@ -1343,4 +1683,10 @@ button.icon {
   background: var(--control);
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 0.8rem;
+}
+
+@media (max-width: 720px) {
+  .wide-only {
+    display: none;
+  }
 }

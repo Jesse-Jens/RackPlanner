@@ -1,56 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { MessageKey } from './i18n.ts';
 import { Account } from './pages/Account.tsx';
 import { Audit } from './pages/Audit.tsx';
+import { CustomerFile } from './pages/CustomerFile.tsx';
+import { Customers } from './pages/Customers.tsx';
 import { SetUp, SignIn } from './pages/SignIn.tsx';
 import { Users } from './pages/Users.tsx';
 import { matchPath, usePath } from './router.ts';
-import { RackView } from './scene/RackView.tsx';
 import { useRole, useSession } from './session.ts';
 import { useStore, useTranslate } from './store.ts';
 import { Link } from './ui.tsx';
-import { Elevation } from './views/Elevation.tsx';
-import { Inspector } from './views/Inspector.tsx';
-import { SideView } from './views/SideView.tsx';
-import { CableTable, EndpointTable } from './views/Tables.tsx';
-
-type Tab = 'elevation' | 'side' | 'cables' | 'endpoints';
-const TABS: [Tab, MessageKey][] = [
-  ['elevation', 'view2d'],
-  ['side', 'sideView'],
-  ['cables', 'cables'],
-  ['endpoints', 'endpoints'],
-];
+import { Workspace } from './workspace/Workspace.tsx';
 
 function Header() {
   const t = useTranslate();
   const path = usePath();
   const { info, signOut } = useSession();
   const { isAdmin } = useRole();
-  const { dossier, net, rackId, language, setLanguage } = useStore(
-    useShallow(({ dossier, net, rackId, language, setLanguage }) => ({
-      dossier,
-      net,
-      rackId,
-      language,
-      setLanguage,
-    })),
+  const { dossier, language, setLanguage } = useStore(
+    useShallow(({ dossier, language, setLanguage }) => ({ dossier, language, setLanguage })),
   );
-  const rack = rackId ? net?.racks.get(rackId) : undefined;
-  const here = path === '/';
+  const here = path.startsWith('/c/');
+  const inDrawing = matchPath('/c/:customerId/d/:drawingId', path) !== null;
   return (
     <header className="topbar">
       <Link to="/" className="brand">
         {info?.appName}
       </Link>
-      {dossier && here && (
+      {dossier && inDrawing && (
         <h1>
-          {dossier.customer.name} <span>{dossier.drawing.name}</span> {rack && <strong>{rack.name}</strong>}
+          <Link to={`/c/${dossier.customer.id}`}>{dossier.customer.name}</Link>{' '}
+          <span>{dossier.drawing.name}</span>
         </h1>
       )}
       <nav aria-label={t('mainMenu')}>
-        <Link to="/" current={here}>
+        <Link to="/" current={here || path === '/'}>
           {t('customers')}
         </Link>
         {isAdmin && (
@@ -111,90 +95,21 @@ function Notice() {
   );
 }
 
-export function Workspace() {
+function DrawingPage({ customerId, drawingId }: { customerId: string; drawingId: string }) {
   const t = useTranslate();
-  const { net, dossier, rackId, side, setSide, requestCamera } = useStore(
-    useShallow(({ net, dossier, rackId, side, setSide, requestCamera }) => ({
-      net,
-      dossier,
-      rackId,
-      side,
-      setSide,
-      requestCamera,
-    })),
+  const { status, open, net, dossier } = useStore(
+    useShallow(({ status, open, net, dossier }) => ({ status, open, net, dossier })),
   );
-  const [tab, setTab] = useState<Tab>('elevation');
-  const rack = rackId ? net?.racks.get(rackId) : undefined;
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') useStore.getState().select(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  if (!net || !dossier || !rack) return null;
-  const devices = net.devicesByRack.get(rack.id) ?? [];
-  return (
-    <main className="workspace">
-      <section className="pane pane--plan" aria-label={t('view2d')}>
-        <div className="pane-bar" role="tablist">
-          {TABS.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-            >
-              {t(label)}
-            </button>
-          ))}
-        </div>
-        {tab === 'elevation' && <Elevation rack={rack} devices={devices} />}
-        {tab === 'side' && <SideView rack={rack} devices={devices} />}
-        {tab === 'cables' && <CableTable />}
-        {tab === 'endpoints' && <EndpointTable />}
-      </section>
-      <section className="pane pane--scene" aria-label={t('view3d')}>
-        <div className="pane-bar">
-          <span className="side-name" aria-live="polite">
-            {t(side)}
-          </span>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => setSide(side === 'front' ? 'rear' : 'front')}
-          >
-            {t('flip')}
-          </button>
-          <button type="button" onClick={() => requestCamera({ view: 'fit' })}>
-            {t('fit')}
-          </button>
-          <button type="button" onClick={() => requestCamera({ view: 'side' })}>
-            {t('side')}
-          </button>
-        </div>
-        <RackView />
-      </section>
-      <aside className="pane pane--details" aria-label={t('details')}>
-        <Inspector net={net} dossier={dossier} rack={rack} devices={devices} />
-      </aside>
-    </main>
+  // Only the rack in the address when the page opens; after that the workspace keeps them the same.
+  const load = useCallback(
+    () => void open(customerId, drawingId, new URLSearchParams(window.location.search).get('rack')),
+    [open, customerId, drawingId],
   );
-}
-
-function Home() {
-  const t = useTranslate();
-  const status = useStore((s) => s.status);
-  const load = useStore((s) => s.load);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  if (status === 'ready') return <Workspace />;
-  if (status === 'failed') return <Failed retry={() => void load()} />;
-  return <p className="empty-state">{t(status === 'empty' ? 'noCustomers' : 'loading')}</p>;
+  useEffect(load, [load]);
+  if (status === 'missing') return <p className="empty-state">{t('pageNotFound')}</p>;
+  if (status === 'failed') return <Failed retry={load} />;
+  if (!net || dossier?.drawing.id !== drawingId) return <p className="empty-state">{t('loading')}</p>;
+  return <Workspace net={net} dossier={dossier} />;
 }
 
 function Failed({ retry }: { retry: () => void }) {
@@ -215,7 +130,11 @@ function CurrentPage() {
   const { isAdmin } = useRole();
   const local = useSession((s) => s.info?.authMode === 'local');
   const is = (pattern: string) => matchPath(pattern, path) !== null;
-  if (is('/')) return <Home />;
+  const drawing = matchPath<'customerId' | 'drawingId'>('/c/:customerId/d/:drawingId', path);
+  if (drawing) return <DrawingPage {...drawing} />;
+  const customer = matchPath<'id'>('/c/:id', path);
+  if (customer) return <CustomerFile key={customer.id} id={customer.id} />;
+  if (is('/')) return <Customers />;
   if (isAdmin && is('/users')) return <Users />;
   if (isAdmin && is('/audit')) return <Audit />;
   if (local && is('/account')) return <Account />;

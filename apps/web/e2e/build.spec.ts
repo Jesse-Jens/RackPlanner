@@ -7,7 +7,7 @@ test('the built version works under the strict security policy', async ({ page }
   page.on('request', (request) => {
     if (!request.url().startsWith(BUILT) && !request.url().startsWith('blob:')) outside.push(request.url());
   });
-  await openApp(page, BUILT);
+  await openApp(page, { origin: BUILT });
   expect(outside).toEqual([]);
   // Tools for development must not be part of it.
   expect(await page.evaluate(() => '__locatePort' in window)).toBe(false);

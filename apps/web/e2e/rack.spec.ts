@@ -35,7 +35,7 @@ test('selects a port with a click in the 3D view', async ({ page }) => {
 
 test('follows every endpoint to the gateway', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('tab', { name: 'Endpoints' }).click();
+  await page.getByRole('link', { name: 'Endpoints' }).click();
   const names = await page.locator('tbody .row-button').allInnerTexts();
   const network = names.filter((name) => /^(WP|TEL|PRN|AP|CAM)-/.test(name));
   expect(network).toHaveLength(42);
@@ -75,7 +75,8 @@ test('works without WebGL, except for the 3D view', async ({ page }) => {
       return Reflect.apply(original, this, [kind, ...rest]);
     } as typeof original;
   });
-  await page.goto('/');
+  await openApp(page, { view: 'cables' });
+  await page.getByRole('link', { name: 'Rack', exact: true }).click();
   await expect(page.getByText('Deze browser kan geen 3D tonen.')).toBeVisible();
   await page.locator(`[data-port="${await portId(page, 'SW1', 'copper:1')}"]`).click();
   await expect(details(page).locator('.step').last()).toContainText('GW1');
@@ -94,5 +95,13 @@ for (const [name, width, height] of [
     expect(overflow).toBe(0);
     await page.locator(`[data-port="${await portId(page, 'SW1', 'copper:5')}"]`).click();
     await expect(details(page).locator('.step').first()).toBeVisible();
+    for (const address of ['/', '/users', '/audit']) {
+      await page.goto(address);
+      await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+      const width = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(width, address).toBe(0);
+    }
   });
 }

@@ -5,19 +5,24 @@ to endpoint.
 
 ![Front of the demo rack](docs/images/front.png)
 
-**Status: early development.** There is one demo rack. Managing customers, entering cables and Docker do
-not exist yet, so do not enter real customer data.
+**Status: early development.** Docker, backups and exports do not exist yet, so do not enter real customer
+data.
 
 ## What works
 
+- Customers with sites, rooms and racks, and a map of the cables between racks
 - Front and rear of a rack in 3D and 2D, and a side view with depths
 - Click a port, cable or endpoint to see the whole path, up to the gateway
 - See what fits in a position, including devices on the opposite rails; place, move and remove devices
+- Connect cables between ports, also in another rack; the app only offers cables that fit
+- Undo and redo, changes that wait for a lost connection, and a choice when two people change the same rack
 - Signing in with Cloudflare Access, or with a passkey or a password and code; roles, invitations and an
   audit log
 - Dutch and English
 
 ![Path from an endpoint to the gateway](docs/images/trace.png)
+
+![Map of the demo customer with three racks](docs/images/map.png)
 
 ## Start
 
